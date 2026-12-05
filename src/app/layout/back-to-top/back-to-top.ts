@@ -24,6 +24,18 @@ export class BackToTop implements OnInit {
     this.updateVisibility();
   }
 
+  protected scrollToTop(): void {
+    const view = this.document.defaultView;
+
+    if (!view) return;
+
+    const behavior = view.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+
+    view.scrollTo({ behavior, top: 0 });
+  }
+
   private updateVisibility(): void {
     this.isVisible.set((this.document.defaultView?.scrollY ?? 0) > 560);
   }

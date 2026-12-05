@@ -1,10 +1,11 @@
 @if (isVisible()) {
-  <a
+  <button
+    type="button"
     class="back-to-top"
-    [href]="i18n.localizedAnchor('main-content')"
     [attr.aria-label]="i18n.t('footer.backToTop')"
+    (click)="scrollToTop()"
   >
     <span>{{ i18n.t('footer.backToTop') }}</span>
     <svg lucideChevronUp aria-hidden="true"></svg>
-  </a>
+  </button>
 }
