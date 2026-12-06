@@ -102,6 +102,28 @@ const portuguese = {
     'Implementações que demonstram decisões de arquitetura, segurança, testes, observabilidade e experiência de uso.',
   'projects.all': 'Todos no GitHub',
   'projects.taskflowTag': 'Full stack · Kanban colaborativo',
+  'projects.problem': 'Problema',
+  'projects.solution': 'Solução',
+  'projects.decisions': 'Decisões técnicas',
+  'projects.delivery': 'Entrega',
+  'projects.taskflowImageAlt': 'Quadro Kanban do sistema TaskFlow',
+  'projects.taskflowProblem':
+    'Equipes perdiam tempo coordenando tarefas em ferramentas separadas, sem controle fino de quem podia ver e alterar cada item.',
+  'projects.taskflowSolution':
+    'Sistema corporativo de Kanban colaborativo com permissões granulares, trilha de auditoria, métricas operacionais e notificações em tempo real.',
+  'projects.taskflowDecisions':
+    '.NET 10 no back-end, Angular 22 no front-end, PostgreSQL como banco principal e OpenTelemetry para observabilidade.',
+  'projects.taskflowDelivery':
+    'Aplicação full stack funcional, com repositório público disponível para inspeção.',
+  'projects.pricewiseImageAlt': 'Tela de acesso da plataforma PriceWise Web',
+  'projects.pricewiseProblem':
+    'Acompanhar preços em várias fontes exigia consulta manual repetitiva e demorada.',
+  'projects.pricewiseSolution':
+    'Plataforma de monitoramento de preços com consulta, administração, histórico e configuração de alertas em uma única interface.',
+  'projects.pricewiseDecisions':
+    'API em .NET 10 com cache em Redis e processamento agendado, interface web em React, PostgreSQL como banco principal.',
+  'projects.pricewiseDelivery':
+    'Web e API em repositórios públicos separados, prontos para inspeção.',
   'projects.taskflowText':
     'Sistema corporativo colaborativo com controle granular de permissões, trilha de auditoria, métricas e observabilidade — uma arquitetura preparada para ambientes multiusuário exigentes.',
   'projects.taskflowTech': 'Tecnologias do TaskFlow',
@@ -283,6 +305,28 @@ const spanish: TranslationDictionary = {
     'Implementaciones que demuestran decisiones de arquitectura, seguridad, pruebas, observabilidad y experiencia de uso.',
   'projects.all': 'Todos en GitHub',
   'projects.taskflowTag': 'Full stack · Kanban colaborativo',
+  'projects.problem': 'Problema',
+  'projects.solution': 'Solución',
+  'projects.decisions': 'Decisiones técnicas',
+  'projects.delivery': 'Entrega',
+  'projects.taskflowImageAlt': 'Tablero Kanban del sistema TaskFlow',
+  'projects.taskflowProblem':
+    'Los equipos perdían tiempo coordinando tareas en herramientas separadas, sin un control preciso de quién podía ver y modificar cada elemento.',
+  'projects.taskflowSolution':
+    'Sistema corporativo de Kanban colaborativo con permisos granulares, registro de auditoría, métricas operativas y notificaciones en tiempo real.',
+  'projects.taskflowDecisions':
+    '.NET 10 en el back-end, Angular 22 en el front-end, PostgreSQL como base principal y OpenTelemetry para observabilidad.',
+  'projects.taskflowDelivery':
+    'Aplicación full stack funcional, con repositorio público disponible para inspección.',
+  'projects.pricewiseImageAlt': 'Pantalla de acceso de la plataforma PriceWise Web',
+  'projects.pricewiseProblem':
+    'Seguir precios en varias fuentes exigía consultas manuales repetitivas y demoradas.',
+  'projects.pricewiseSolution':
+    'Plataforma de seguimiento de precios con consulta, administración, historial y configuración de alertas en una única interfaz.',
+  'projects.pricewiseDecisions':
+    'API en .NET 10 con caché Redis y procesamiento programado, interfaz web en React y PostgreSQL como base principal.',
+  'projects.pricewiseDelivery':
+    'Web y API en repositorios públicos separados, listos para inspección.',
   'projects.taskflowText':
     'Sistema corporativo colaborativo con control granular de permisos, registro de auditoría, métricas y observabilidad: una arquitectura preparada para entornos multiusuario exigentes.',
   'projects.taskflowTech': 'Tecnologías de TaskFlow',
@@ -460,6 +504,28 @@ const english: TranslationDictionary = {
     'Implementations that demonstrate architecture, security, testing, observability, and user experience decisions.',
   'projects.all': 'View all on GitHub',
   'projects.taskflowTag': 'Full stack · Collaborative Kanban',
+  'projects.problem': 'Problem',
+  'projects.solution': 'Solution',
+  'projects.decisions': 'Technical decisions',
+  'projects.delivery': 'Delivery',
+  'projects.taskflowImageAlt': 'TaskFlow system Kanban board',
+  'projects.taskflowProblem':
+    'Teams lost time coordinating tasks across separate tools, without fine-grained control over who could view and change each item.',
+  'projects.taskflowSolution':
+    'A collaborative corporate Kanban system with granular permissions, an audit trail, operational metrics, and real-time notifications.',
+  'projects.taskflowDecisions':
+    '.NET 10 on the back end, Angular 22 on the front end, PostgreSQL as the primary database, and OpenTelemetry for observability.',
+  'projects.taskflowDelivery':
+    'A functional full-stack application with a public repository available for inspection.',
+  'projects.pricewiseImageAlt': 'PriceWise Web platform sign-in screen',
+  'projects.pricewiseProblem':
+    'Tracking prices across multiple sources required repetitive and time-consuming manual checks.',
+  'projects.pricewiseSolution':
+    'A price monitoring platform with browsing, administration, history, and alert configuration in a single interface.',
+  'projects.pricewiseDecisions':
+    '.NET 10 API with Redis caching and scheduled processing, a React web interface, and PostgreSQL as the primary database.',
+  'projects.pricewiseDelivery':
+    'Web and API in separate public repositories, ready for inspection.',
   'projects.taskflowText':
     'A collaborative business system with granular permission controls, an audit trail, metrics, and observability—an architecture prepared for demanding multi-user environments.',
   'projects.taskflowTech': 'TaskFlow technologies',

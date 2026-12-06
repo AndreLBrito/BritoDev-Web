@@ -19,24 +19,38 @@
 
     <div class="projects-grid">
       <article class="project-card project-card--taskflow">
-        <div class="project-visual" aria-hidden="true">
-          <div class="kanban-column"><i></i><i></i><i></i></div>
-          <div class="kanban-column kanban-column--active"><i></i><i></i></div>
-          <div class="kanban-column"><i></i><i></i><i></i></div>
-        </div>
+        <img
+          class="project-screenshot"
+          src="images/taskflow-kanban.jpg"
+          [alt]="i18n.t('projects.taskflowImageAlt')"
+          width="1338"
+          height="596"
+          loading="lazy"
+        />
         <div class="project-content">
           <div class="project-topline">
             <span>{{ i18n.t('projects.taskflowTag') }}</span>
             <svg lucideLayers3 aria-hidden="true"></svg>
           </div>
           <h3>TaskFlow</h3>
-          <p>{{ i18n.t('projects.taskflowText') }}</p>
-          <ul [attr.aria-label]="i18n.t('projects.taskflowTech')">
-            <li>.NET 10</li>
-            <li>Angular 22</li>
-            <li>PostgreSQL</li>
-            <li>OpenTelemetry</li>
-          </ul>
+          <dl class="case-details">
+            <div>
+              <dt>{{ i18n.t('projects.problem') }}</dt>
+              <dd>{{ i18n.t('projects.taskflowProblem') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.solution') }}</dt>
+              <dd>{{ i18n.t('projects.taskflowSolution') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.decisions') }}</dt>
+              <dd>{{ i18n.t('projects.taskflowDecisions') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.delivery') }}</dt>
+              <dd>{{ i18n.t('projects.taskflowDelivery') }}</dd>
+            </div>
+          </dl>
           <a href="https://github.com/AndreLBrito/TaskFlow" target="_blank" rel="noreferrer">
             {{ i18n.t('projects.exploreRepository') }}
             <svg lucideArrowUpRight aria-hidden="true"></svg>
@@ -45,62 +59,38 @@
       </article>
 
       <article class="project-card project-card--pricewise">
-        <div class="project-visual pricewise-visual" aria-hidden="true">
-          <div class="pricewise-layer pricewise-layer--web">
-            <div>
-              <svg lucideBraces></svg>
-              <span>PriceWise Web</span>
-            </div>
-            <strong>{{ i18n.t('projects.webExperience') }}</strong>
-            <small>{{ i18n.t('projects.webFeatures') }}</small>
-          </div>
-
-          <div class="pricewise-connection">
-            <span>HTTPS · JSON</span>
-          </div>
-
-          <div class="pricewise-layer pricewise-layer--api">
-            <div>
-              <svg lucideGauge></svg>
-              <span>PriceWise API</span>
-            </div>
-            <strong>{{ i18n.t('projects.apiProcessing') }}</strong>
-            <small>{{ i18n.t('projects.apiFeatures') }}</small>
-          </div>
-
-          <div class="pricewise-resources">
-            <span><svg lucideDatabase></svg> PostgreSQL</span>
-            <span>Redis</span>
-            <span>Quartz.NET</span>
-          </div>
-        </div>
+        <img
+          class="project-screenshot"
+          src="images/pricewise-web.png"
+          [alt]="i18n.t('projects.pricewiseImageAlt')"
+          width="1440"
+          height="1100"
+          loading="lazy"
+        />
         <div class="project-content">
           <div class="project-topline">
             <span>{{ i18n.t('projects.pricewiseTag') }}</span>
             <svg lucideGauge aria-hidden="true"></svg>
           </div>
           <h3>PriceWise</h3>
-          <p>{{ i18n.t('projects.pricewiseText') }}</p>
-
-          <div class="pricewise-parts">
-            <section>
-              <span>{{ i18n.t('projects.frontend') }}</span>
-              <h4>PriceWise Web</h4>
-              <p>{{ i18n.t('projects.frontendText') }}</p>
-            </section>
-            <section>
-              <span>{{ i18n.t('projects.backend') }}</span>
-              <h4>PriceWise API</h4>
-              <p>{{ i18n.t('projects.backendText') }}</p>
-            </section>
-          </div>
-
-          <ul [attr.aria-label]="i18n.t('projects.pricewiseTech')">
-            <li>.NET 10</li>
-            <li>React</li>
-            <li>PostgreSQL</li>
-            <li>Redis</li>
-          </ul>
+          <dl class="case-details">
+            <div>
+              <dt>{{ i18n.t('projects.problem') }}</dt>
+              <dd>{{ i18n.t('projects.pricewiseProblem') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.solution') }}</dt>
+              <dd>{{ i18n.t('projects.pricewiseSolution') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.decisions') }}</dt>
+              <dd>{{ i18n.t('projects.pricewiseDecisions') }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('projects.delivery') }}</dt>
+              <dd>{{ i18n.t('projects.pricewiseDelivery') }}</dd>
+            </div>
+          </dl>
 
           <div class="project-links" [attr.aria-label]="i18n.t('projects.pricewiseRepos')">
             <a href="https://github.com/AndreLBrito/PriceWise-Web" target="_blank" rel="noreferrer">
