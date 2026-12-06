@@ -61,6 +61,28 @@ nav svg {
   width: 1rem;
 }
 
+.privacy {
+  padding-block: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.privacy summary {
+  width: fit-content;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.privacy summary:hover {
+  color: var(--color-cyan);
+}
+
+.privacy p {
+  max-width: 52rem;
+  line-height: 1.65;
+}
+
 .footer-bottom {
   display: flex;
   padding-block: 1.25rem;

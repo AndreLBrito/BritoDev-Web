@@ -1,7 +1,12 @@
 <header class="site-header">
   <a class="skip-link" [href]="i18n.localizedAnchor('main-content')">{{ i18n.t('nav.skip') }}</a>
   <div class="header-content container">
-    <a class="brand" [href]="i18n.currentPath()" (click)="closeMenu()">
+    <a
+      class="brand"
+      [href]="i18n.currentPath()"
+      data-analytics="header_brand"
+      (click)="closeMenu()"
+    >
       <span class="brand-mark" aria-hidden="true">B</span>
       <span>Brito<span>Dev</span></span>
     </a>
@@ -29,7 +34,12 @@
           }}</a>
         </li>
         <li>
-          <a class="nav-cta" [href]="i18n.localizedAnchor('contact')" (click)="closeMenu()">
+          <a
+            class="nav-cta"
+            [href]="i18n.localizedAnchor('contact')"
+            data-analytics="header_contact"
+            (click)="closeMenu()"
+          >
             {{ i18n.t('nav.contact') }}
           </a>
         </li>

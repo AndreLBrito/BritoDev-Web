@@ -8,20 +8,36 @@
     </div>
 
     <nav [attr.aria-label]="i18n.t('footer.navLabel')">
-      <a href="mailto:contato@britodev.com.br"> contato@britodev.com.br </a>
-      <a href="https://github.com/AndreLBrito" target="_blank" rel="noreferrer">
+      <a href="mailto:contato@britodev.com.br" data-analytics="footer_email">
+        contato@britodev.com.br
+      </a>
+      <a
+        href="https://github.com/AndreLBrito"
+        target="_blank"
+        rel="noreferrer"
+        data-analytics="footer_github"
+      >
         GitHub
         <svg lucideArrowUpRight aria-hidden="true"></svg>
       </a>
-      <a href="https://www.linkedin.com/in/andrel-brito" target="_blank" rel="noreferrer">
+      <a
+        href="https://www.linkedin.com/in/andrel-brito"
+        target="_blank"
+        rel="noreferrer"
+        data-analytics="footer_linkedin"
+      >
         LinkedIn
         <svg lucideArrowUpRight aria-hidden="true"></svg>
       </a>
     </nav>
   </div>
+  <details class="privacy container">
+    <summary>{{ i18n.t('footer.privacyTitle') }}</summary>
+    <p>{{ i18n.t('footer.privacyText') }}</p>
+  </details>
   <div class="footer-bottom container">
     <p>© {{ currentYear }} BritoDev. {{ i18n.t('footer.credit') }}</p>
-    <a [href]="i18n.localizedAnchor('main-content')">
+    <a [href]="i18n.localizedAnchor('main-content')" data-analytics="footer_back_to_top">
       {{ i18n.t('footer.backToTop') }} <span aria-hidden="true">↑</span>
     </a>
   </div>

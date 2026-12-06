@@ -13,11 +13,19 @@
       <p class="hero-description">{{ i18n.t('hero.description') }}</p>
 
       <div class="hero-actions">
-        <a class="button button-primary" [href]="i18n.localizedAnchor('contact')">
+        <a
+          class="button button-primary"
+          [href]="i18n.localizedAnchor('contact')"
+          data-analytics="hero_contact"
+        >
           {{ i18n.t('hero.primaryAction') }}
           <svg lucideArrowRight aria-hidden="true"></svg>
         </a>
-        <a class="button button-secondary" [href]="i18n.localizedAnchor('projects')">
+        <a
+          class="button button-secondary"
+          [href]="i18n.localizedAnchor('projects')"
+          data-analytics="hero_projects"
+        >
           {{ i18n.t('hero.secondaryAction') }}
         </a>
       </div>
