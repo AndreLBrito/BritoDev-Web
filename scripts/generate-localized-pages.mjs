@@ -79,6 +79,17 @@ for (const locale of locales) {
         sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
       },
       {
+        '@type': 'ProfessionalService',
+        '@id': `${origin}/#service`,
+        name: 'BritoDev',
+        url,
+        image: `${origin}/images/britodev-social.jpg`,
+        email: 'contato@britodev.com.br',
+        areaServed: 'Brasil',
+        provider: { '@id': `${origin}/#andre-brito` },
+        serviceType: ['Websites', 'APIs', 'Integrations', 'Software maintenance'],
+      },
+      {
         '@type': 'WebPage',
         '@id': `${url}#webpage`,
         url,

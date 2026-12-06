@@ -783,6 +783,22 @@ export class LanguageService {
           sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
         },
         {
+          '@type': 'ProfessionalService',
+          '@id': 'https://britodev.com.br/#service',
+          name: 'BritoDev',
+          url: canonicalUrl,
+          image: 'https://britodev.com.br/images/britodev-social.jpg',
+          email: 'contato@britodev.com.br',
+          areaServed: 'Brasil',
+          provider: { '@id': 'https://britodev.com.br/#andre-brito' },
+          serviceType: [
+            this.t('services.webTitle'),
+            this.t('services.apiTitle'),
+            this.t('services.automationTitle'),
+            this.t('services.maintenanceTitle'),
+          ],
+        },
+        {
           '@type': 'WebPage',
           '@id': `${canonicalUrl}#webpage`,
           url: canonicalUrl,
