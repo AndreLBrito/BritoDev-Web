@@ -1,12 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "britodev-web",
+  "main": "worker/index.js",
   "compatibility_date": "2026-11-10",
   "observability": {
     "enabled": true,
   },
   "assets": {
+    "binding": "ASSETS",
     "directory": "dist/britodev-web/browser",
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
   },
 }

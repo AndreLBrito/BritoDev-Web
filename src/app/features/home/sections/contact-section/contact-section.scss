@@ -124,6 +124,97 @@
   backdrop-filter: blur(1rem);
 }
 
+.contact-form-panel {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+}
+
+form {
+  display: grid;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: rgba(7, 8, 13, 0.82);
+  gap: 1rem;
+}
+
+.form-row {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+label {
+  display: grid;
+  gap: 0.45rem;
+}
+
+label > span {
+  color: var(--color-text);
+  font-size: 0.82rem;
+  font-weight: 750;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  outline: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font: inherit;
+}
+
+textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-cyan);
+  box-shadow: 0 0 0 3px rgba(71, 215, 255, 0.12);
+}
+
+form .button {
+  justify-self: start;
+}
+
+form .button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form-privacy,
+.form-message {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.form-privacy {
+  color: var(--color-text-muted);
+}
+
+.form-message--success {
+  color: var(--color-lime);
+}
+
+.form-message--error {
+  color: var(--color-coral);
+}
+
+.honeypot {
+  position: absolute;
+  left: -10000px;
+}
+
 .contact-brief > span {
   color: var(--color-lime);
   font-family: var(--font-mono);
@@ -170,5 +261,9 @@
   .contact-actions {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
   }
 }

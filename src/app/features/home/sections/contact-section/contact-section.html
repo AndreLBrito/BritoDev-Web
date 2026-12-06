@@ -11,7 +11,7 @@
       </div>
 
       <div class="contact-actions">
-        <a class="button button-primary" [href]="i18n.emailHref()">
+        <a class="button button-primary" [href]="i18n.emailHref()" appTrackClick="contact_email">
           <svg lucideMail aria-hidden="true"></svg>
           {{ i18n.t('contact.emailAction') }}
         </a>
@@ -20,8 +20,14 @@
           href="https://www.linkedin.com/in/andrel-brito"
           target="_blank"
           rel="noreferrer"
+          appTrackClick="contact_linkedin"
         >
-          <svg lucideMessageCircle aria-hidden="true"></svg>
+          <svg class="linkedin-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M6.5 8.25H3.25V20H6.5V8.25Zm.21-3.63A1.88 1.88 0 1 0 2.95 4.6a1.88 1.88 0 0 0 3.76.02ZM20.75 13.26c0-3.54-1.89-5.19-4.42-5.19a4.38 4.38 0 0 0-3.97 2.18v-2h-3.25V20h3.25v-5.82c0-1.54.29-3.03 2.2-3.03 1.88 0 1.9 1.76 1.9 3.13V20h3.25l1.04-6.74Z"
+            />
+          </svg>
           {{ i18n.t('contact.linkedinAction') }}
           <svg lucideArrowUpRight aria-hidden="true"></svg>
         </a>
@@ -32,14 +38,78 @@
       </p>
     </div>
 
-    <aside class="contact-brief" [attr.aria-label]="i18n.t('contact.briefLabel')">
-      <span>{{ i18n.t('contact.briefTag') }}</span>
-      <h3>{{ i18n.t('contact.briefTitle') }}</h3>
-      <ul>
-        <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem1') }}</li>
-        <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem2') }}</li>
-        <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem3') }}</li>
-      </ul>
-    </aside>
+    <div class="contact-form-panel">
+      <form (submit)="submitForm($event)">
+        <div class="form-row">
+          <label>
+            <span>{{ i18n.t('contact.formName') }}</span>
+            <input name="name" type="text" autocomplete="name" maxlength="100" required />
+          </label>
+          <label>
+            <span>{{ i18n.t('contact.formEmail') }}</span>
+            <input name="email" type="email" autocomplete="email" maxlength="160" required />
+          </label>
+        </div>
+
+        <label>
+          <span>{{ i18n.t('contact.formDemandType') }}</span>
+          <select name="demandType" required>
+            <option value="">{{ i18n.t('contact.formSelect') }}</option>
+            <option>{{ i18n.t('contact.formDemandNew') }}</option>
+            <option>{{ i18n.t('contact.formDemandIntegration') }}</option>
+            <option>{{ i18n.t('contact.formDemandMaintenance') }}</option>
+            <option>{{ i18n.t('contact.formDemandPartnership') }}</option>
+          </select>
+        </label>
+
+        <label>
+          <span>{{ i18n.t('contact.formProblem') }}</span>
+          <textarea name="problem" rows="5" maxlength="4000" required></textarea>
+        </label>
+
+        <label>
+          <span>{{ i18n.t('contact.formDeadline') }}</span>
+          <input name="deadline" type="text" maxlength="200" required />
+        </label>
+
+        <label class="honeypot" aria-hidden="true">
+          Empresa
+          <input name="company" type="text" tabindex="-1" autocomplete="off" />
+        </label>
+
+        <button
+          class="button button-primary"
+          type="submit"
+          [disabled]="submissionStatus() === 'submitting'"
+        >
+          {{
+            i18n.t(
+              submissionStatus() === 'submitting' ? 'contact.formSending' : 'contact.formSubmit'
+            )
+          }}
+        </button>
+
+        <p class="form-privacy">{{ i18n.t('contact.formPrivacy') }}</p>
+        @if (submissionStatus() === 'success') {
+          <p class="form-message form-message--success" role="status">
+            {{ i18n.t('contact.formSuccess') }}
+          </p>
+        } @else if (submissionStatus() === 'error') {
+          <p class="form-message form-message--error" role="alert">
+            {{ i18n.t('contact.formError') }}
+          </p>
+        }
+      </form>
+
+      <aside class="contact-brief" [attr.aria-label]="i18n.t('contact.briefLabel')">
+        <span>{{ i18n.t('contact.briefTag') }}</span>
+        <h3>{{ i18n.t('contact.briefTitle') }}</h3>
+        <ul>
+          <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem1') }}</li>
+          <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem2') }}</li>
+          <li><svg lucideCheck aria-hidden="true"></svg> {{ i18n.t('contact.briefItem3') }}</li>
+        </ul>
+      </aside>
+    </div>
   </div>
 </section>
