@@ -1,14 +1,9 @@
 import { Component, inject } from '@angular/core';
-import {
-  LucideGauge,
-  LucideHeartHandshake,
-  LucideShieldCheck,
-  LucideTerminal,
-} from '@lucide/angular';
+import { LucideTerminal } from '@lucide/angular';
 import { LanguageService } from '../../../../shared/i18n/language.service';
 
 @Component({
-  imports: [LucideGauge, LucideHeartHandshake, LucideShieldCheck, LucideTerminal],
+  imports: [LucideTerminal],
   selector: 'app-about-section',
   styleUrl: './about-section.scss',
   templateUrl: './about-section.html',

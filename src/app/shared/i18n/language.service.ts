@@ -30,10 +30,8 @@ const portuguese = {
   'hero.eyebrow': 'Desenvolvimento sob demanda em C#/.NET e web',
   'hero.title': 'Sistemas, APIs e integrações',
   'hero.titleAccent': 'sob medida para destravar sua operação.',
-  'hero.descriptionBefore':
-    'Sou André Brito, desenvolvedor back-end com experiência profissional desde 2017. Na',
-  'hero.descriptionAfter':
-    'desenvolvo sites, sistemas, APIs e integrações alinhados às necessidades de cada operação.',
+  'hero.description':
+    'Ajudo empresas e times de tecnologia a criar sistemas, conectar ferramentas e evoluir software legado sem travar a operação.',
   'hero.primaryAction': 'Solicitar uma avaliação',
   'hero.secondaryAction': 'Examinar projetos técnicos',
   'hero.professionalInfo': 'Informações profissionais',
@@ -51,8 +49,6 @@ const portuguese = {
   'hero.proofDemandText': 'análise, entrega e manutenção',
   'services.eyebrow': 'Escopo de atuação',
   'services.title': 'Soluções digitais com responsabilidade técnica.',
-  'services.description':
-    'Desenvolvimento orientado por requisitos, escopo definido e decisões compatíveis com a realidade técnica e operacional de cada projeto.',
   'services.webTitle': 'Sites institucionais e aplicações web',
   'services.webDescription':
     'Interfaces responsivas para apresentação institucional, captação de oportunidades e apoio a processos internos.',
@@ -77,11 +73,11 @@ const portuguese = {
   'services.businessTag': 'Para negócios',
   'services.businessTitle': 'Pequenas empresas e profissionais',
   'services.businessText':
-    'Substitua planilhas dispersas, retrabalho e sistemas que já não acompanham a operação por soluções estruturadas. Ganhe mais previsibilidade, código sustentável e ferramentas preparadas para evoluir com o negócio.',
+    'Troco planilhas dispersas e sistemas defasados por sistemas simples de usar, conectados às ferramentas da empresa. Você registra informações uma única vez, acompanha o trabalho da equipe em um lugar só e reduz retrabalho no dia a dia.',
   'services.techTag': 'Para parceiros tech',
   'services.techTitle': 'Software houses e agências',
   'services.techText':
-    'Amplie sua capacidade de entrega sem ampliar a equipe fixa. Atuo sob demanda em integrações complexas, back-end .NET e manutenção de código legado em Delphi e Lazarus.',
+    'Amplie sua capacidade de entrega sem ampliar a equipe fixa. Atuo sob demanda em APIs, integrações complexas e evolução de sistemas .NET, com código revisável, testes aplicáveis e decisões registradas.',
   'process.eyebrow': 'Como trabalho',
   'process.title': 'Um processo objetivo, com decisões verificáveis.',
   'process.lead':
@@ -139,14 +135,6 @@ const portuguese = {
     'Sou André Lucas de Brito, desenvolvedor back-end em Cariacica, Espírito Santo. Atuo profissionalmente desde 2017, com experiência em sistemas ERP, APIs REST, regras de negócio, integrações e bancos de dados relacionais.',
   'about.text':
     'Trabalhei com Pascal e Lazarus entre 2017 e 2020 e com C#/.NET entre 2020 e 2025 na Tecnobyte. Desde 2026, também desenvolvo projetos independentes sob demanda. A BritoDev reúne essa experiência para atender negócios e equipes de tecnologia com comunicação direta e critérios técnicos claros.',
-  'about.communicationTitle': 'Comunicação objetiva',
-  'about.communicationText': 'Contexto, riscos, decisões e andamento apresentados sem ambiguidade.',
-  'about.qualityTitle': 'Qualidade verificável',
-  'about.qualityText':
-    'Legibilidade, testes, observabilidade e revisão aplicados conforme o risco do projeto.',
-  'about.maintenanceTitle': 'Manutenção sustentável',
-  'about.maintenanceText':
-    'Soluções proporcionais ao problema e preparadas para correção e evolução.',
   'about.cardLabel': 'Resumo técnico de André Brito',
   'about.codeLabel': 'Resumo profissional em formato de código',
   'about.codeClarity': 'clareza',
@@ -168,8 +156,6 @@ const portuguese = {
   'contact.briefItem2': 'Qual sistema ou stack está envolvido?',
   'contact.briefItem3': 'Existe prazo ou restrição crítica?',
   'contact.emailSubject': 'Contato pelo site BritoDev',
-  'footer.tagline':
-    'Desenvolvimento de software com clareza técnica e responsabilidade de entrega.',
   'footer.navLabel': 'Contato e redes profissionais',
   'footer.credit': 'Desenvolvido por André Brito.',
   'footer.backToTop': 'Voltar ao topo',
@@ -209,10 +195,8 @@ const spanish: TranslationDictionary = {
   'hero.eyebrow': 'Desarrollo bajo demanda en C#/.NET y web',
   'hero.title': 'Sistemas, API e integraciones',
   'hero.titleAccent': 'a medida para desbloquear su operación.',
-  'hero.descriptionBefore':
-    'Soy André Brito, desarrollador back-end con experiencia profesional desde 2017. En',
-  'hero.descriptionAfter':
-    'desarrollo sitios, sistemas, API e integraciones alineados con las necesidades de cada operación.',
+  'hero.description':
+    'Ayudo a empresas y equipos de tecnología a crear sistemas, conectar herramientas y evolucionar software heredado sin detener la operación.',
   'hero.primaryAction': 'Solicitar una evaluación',
   'hero.secondaryAction': 'Examinar proyectos técnicos',
   'hero.professionalInfo': 'Información profesional',
@@ -230,8 +214,6 @@ const spanish: TranslationDictionary = {
   'hero.proofDemandText': 'análisis, entrega y mantenimiento',
   'services.eyebrow': 'Ámbito de actuación',
   'services.title': 'Soluciones digitales con responsabilidad técnica.',
-  'services.description':
-    'Desarrollo orientado por requisitos, alcance definido y decisiones compatibles con la realidad técnica y operativa de cada proyecto.',
   'services.webTitle': 'Sitios institucionales y aplicaciones web',
   'services.webDescription':
     'Interfaces adaptables para presentación institucional, captación de oportunidades y apoyo a procesos internos.',
@@ -256,11 +238,11 @@ const spanish: TranslationDictionary = {
   'services.businessTag': 'Para negocios',
   'services.businessTitle': 'Pequeñas empresas y profesionales',
   'services.businessText':
-    'Sustituya hojas de cálculo dispersas, retrabajo y sistemas que ya no acompañan la operación por soluciones estructuradas. Obtenga mayor previsibilidad, código sostenible y herramientas preparadas para evolucionar con el negocio.',
+    'Sustituyo hojas de cálculo dispersas y sistemas desactualizados por sistemas fáciles de usar, conectados con las herramientas de la empresa. La información se registra una sola vez, el trabajo del equipo se acompaña en un único lugar y se reduce el retrabajo diario.',
   'services.techTag': 'Para socios tecnológicos',
   'services.techTitle': 'Empresas de software y agencias',
   'services.techText':
-    'Amplíe su capacidad de entrega sin aumentar el equipo fijo. Trabajo bajo demanda en integraciones complejas, back-end .NET y mantenimiento de código heredado en Delphi y Lazarus.',
+    'Amplíe su capacidad de entrega sin aumentar el equipo fijo. Trabajo bajo demanda en API, integraciones complejas y evolución de sistemas .NET, con código revisable, pruebas aplicables y decisiones registradas.',
   'process.eyebrow': 'Cómo trabajo',
   'process.title': 'Un proceso objetivo, con decisiones verificables.',
   'process.lead':
@@ -318,14 +300,6 @@ const spanish: TranslationDictionary = {
     'Soy André Lucas de Brito, desarrollador back-end en Cariacica, Espírito Santo. Trabajo profesionalmente desde 2017, con experiencia en sistemas ERP, API REST, reglas de negocio, integraciones y bases de datos relacionales.',
   'about.text':
     'Trabajé con Pascal y Lazarus entre 2017 y 2020 y con C#/.NET entre 2020 y 2025 en Tecnobyte. Desde 2026, también desarrollo proyectos independientes bajo demanda. BritoDev reúne esta experiencia para atender a negocios y equipos tecnológicos con comunicación directa y criterios técnicos claros.',
-  'about.communicationTitle': 'Comunicación objetiva',
-  'about.communicationText': 'Contexto, riesgos, decisiones y progreso presentados sin ambigüedad.',
-  'about.qualityTitle': 'Calidad verificable',
-  'about.qualityText':
-    'Legibilidad, pruebas, observabilidad y revisión aplicadas según el riesgo del proyecto.',
-  'about.maintenanceTitle': 'Mantenimiento sostenible',
-  'about.maintenanceText':
-    'Soluciones proporcionales al problema y preparadas para su corrección y evolución.',
   'about.cardLabel': 'Resumen técnico de André Brito',
   'about.codeLabel': 'Resumen profesional en formato de código',
   'about.codeClarity': 'claridad',
@@ -347,7 +321,6 @@ const spanish: TranslationDictionary = {
   'contact.briefItem2': '¿Qué sistema o stack está involucrado?',
   'contact.briefItem3': '¿Existe un plazo o una restricción crítica?',
   'contact.emailSubject': 'Contacto desde el sitio BritoDev',
-  'footer.tagline': 'Desarrollo de software con claridad técnica y responsabilidad en la entrega.',
   'footer.navLabel': 'Contacto y redes profesionales',
   'footer.credit': 'Desarrollado por André Brito.',
   'footer.backToTop': 'Volver arriba',
@@ -384,10 +357,8 @@ const english: TranslationDictionary = {
   'hero.eyebrow': 'On-demand C#/.NET and web development',
   'hero.title': 'Custom systems, APIs, and integrations',
   'hero.titleAccent': 'built to unlock your operation.',
-  'hero.descriptionBefore':
-    'I am André Brito, a back-end developer with professional experience since 2017. At',
-  'hero.descriptionAfter':
-    'I build websites, systems, APIs, and integrations aligned with each operation’s needs.',
+  'hero.description':
+    'I help companies and technology teams build systems, connect tools, and evolve legacy software without disrupting operations.',
   'hero.primaryAction': 'Request an assessment',
   'hero.secondaryAction': 'Explore technical projects',
   'hero.professionalInfo': 'Professional information',
@@ -405,8 +376,6 @@ const english: TranslationDictionary = {
   'hero.proofDemandText': 'analysis, delivery, and maintenance',
   'services.eyebrow': 'Areas of expertise',
   'services.title': 'Digital solutions with technical accountability.',
-  'services.description':
-    'Requirements-driven development with a defined scope and decisions suited to each project’s technical and operational reality.',
   'services.webTitle': 'Business websites and web applications',
   'services.webDescription':
     'Responsive interfaces for company presentation, lead generation, and internal process support.',
@@ -431,11 +400,11 @@ const english: TranslationDictionary = {
   'services.businessTag': 'For businesses',
   'services.businessTitle': 'Small businesses and professionals',
   'services.businessText':
-    'Replace scattered spreadsheets, rework, and systems that no longer keep up with operations with structured solutions. Gain greater predictability, sustainable code, and tools ready to evolve with the business.',
+    'I replace scattered spreadsheets and outdated systems with easy-to-use systems connected to the company’s tools. Information is entered once, the team’s work is tracked in one place, and daily rework is reduced.',
   'services.techTag': 'For technology partners',
   'services.techTitle': 'Software companies and agencies',
   'services.techText':
-    'Expand delivery capacity without expanding your permanent team. I work on demand with complex integrations, .NET back-end development, and legacy Delphi and Lazarus code maintenance.',
+    'Expand delivery capacity without expanding your permanent team. I work on demand with APIs, complex integrations, and .NET system evolution, using reviewable code, appropriate tests, and documented decisions.',
   'process.eyebrow': 'How I work',
   'process.title': 'An objective process with verifiable decisions.',
   'process.lead':
@@ -492,14 +461,6 @@ const english: TranslationDictionary = {
     'I am André Lucas de Brito, a back-end developer based in Cariacica, Espírito Santo. I have worked professionally since 2017, with experience in ERP systems, REST APIs, business rules, integrations, and relational databases.',
   'about.text':
     'I worked with Pascal and Lazarus from 2017 to 2020 and with C#/.NET from 2020 to 2025 at Tecnobyte. Since 2026, I have also developed independent projects on demand. BritoDev brings this experience together to serve businesses and technology teams with direct communication and clear technical criteria.',
-  'about.communicationTitle': 'Objective communication',
-  'about.communicationText': 'Context, risks, decisions, and progress presented without ambiguity.',
-  'about.qualityTitle': 'Verifiable quality',
-  'about.qualityText':
-    'Readability, testing, observability, and review applied according to project risk.',
-  'about.maintenanceTitle': 'Sustainable maintenance',
-  'about.maintenanceText':
-    'Solutions proportional to the problem and prepared for fixes and evolution.',
   'about.cardLabel': 'Technical summary of André Brito',
   'about.codeLabel': 'Professional summary in code format',
   'about.codeClarity': 'clarity',
@@ -521,7 +482,6 @@ const english: TranslationDictionary = {
   'contact.briefItem2': 'Which system or stack is involved?',
   'contact.briefItem3': 'Is there a critical deadline or constraint?',
   'contact.emailSubject': 'Contact from the BritoDev website',
-  'footer.tagline': 'Software development with technical clarity and delivery accountability.',
   'footer.navLabel': 'Contact and professional networks',
   'footer.credit': 'Developed by André Brito.',
   'footer.backToTop': 'Back to top',
