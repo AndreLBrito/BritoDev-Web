@@ -5,7 +5,7 @@ const typescriptEslint = require('typescript-eslint');
 
 module.exports = typescriptEslint.config(
   {
-    ignores: ['.angular/**', 'dist/**', 'node_modules/**'],
+    ignores: ['.angular/**', '.wrangler/**', 'dist/**', 'node_modules/**'],
   },
   {
     files: ['**/*.ts'],
