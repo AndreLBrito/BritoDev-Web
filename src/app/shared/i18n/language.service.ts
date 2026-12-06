@@ -197,7 +197,7 @@ const portuguese = {
   'footer.navLabel': 'Contato e redes profissionais',
   'footer.privacyTitle': 'Política de privacidade',
   'footer.privacyText':
-    'Nome, e-mail e informações da demanda enviados pelo formulário são usados somente para responder ao contato profissional. A entrega da mensagem utiliza a infraestrutura da Cloudflare e o serviço FormSubmit. Nenhum dado do formulário é incluído nos eventos de navegação. Para solicitar correção ou exclusão, escreva para contato@britodev.com.br.',
+    'Nome, e-mail e informações da demanda enviados pelo formulário são usados somente para responder ao contato profissional. A entrega da mensagem utiliza a infraestrutura da Cloudflare e o serviço ShipMyForm. Nenhum dado do formulário é incluído nos eventos de navegação. Para solicitar correção ou exclusão, escreva para contato@britodev.com.br.',
   'footer.credit': 'Desenvolvido por André Brito.',
   'footer.backToTop': 'Voltar ao topo',
   'notFound.title': 'Página não encontrada',
@@ -403,7 +403,7 @@ const spanish: TranslationDictionary = {
   'footer.navLabel': 'Contacto y redes profesionales',
   'footer.privacyTitle': 'Política de privacidad',
   'footer.privacyText':
-    'El nombre, correo electrónico y la información de la solicitud enviados por el formulario se usan únicamente para responder al contacto profesional. La entrega utiliza la infraestructura de Cloudflare y el servicio FormSubmit. Ningún dato del formulario se incluye en los eventos de navegación. Para solicitar corrección o eliminación, escriba a contato@britodev.com.br.',
+    'El nombre, correo electrónico y la información de la solicitud enviados por el formulario se usan únicamente para responder al contacto profesional. La entrega utiliza la infraestructura de Cloudflare y el servicio ShipMyForm. Ningún dato del formulario se incluye en los eventos de navegación. Para solicitar corrección o eliminación, escriba a contato@britodev.com.br.',
   'footer.credit': 'Desarrollado por André Brito.',
   'footer.backToTop': 'Volver arriba',
   'notFound.title': 'Página no encontrada',
@@ -605,7 +605,7 @@ const english: TranslationDictionary = {
   'footer.navLabel': 'Contact and professional networks',
   'footer.privacyTitle': 'Privacy policy',
   'footer.privacyText':
-    'The name, email, and request details submitted through the form are used only to reply to the professional inquiry. Message delivery uses Cloudflare infrastructure and the FormSubmit service. No form data is included in navigation events. To request correction or deletion, email contato@britodev.com.br.',
+    'The name, email, and request details submitted through the form are used only to reply to the professional inquiry. Message delivery uses Cloudflare infrastructure and the ShipMyForm service. No form data is included in navigation events. To request correction or deletion, email contato@britodev.com.br.',
   'footer.credit': 'Developed by André Brito.',
   'footer.backToTop': 'Back to top',
   'notFound.title': 'Page not found',

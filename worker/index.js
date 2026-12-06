@@ -56,13 +56,13 @@ async function sendContact(request) {
   outbound.set('Tipo de demanda', demandType);
   outbound.set('Descrição do problema', problem);
   outbound.set('Prazo', deadline);
-  outbound.set('_subject', `Novo contato pelo site BritoDev — ${demandType}`);
-  outbound.set('_template', 'table');
-  outbound.set('_captcha', 'false');
-
-  const response = await fetch('https://formsubmit.co/ajax/contato@britodev.com.br', {
+  const response = await fetch('https://shipmyform.com/to/contato@britodev.com.br', {
     method: 'POST',
-    headers: { accept: 'application/json' },
+    headers: {
+      accept: 'application/json',
+      origin: 'https://britodev.com.br',
+      referer: 'https://britodev.com.br/pt-br/',
+    },
     body: outbound,
   });
 
