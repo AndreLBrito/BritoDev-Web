@@ -777,7 +777,7 @@ export class LanguageService {
           name: 'André Brito',
           jobTitle: this.t('meta.jobTitle'),
           url: canonicalUrl,
-          image: 'https://britodev.com.br/images/andre-brito.jpg',
+          image: 'https://britodev.com.br/images/andre-brito-studio.jpg',
           email: 'contato@britodev.com.br',
           worksFor: { '@id': 'https://britodev.com.br/#organization' },
           knowsAbout: [

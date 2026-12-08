@@ -72,7 +72,7 @@ for (const locale of locales) {
         name: 'André Brito',
         jobTitle: locale.jobTitle,
         url,
-        image: `${origin}/images/andre-brito.jpg`,
+        image: `${origin}/images/andre-brito-studio.jpg`,
         email: 'contato@britodev.com.br',
         worksFor: { '@id': `${origin}/#organization` },
         knowsAbout: ['C#', '.NET', 'Angular', 'Delphi', 'Lazarus', 'APIs', locale.integrations],

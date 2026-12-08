@@ -16,5 +16,5 @@ import { LanguageService } from '../../../../shared/i18n/language.service';
 export class HeroSection {
   protected readonly i18n = inject(LanguageService);
   protected readonly portraitSource =
-    Math.random() < 0.5 ? 'images/andre-brito.jpg' : 'images/andre-brito-formal.jpg';
+    Math.random() < 0.5 ? 'images/andre-brito-studio.jpg' : 'images/andre-brito-suit.jpg';
 }
