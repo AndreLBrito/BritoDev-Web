@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import tools from './teleprompter.json';
 
 export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
-type Page = 'home' | 'notFound';
+type Page = 'home' | 'notFound' | 'teleprompter';
 
 const siteOrigin = 'https://britodev.com.br';
 const languagePaths: Record<SupportedLanguage, string> = {
@@ -662,11 +663,25 @@ export class LanguageService {
   }
 
   pathForLanguage(language: SupportedLanguage): string {
-    return languagePaths[language];
+    return this.currentPage() === 'teleprompter'
+      ? this.toolPath(language)
+      : languagePaths[language];
+  }
+
+  toolPath(language = this.language()): string {
+    return '/' + tools[language].path + '/';
+  }
+
+  toolsLabel(): string {
+    return tools[this.language()].label;
+  }
+
+  isTool(): boolean {
+    return this.currentPage() === 'teleprompter';
   }
 
   currentPath(): string {
-    return this.pathForLanguage(this.selectedLanguage());
+    return languagePaths[this.language()];
   }
 
   localizedAnchor(fragment: string): string {
@@ -722,20 +737,40 @@ export class LanguageService {
   private applyDocumentLanguage(language: SupportedLanguage, page: Page): void {
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
     this.document.documentElement.lang = language;
-    this.title.setTitle(this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'));
+    this.title.setTitle(
+      this.isTool()
+        ? tools[language].title
+        : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
+    );
 
-    const description = page === 'home' ? this.t('meta.description') : this.t('notFound.text');
+    const description = this.isTool()
+      ? tools[language].description
+      : page === 'home'
+        ? this.t('meta.description')
+        : this.t('notFound.text');
     this.meta.updateTag({ content: description, name: 'description' });
-    this.meta.updateTag({ content: this.t('meta.socialDescription'), property: 'og:description' });
+    this.meta.updateTag({
+      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      property: 'og:description',
+    });
     this.meta.updateTag({ content: this.title.getTitle(), property: 'og:title' });
     this.meta.updateTag({ content: canonicalUrl, property: 'og:url' });
     this.meta.updateTag({ content: this.getOpenGraphLocale(language), property: 'og:locale' });
     this.meta.updateTag({ content: this.t('hero.photoAlt'), property: 'og:image:alt' });
-    this.meta.updateTag({ content: this.t('meta.socialDescription'), name: 'twitter:description' });
+    this.meta.updateTag({
+      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      name: 'twitter:description',
+    });
     this.meta.updateTag({ content: this.title.getTitle(), name: 'twitter:title' });
     this.meta.updateTag({ content: this.t('hero.photoAlt'), name: 'twitter:image:alt' });
     this.updateCanonical(canonicalUrl);
-    this.updateStructuredData();
+    for (const link of this.document.querySelectorAll<HTMLLinkElement>('link[hreflang]')) {
+      const code = link.hreflang;
+      if (this.isSupportedLanguage(code)) link.href = siteOrigin + this.pathForLanguage(code);
+      else if (code === 'x-default')
+        link.href = siteOrigin + (this.isTool() ? this.toolPath('pt-BR') : '/');
+    }
+    this.updateStructuredData(description);
   }
 
   private updateCanonical(url: string): void {
@@ -749,14 +784,12 @@ export class LanguageService {
     return 'en_US';
   }
 
-  private updateStructuredData(): void {
+  private updateStructuredData(description: string): void {
     const element = this.document.getElementById('structured-data');
     if (!element) return;
 
     const language = this.selectedLanguage();
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
-    const description =
-      this.currentPage() === 'home' ? this.t('meta.description') : this.t('notFound.text');
 
     element.textContent = JSON.stringify({
       '@context': 'https://schema.org',

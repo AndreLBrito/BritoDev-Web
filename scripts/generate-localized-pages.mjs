@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import tools from '../src/app/shared/i18n/teleprompter.json' with { type: 'json' };
 const outputDirectory = path.resolve('dist/britodev-web/browser');
 const sourceHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
 const origin = 'https://britodev.com.br';
@@ -51,7 +52,15 @@ const locales = [
   },
 ];
 
-for (const locale of locales) {
+for (const home of locales) {
+  const tool = tools[home.lang];
+  await generate(home, false);
+  await generate(
+    { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
+    true,
+  );
+}
+async function generate(locale, isTool) {
   const url = `${origin}/${locale.directory}/`;
   const structuredData = {
     '@context': 'https://schema.org',
@@ -120,6 +129,12 @@ for (const locale of locales) {
     `<script id="structured-data" type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
   );
 
+  if (isTool) {
+    html = html.replace(
+      /(hreflang="([^"]+)" href=")[^"]+"/g,
+      (_, prefix, lang) => prefix + origin + '/' + (tools[lang] ?? tools['pt-BR']).path + '/"',
+    );
+  }
   const localeDirectory = path.join(outputDirectory, locale.directory);
   await mkdir(localeDirectory, { recursive: true });
   await writeFile(path.join(localeDirectory, 'index.html'), html, 'utf8');

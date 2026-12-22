@@ -1,0 +1,20 @@
+{
+  "pt-BR": {
+    "path": "pt-br/ferramentas/teleprompter",
+    "label": "Ferramentas",
+    "title": "Teleprompter | BritoDev",
+    "description": "Leia seu roteiro com avanço automático, ajuste o ritmo e grave seus vídeos. O texto fica no seu navegador."
+  },
+  "en": {
+    "path": "en/tools/teleprompter",
+    "label": "Tools",
+    "title": "Teleprompter | BritoDev",
+    "description": "Read your script at your own pace with automatic playback while recording videos. Your text stays in your browser."
+  },
+  "es": {
+    "path": "es/herramientas/teleprompter",
+    "label": "Herramientas",
+    "title": "Teleprompter | BritoDev",
+    "description": "Lee tu guion con avance automático, ajusta el ritmo y graba tus vídeos. El texto se queda en tu navegador."
+  }
+}

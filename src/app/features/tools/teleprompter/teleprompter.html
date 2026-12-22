@@ -1,0 +1,119 @@
+<section class="container">
+  <div class="heading">
+    <h1>Teleprompter<span>.</span></h1>
+    <button class="edit" (click)="edit()"><svg lucideSquarePen></svg>{{ t.edit }}</button>
+  </div>
+  <div #stage class="stage" [class.full]="full()">
+    <div class="status">
+      <span class="position">{{ index() + 1 }} / {{ lines().length }}</span>
+      <input
+        type="range"
+        min="0"
+        [max]="lines().length - 1"
+        [value]="index()"
+        [attr.aria-label]="t.progress"
+        (input)="jump(seek.valueAsNumber)"
+        #seek
+      />
+      <span class="clock"><svg lucideClock3></svg>{{ remaining() }}</span>
+      <button
+        (click)="screen()"
+        [attr.aria-label]="full() ? t.exit : t.full"
+        [title]="full() ? t.exit : t.full"
+      >
+        @if (full()) {
+          <svg lucideMinimize></svg>
+        } @else {
+          <svg lucideMaximize></svg>
+        }
+      </button>
+    </div>
+    <button
+      class="display"
+      [attr.aria-label]="(running() ? t.pause : t.start) + ' · ' + (count() || lines()[index()])"
+      (click)="toggle()"
+    >
+      @if (count()) {
+        <span class="count">{{ count() }}</span>
+      } @else {
+        <app-reading-display
+          [line]="lines()[index()]"
+          [size]="size()"
+          [preview]="finished() ? t.end : preview() ? lines()[index() + 1] || t.end : ''"
+        />
+      }
+    </button>
+    <div class="controls">
+      <button (click)="stop(); jump(0)" [title]="t.restart" [attr.aria-label]="t.restart">
+        <svg lucideRotateCcw></svg>
+      </button>
+      <button
+        (click)="jump(index() - 1)"
+        [disabled]="!index()"
+        [title]="t.previous"
+        [attr.aria-label]="t.previous"
+      >
+        <svg lucideChevronLeft></svg>
+      </button>
+      <button class="primary" (click)="toggle()">
+        @if (running()) {
+          <svg lucidePause></svg>{{ t.pause }}
+        } @else {
+          <svg lucidePlay></svg>{{ finished() ? t.again : index() ? t.resume : t.start }}
+        }
+      </button>
+      <button
+        (click)="jump(index() + 1)"
+        [disabled]="index() === lines().length - 1"
+        [title]="t.next"
+        [attr.aria-label]="t.next"
+      >
+        <svg lucideChevronRight></svg>
+      </button>
+    </div>
+  </div>
+  <div class="settings">
+    <label
+      >{{ t.speed }}
+      <input
+        #pace
+        type="range"
+        min="50"
+        max="220"
+        step="5"
+        [value]="speed()"
+        (input)="configure('speed', pace.valueAsNumber)"
+      /><span>{{ speed() }} {{ t.unit }}</span></label
+    >
+    <label
+      >{{ t.size }}
+      <input
+        #font
+        type="range"
+        min="32"
+        max="110"
+        [value]="size()"
+        (input)="configure('size', font.valueAsNumber)"
+      /><span>{{ size() }} px</span></label
+    >
+    <label
+      ><input
+        type="checkbox"
+        [checked]="preview()"
+        #upcoming
+        (change)="check('preview', upcoming.checked)"
+      />{{ t.preview }}</label
+    >
+    <label
+      ><input
+        type="checkbox"
+        [checked]="delay()"
+        #countdown
+        (change)="check('delay', countdown.checked)"
+      />{{ t.delay }}</label
+    >
+  </div>
+  <p class="keys">{{ t.keyboard }}</p>
+  <p [class.warning]="!canSave()">{{ canSave() ? t.local : t.storage }}</p>
+  <app-script-editor [labels]="t" (saved)="apply($event)" />
+</section>

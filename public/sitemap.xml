@@ -24,4 +24,25 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/" />
   </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/teleprompter/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/teleprompter/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/teleprompter/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/teleprompter/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
+  </url>
 </urlset>
