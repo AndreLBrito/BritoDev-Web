@@ -20,6 +20,8 @@ import {
   LucideClock3,
 } from '@lucide/angular';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
+import { VoiceInput } from './voice-input';
+import { VoiceTracker } from './voice-tracker';
 import { ScriptEditor } from './script-editor';
 import { ReadingDisplay } from './reading-display';
 import { copy } from './copy';
@@ -49,6 +51,114 @@ const key = 'britodev-teleprompter-';
   },
 })
 export class Teleprompter implements OnDestroy {
+  protected get portuguese() {
+    return this.language === 'pt-BR';
+  }
+  protected readonly voice = signal(false);
+  protected readonly loading = signal(false);
+  protected readonly progress = signal(-1);
+  protected readonly word = signal(0);
+  protected readonly message = signal('');
+  protected readonly waiting = signal(false);
+  private readonly input = new VoiceInput();
+  private tracker?: VoiceTracker;
+  private attempt = 0;
+
+  protected readonly cached = signal(false);
+  protected readonly cacheStatus = signal('');
+  protected removeModel() {
+    const request = indexedDB.deleteDatabase('/vosk');
+    request.onsuccess = () => {
+      this.cached.set(false);
+      this.cacheStatus.set('Modelo removido deste navegador.');
+    };
+    request.onblocked = () =>
+      this.cacheStatus.set('Feche as outras abas do teleprompter para concluir.');
+    request.onerror = () => this.cacheStatus.set('Não foi possível remover o modelo.');
+  }
+
+  protected ask(dialog: HTMLDialogElement) {
+    this.cacheStatus.set('');
+    if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
+      void indexedDB
+        .databases()
+        .then((list) => this.cached.set(list.some((db) => db.name === '/vosk')))
+        .catch(() => this.cached.set(false));
+    }
+    this.stop();
+    dialog.showModal();
+  }
+  protected enableVoice() {
+    this.stop();
+    this.message.set('');
+    this.progress.set(-1);
+    this.loading.set(true);
+    try {
+      this.input.load(
+        (percent) => this.progress.set(percent),
+        () => {
+          this.loading.set(false);
+          this.voice.set(true);
+          this.tracker = new VoiceTracker(this.lines());
+          this.jump(this.index());
+        },
+        (text, final) => {
+          if (!this.running() || !this.tracker) return;
+          const position = this.tracker.accept(text, final);
+          this.index.set(position.line);
+          this.word.set(position.word);
+          if (position.finished) {
+            this.stop();
+            this.finished.set(true);
+          }
+        },
+        () => this.failVoice(),
+      );
+    } catch {
+      this.failVoice();
+    }
+  }
+
+  private failVoice() {
+    this.disableVoice();
+    this.message.set(
+      'Não foi possível carregar o reconhecimento. Verifique a conexão e o armazenamento do navegador e tente novamente.',
+    );
+  }
+
+  protected disableVoice() {
+    this.stop();
+    this.input.dispose();
+    this.voice.set(false);
+    this.loading.set(false);
+    this.tracker = undefined;
+    this.message.set('');
+    this.jump(this.index());
+  }
+
+  private async listen() {
+    const attempt = ++this.attempt;
+    this.message.set('');
+    this.waiting.set(true);
+    this.tracker?.resume();
+    try {
+      const started = await this.input.start(this.lines(), () => {
+        this.stop();
+        this.message.set('Microfone desconectado. Reconecte e inicie novamente.');
+      });
+      if (started && attempt === this.attempt) {
+        this.waiting.set(false);
+        this.running.set(true);
+      }
+    } catch {
+      if (attempt !== this.attempt) return;
+      this.stop();
+      this.message.set(
+        'Microfone indisponível. Verifique a permissão e a entrada de áudio e tente novamente.',
+      );
+    }
+  }
+
   private readonly i18n = inject(LanguageService);
   private readonly language = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
   protected readonly t = copy[this.language];
@@ -129,11 +239,20 @@ export class Teleprompter implements OnDestroy {
   protected apply(text: string) {
     this.script.set(text);
     this.save('script', text);
+    if (this.voice()) this.tracker = new VoiceTracker(this.lines());
     this.jump(0);
   }
 
   protected jump(index: number) {
     this.index.set(Math.max(0, Math.min(this.lines().length - 1, index)));
+    if (this.voice()) {
+      this.tracker?.seek(this.index());
+      this.word.set(0);
+      if (this.running() || this.waiting()) {
+        this.stop();
+        void this.listen();
+      }
+    }
     this.finished.set(false);
     this.fraction.set(0);
     this.count.set(0);
@@ -142,17 +261,29 @@ export class Teleprompter implements OnDestroy {
   }
 
   protected stop() {
+    this.attempt++;
+    this.waiting.set(false);
+    this.input.stop();
     window.clearInterval(this.timer);
     this.running.set(false);
     this.count.set(0);
   }
 
   protected toggle() {
+    if (this.loading()) return;
+    if (this.waiting()) {
+      this.stop();
+      return;
+    }
     if (this.running()) {
       this.stop();
       return;
     }
     if (this.finished()) this.jump(0);
+    if (this.voice()) {
+      void this.listen();
+      return;
+    }
     this.running.set(true);
     this.last = performance.now();
     this.count.set(this.delay() && !this.index() && !this.fraction() ? 3 : 0);
@@ -224,9 +355,11 @@ export class Teleprompter implements OnDestroy {
         this.jump(this.index() - 1);
         break;
       case 'arrowup':
+        if (this.voice()) return;
         this.configure('speed', this.speed() + 5);
         break;
       case 'arrowdown':
+        if (this.voice()) return;
         this.configure('speed', this.speed() - 5);
         break;
       case 'home':
@@ -247,5 +380,6 @@ export class Teleprompter implements OnDestroy {
   }
   ngOnDestroy() {
     this.stop();
+    this.input.dispose();
   }
 }

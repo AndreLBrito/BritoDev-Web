@@ -1,9 +1,58 @@
 <section class="container">
   <div class="heading">
     <h1>Teleprompter<span>.</span></h1>
+    @if (portuguese) {
+      <button
+        class="edit voice"
+        [attr.aria-pressed]="voice()"
+        (click)="voice() || loading() ? disableVoice() : ask(dialog)"
+      >
+        {{ loading() ? 'Cancelar' : voice() ? 'Voltar ao automático' : 'Karaokê' }}
+      </button>
+      <dialog #dialog aria-labelledby="voice-title">
+        <h2 id="voice-title">Karaokê em português</h2>
+        <p>
+          O texto acompanha sua voz. A próxima palavra aparece em amarelo e as palavras lidas ficam
+          verdes.
+        </p>
+        <p>
+          Na primeira vez, o navegador baixa cerca de 37 MB e guarda o modelo localmente. Se os
+          dados forem apagados, será preciso baixar de novo.
+        </p>
+        <p>
+          Ao iniciar a leitura, permita o uso do microfone. O áudio é processado no dispositivo, sem
+          gravação ou envio para servidores.
+        </p>
+        <p>Modo experimental. Se perder o ponto, use as setas para retomar o trecho.</p>
+        @if (cacheStatus()) {
+          <p role="status">{{ cacheStatus() }}</p>
+        }
+        <div class="actions">
+          @if (cached()) {
+            <button class="edit" (click)="removeModel()">Remover modelo</button>
+          }
+          <button class="edit" (click)="dialog.close()">Cancelar</button>
+          <button class="edit primary" (click)="dialog.close(); enableVoice()">
+            Carregar e ativar
+          </button>
+        </div>
+      </dialog>
+    }
     <button class="edit" (click)="edit()"><svg lucideSquarePen></svg>{{ t.edit }}</button>
   </div>
   <div #stage class="stage" [class.full]="full()">
+    @if (loading() || message()) {
+      <p role="status" [class.warning]="message()">
+        {{
+          message() ||
+            (progress() < 0
+              ? 'Preparando reconhecimento…'
+              : progress() === 100
+                ? 'Abrindo modelo…'
+                : 'Baixando modelo · ' + progress() + '%')
+        }}
+      </p>
+    }
     <div class="status">
       <span class="position">{{ index() + 1 }} / {{ lines().length }}</span>
       <input
@@ -15,7 +64,13 @@
         (input)="jump(seek.valueAsNumber)"
         #seek
       />
-      <span class="clock"><svg lucideClock3></svg>{{ remaining() }}</span>
+      @if (voice()) {
+        <span class="mic" role="status">{{
+          waiting() ? 'Permitir microfone' : running() ? '● Ouvindo' : 'Karaokê'
+        }}</span>
+      } @else {
+        <span class="clock"><svg lucideClock3></svg>{{ remaining() }}</span>
+      }
       <button
         (click)="screen()"
         [attr.aria-label]="full() ? t.exit : t.full"
@@ -37,6 +92,7 @@
         <span class="count">{{ count() }}</span>
       } @else {
         <app-reading-display
+          [word]="voice() ? word() : null"
           [line]="lines()[index()]"
           [size]="size()"
           [preview]="finished() ? t.end : preview() ? lines()[index() + 1] || t.end : ''"
@@ -55,8 +111,10 @@
       >
         <svg lucideChevronLeft></svg>
       </button>
-      <button class="primary" (click)="toggle()">
-        @if (running()) {
+      <button class="primary" [disabled]="loading()" (click)="toggle()">
+        @if (waiting()) {
+          Cancelar
+        } @else if (running()) {
           <svg lucidePause></svg>{{ t.pause }}
         } @else {
           <svg lucidePlay></svg>{{ finished() ? t.again : index() ? t.resume : t.start }}
@@ -73,18 +131,20 @@
     </div>
   </div>
   <div class="settings">
-    <label
-      >{{ t.speed }}
-      <input
-        #pace
-        type="range"
-        min="50"
-        max="220"
-        step="5"
-        [value]="speed()"
-        (input)="configure('speed', pace.valueAsNumber)"
-      /><span>{{ speed() }} {{ t.unit }}</span></label
-    >
+    @if (!voice()) {
+      <label
+        >{{ t.speed }}
+        <input
+          #pace
+          type="range"
+          min="50"
+          max="220"
+          step="5"
+          [value]="speed()"
+          (input)="configure('speed', pace.valueAsNumber)"
+        /><span>{{ speed() }} {{ t.unit }}</span></label
+      >
+    }
     <label
       >{{ t.size }}
       <input
@@ -104,16 +164,20 @@
         (change)="check('preview', upcoming.checked)"
       />{{ t.preview }}</label
     >
-    <label
-      ><input
-        type="checkbox"
-        [checked]="delay()"
-        #countdown
-        (change)="check('delay', countdown.checked)"
-      />{{ t.delay }}</label
-    >
+    @if (!voice()) {
+      <label
+        ><input
+          type="checkbox"
+          [checked]="delay()"
+          #countdown
+          (change)="check('delay', countdown.checked)"
+        />{{ t.delay }}</label
+      >
+    }
   </div>
-  <p class="keys">{{ t.keyboard }}</p>
+  <p class="keys">
+    {{ voice() ? 'Espaço para pausar ou continuar · ← → trechos · F tela cheia' : t.keyboard }}
+  </p>
   <p [class.warning]="!canSave()">{{ canSave() ? t.local : t.storage }}</p>
   <app-script-editor [labels]="t" (saved)="apply($event)" />
 </section>

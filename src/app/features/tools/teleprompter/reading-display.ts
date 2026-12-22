@@ -9,8 +9,20 @@ import {
 } from '@angular/core';
 @Component({
   selector: 'app-reading-display',
-  template:
-    '<span #current>{{line()}}</span><span #upcoming [hidden]="!preview()">{{preview()}}</span>',
+  template: `<span #current>
+      @if (word() === null) {
+        {{ line() }}
+      } @else {
+        <span class="words">
+          @for (token of line().split(' '); track $index) {
+            <span [class.read]="$index < word()!" [class.current]="$index === word()!">{{
+              token
+            }}</span
+            >{{ ' ' }}
+          }
+        </span>
+      }</span
+    ><span #upcoming [hidden]="!preview()">{{ preview() }}</span>`,
   styles: `
     :host {
       display: grid;
@@ -21,7 +33,18 @@ import {
       padding: 1rem 5%;
       gap: 0.5rem;
     }
-    span {
+    .read {
+      color: var(--color-lime);
+    }
+    .current {
+      color: #ffe187;
+      text-decoration: underline;
+      text-underline-offset: 0.1em;
+    }
+    .words {
+      min-width: 0;
+    }
+    :host > span {
       display: flex;
       align-items: center;
       justify-content: center;
@@ -32,17 +55,18 @@ import {
       text-wrap: balance;
       min-height: 0;
     }
-    span + span {
+    :host > span + span {
       color: var(--color-text-muted);
       font-weight: 400;
       align-items: start;
     }
-    [hidden] {
+    :host > span[hidden] {
       display: none;
     }
   `,
 })
 export class ReadingDisplay {
+  readonly word = input<number | null>(null);
   readonly line = input.required<string>();
   readonly preview = input.required<string>();
   readonly size = input.required<number>();
