@@ -27,6 +27,7 @@ import { ScriptEditor } from './script-editor';
 import { ReadingDisplay } from './reading-display';
 import { copy } from './copy';
 import { splitScript, duration } from './script-parser';
+type ReadingMode = 'timed' | 'manual' | 'voice';
 const key = 'britodev-teleprompter-';
 @Component({
   selector: 'app-teleprompter',
@@ -56,7 +57,32 @@ export class Teleprompter implements OnDestroy {
   protected get portuguese() {
     return this.language === 'pt-BR';
   }
-  protected readonly voice = signal(false);
+  protected readonly mode = signal<ReadingMode>('timed');
+  protected readonly voice = computed(() => this.mode() === 'voice');
+  private requestId = 0;
+  private previousMode: ReadingMode = 'timed';
+  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+
+  protected selectMode(value: string) {
+    if (value !== 'manual' && value !== 'timed' && value !== 'voice') return;
+    this.requestId++;
+    if (this.voice() || this.loading()) this.disableVoice();
+    this.stop();
+    this.message.set('');
+    this.previousMode = this.mode();
+    this.mode.set(value);
+    this.jump(this.index());
+    this.stage()
+      .nativeElement.querySelector<HTMLButtonElement>('.display')
+      ?.focus({ preventScroll: true });
+    if (value === 'voice') void this.ask(this.dialog().nativeElement);
+    else this.save('mode', value);
+  }
+
+  protected closeDetails() {
+    if (this.voice() && !this.loading() && !this.tracker) this.disableVoice();
+  }
+
   protected readonly loading = signal(false);
   protected readonly progress = signal(-1);
   protected readonly word = signal(0);
@@ -95,8 +121,11 @@ export class Teleprompter implements OnDestroy {
 
   protected async ask(dialog: HTMLDialogElement, details = false) {
     this.stop();
+    const id = ++this.requestId;
     this.cacheStatus.set('');
-    this.cached.set(await this.hasModel());
+    const cached = await this.hasModel();
+    if (id !== this.requestId) return;
+    this.cached.set(cached);
     if (dialog.open || this.loading() || !dialog.isConnected) return;
     if (this.cached() && !details) {
       this.enableVoice();
@@ -106,9 +135,11 @@ export class Teleprompter implements OnDestroy {
   }
 
   protected enableVoice() {
+    if (!this.voice()) this.previousMode = this.mode();
     this.stop();
     this.message.set('');
     this.progress.set(-1);
+    this.mode.set('voice');
     this.loading.set(true);
     try {
       this.input.load(
@@ -117,7 +148,7 @@ export class Teleprompter implements OnDestroy {
           this.loading.set(false);
           this.cached.set(true);
           this.save('voiceReady', 'true');
-          this.voice.set(true);
+          this.save('mode', 'voice');
           this.tracker = new VoiceTracker(this.lines());
           this.jump(this.index());
         },
@@ -148,7 +179,8 @@ export class Teleprompter implements OnDestroy {
   protected disableVoice() {
     this.stop();
     this.input.dispose();
-    this.voice.set(false);
+    this.mode.set(this.previousMode);
+    this.save('mode', this.mode());
     this.loading.set(false);
     this.tracker = undefined;
     this.message.set('');
@@ -215,6 +247,18 @@ export class Teleprompter implements OnDestroy {
   constructor() {
     this.i18n.setLanguage(this.language);
     this.i18n.setPage('teleprompter');
+    const saved = this.read('mode');
+    if (saved === 'manual') this.mode.set('manual');
+    if (saved === 'voice' && this.portuguese) {
+      const id = ++this.requestId;
+      this.mode.set('voice');
+      this.loading.set(true);
+      void this.hasModel().then((cached) => {
+        if (this.requestId !== id) return;
+        if (cached) this.enableVoice();
+        else this.disableVoice();
+      });
+    }
   }
 
   private read(name: string) {
@@ -290,7 +334,11 @@ export class Teleprompter implements OnDestroy {
   }
 
   protected toggle() {
-    if (this.loading()) return;
+    if (this.mode() === 'manual') {
+      this.jump(this.index() + 1);
+      return;
+    }
+    if (this.loading() || (this.voice() && !this.tracker)) return;
     if (this.waiting()) {
       this.stop();
       return;
@@ -375,11 +423,11 @@ export class Teleprompter implements OnDestroy {
         this.jump(this.index() - 1);
         break;
       case 'arrowup':
-        if (this.voice()) return;
+        if (this.mode() !== 'timed') return;
         this.configure('speed', this.speed() + 5);
         break;
       case 'arrowdown':
-        if (this.voice()) return;
+        if (this.mode() !== 'timed') return;
         this.configure('speed', this.speed() - 5);
         break;
       case 'home':
@@ -399,6 +447,7 @@ export class Teleprompter implements OnDestroy {
     event.preventDefault();
   }
   ngOnDestroy() {
+    this.requestId++;
     this.stop();
     this.input.dispose();
   }

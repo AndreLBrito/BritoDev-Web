@@ -241,12 +241,22 @@ p {
 .actions {
   flex-wrap: wrap;
 }
-.voice {
-  margin-left: auto;
-  color: var(--color-cyan);
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  position: relative;
 }
-.mic,
-.voice[aria-pressed='true'] {
+select {
+  background: var(--color-surface-strong);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+}
+.mic {
   color: var(--color-lime);
 }
 dialog {
@@ -274,19 +284,12 @@ dialog::backdrop {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 @media (max-width: 36rem) {
-  .heading h1 {
-    width: 100%;
-  }
-  .voice {
-    margin-left: 0;
-  }
   .mic {
     font-size: 0.72rem;
   }
 }
 
 .voice-help {
-  position: relative;
   align-self: center;
 }
 .info {
@@ -301,11 +304,11 @@ dialog::backdrop {
 }
 [role='tooltip'] {
   position: absolute;
-  right: -1rem;
-  top: 100%;
+  left: 0;
+  bottom: 100%;
   display: none;
   z-index: 5;
-  width: min(22rem, 88vw);
+  width: min(22rem, calc(100vw - 4.5rem));
   text-align: left;
   padding: 1rem;
   background: var(--color-surface);
@@ -321,16 +324,4 @@ dialog::backdrop {
 .voice-help:hover [role='tooltip'],
 .info:focus-visible + [role='tooltip'] {
   display: block;
-}
-@media (max-width: 40rem) {
-  .heading {
-    position: relative;
-    column-gap: 0.35rem;
-  }
-  .voice-help {
-    position: static;
-  }
-  [role='tooltip'] {
-    right: 0;
-  }
 }
