@@ -166,8 +166,9 @@ export class Teleprompter implements OnDestroy {
   protected readonly script = signal(this.read('script')?.trim() || this.t.sample);
   protected readonly lines = computed(() => splitScript(this.script()));
   protected readonly speed = signal(this.setting('speed', 110, 50, 220));
-  protected readonly size = signal(this.setting('size', 60, 32, 110));
-  protected readonly preview = signal(this.read('preview') !== 'false');
+  protected readonly size = signal(
+    this.setting('size', window.innerWidth < 640 ? 28 : 46, 22, 110),
+  );
   protected readonly delay = signal(this.read('delay') !== 'false');
   protected readonly full = signal(false);
   protected readonly running = signal(false);
@@ -183,7 +184,7 @@ export class Teleprompter implements OnDestroy {
     for (let i = times.length - 2; i >= 0; i--) totals[i] += totals[i + 1];
     return totals;
   });
-  private readonly fraction = signal(0);
+  protected readonly fraction = signal(0);
   protected readonly remaining = computed(() => {
     const i = this.index();
     const seconds = Math.ceil(this.totals()[i] - this.fraction() * this.durations()[i]);
@@ -220,15 +221,15 @@ export class Teleprompter implements OnDestroy {
   }
 
   protected configure(name: 'speed' | 'size', value: number) {
-    const range = name === 'speed' ? [50, 220] : [32, 110];
+    const range = name === 'speed' ? [50, 220] : [22, 110];
     const next = Math.max(range[0], Math.min(range[1], value));
     this[name].set(next);
     this.save(name, String(next));
   }
 
-  protected check(name: 'preview' | 'delay', value: boolean) {
-    this[name].set(value);
-    this.save(name, String(value));
+  protected setCountdown(value: boolean) {
+    this.delay.set(value);
+    this.save('delay', String(value));
   }
 
   protected edit() {

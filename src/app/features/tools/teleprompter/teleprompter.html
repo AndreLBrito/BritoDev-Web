@@ -93,9 +93,10 @@
       } @else {
         <app-reading-display
           [word]="voice() ? word() : null"
-          [line]="lines()[index()]"
+          [lines]="lines()"
+          [index]="index()"
+          [fraction]="fraction"
           [size]="size()"
-          [preview]="finished() ? t.end : preview() ? lines()[index() + 1] || t.end : ''"
         />
       }
     </button>
@@ -150,19 +151,11 @@
       <input
         #font
         type="range"
-        min="32"
+        min="22"
         max="110"
         [value]="size()"
         (input)="configure('size', font.valueAsNumber)"
       /><span>{{ size() }} px</span></label
-    >
-    <label
-      ><input
-        type="checkbox"
-        [checked]="preview()"
-        #upcoming
-        (change)="check('preview', upcoming.checked)"
-      />{{ t.preview }}</label
     >
     @if (!voice()) {
       <label
@@ -170,7 +163,7 @@
           type="checkbox"
           [checked]="delay()"
           #countdown
-          (change)="check('delay', countdown.checked)"
+          (change)="setCountdown(countdown.checked)"
         />{{ t.delay }}</label
       >
     }

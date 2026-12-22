@@ -1,5 +1,5 @@
 section {
-  padding-block: clamp(1rem, 3vh, 2.5rem) 3rem;
+  padding-block: 1rem 3rem;
 }
 .heading,
 .status,
@@ -14,7 +14,7 @@ button,
 }
 .heading {
   justify-content: space-between;
-  margin-bottom: 1rem;
+  margin-bottom: 0.65rem;
 }
 h1 {
   font-size: clamp(1.45rem, 4vw, 2.8rem);
@@ -57,8 +57,8 @@ svg {
   border-radius: var(--radius-large);
   border: 1px solid var(--color-border);
   background: var(--color-background-soft);
-  padding: 1rem 1.5rem 1.35rem;
-  height: clamp(22rem, 58dvh, 53rem);
+  padding: 0.6rem 1.25rem 0.8rem;
+  height: max(27rem, calc(100dvh - 16rem));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
@@ -135,7 +135,7 @@ input[type='checkbox'] {
   flex-wrap: wrap;
   gap: 1rem;
   margin: 1rem 0;
-  padding: 1.15rem 1.5rem;
+  padding: 0.85rem 1.5rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -181,7 +181,7 @@ p {
   }
   .stage {
     padding: 0.65rem;
-    height: clamp(22rem, 53dvh, 42rem);
+    height: max(25rem, calc(100dvh - 18rem));
   }
   .full {
     height: 100dvh;
