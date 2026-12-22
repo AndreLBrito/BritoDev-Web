@@ -3,6 +3,8 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
+    "prestart": "node scripts/prepare-voice.mjs",
+    "prebuild": "node scripts/prepare-voice.mjs",
     "start": "ng serve",
     "build": "ng build && node scripts/generate-localized-pages.mjs",
     "deploy": "npm run build && wrangler deploy",
@@ -21,7 +23,8 @@
     "@angular/router": "^22.2.0",
     "@lucide/angular": "^1.66.0",
     "rxjs": "~7.8.0",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "vosk-browser": "0.0.8"
   },
   "devDependencies": {
     "@angular/build": "^22.2.5",
@@ -33,7 +36,7 @@
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
-    "wrangler": "^4.160.1",
-    "typescript-eslint": "^8.72.1"
+    "typescript-eslint": "^8.72.1",
+    "wrangler": "^4.160.1"
   }
 }
