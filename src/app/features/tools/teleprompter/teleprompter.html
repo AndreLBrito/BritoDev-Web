@@ -36,6 +36,7 @@
       } @else {
         <span class="clock"><svg lucideClock3></svg>{{ remaining() }}</span>
       }
+      <app-audio-recorder [labels]="t" (reviewing)="stop()" />
       <button
         (click)="screen()"
         [attr.aria-label]="full() ? t.exit : t.full"
@@ -126,7 +127,7 @@
           </p>
           <p>
             Ao iniciar a leitura, permita o uso do microfone. O áudio é processado no dispositivo,
-            sem gravação ou envio para servidores.
+            sem envio para servidores. Para gravar, escolha “Gravar voz”.
           </p>
           <p>Modo experimental. Se perder o ponto, use as setas para retomar o trecho.</p>
         </ng-template>

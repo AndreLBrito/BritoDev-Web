@@ -1,3 +1,5 @@
+import { Microphone } from './microphone';
+import { AudioRecorder } from './audio-recorder';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
@@ -33,7 +35,9 @@ const key = 'britodev-teleprompter-';
   selector: 'app-teleprompter',
   templateUrl: './teleprompter.html',
   styleUrl: './teleprompter.scss',
+  providers: [Microphone],
   imports: [
+    AudioRecorder,
     NgTemplateOutlet,
     ScriptEditor,
     ReadingDisplay,
@@ -405,7 +409,7 @@ export class Teleprompter implements OnDestroy {
     if (event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]'))
       return;
     const target = event.target as HTMLElement;
-    if (target.matches('textarea,select,input') && event.key !== 'Escape') return;
+    if (target.matches('textarea,select,input,audio') && event.key !== 'Escape') return;
     if (
       event.key === ' ' &&
       target.matches('button:focus-visible') &&

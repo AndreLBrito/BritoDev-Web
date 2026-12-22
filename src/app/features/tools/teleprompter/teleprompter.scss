@@ -171,6 +171,12 @@ p {
   }
 }
 @media (max-width: 45rem) {
+  .status {
+    flex-wrap: wrap;
+  }
+  app-audio-recorder {
+    order: 1;
+  }
   .settings {
     display: flex;
     padding: 1rem;

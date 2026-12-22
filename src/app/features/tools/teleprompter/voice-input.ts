@@ -1,9 +1,12 @@
+import { inject } from '@angular/core';
+import { Microphone } from './microphone';
 import type { ServerMessage } from 'vosk-browser/dist/interfaces';
 import { grammar } from './voice-tracker';
 
 type VoiceMessage = ServerMessage | { event: 'progress'; percent: number };
 
 export class VoiceInput {
+  private readonly microphone = inject(Microphone);
   private worker?: Worker;
   private context?: AudioContext;
   private stream?: MediaStream;
@@ -50,12 +53,9 @@ export class VoiceInput {
     const context = (this.context = new AudioContext({ sampleRate: 16000 }));
     await context.resume();
     if (session !== this.session) return false;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1 },
-      video: false,
-    });
+    const stream = await this.microphone.acquire();
     if (session !== this.session) {
-      stream.getTracks().forEach((track) => track.stop());
+      this.microphone.release(stream);
       return false;
     }
     this.stream = stream;
@@ -89,7 +89,7 @@ export class VoiceInput {
     this.session++;
     this.node?.disconnect();
     this.node?.port.close();
-    this.stream?.getTracks().forEach((track) => track.stop());
+    if (this.stream) this.microphone.release(this.stream);
     if (this.context) void this.context.close();
     this.context = undefined;
     this.node = undefined;

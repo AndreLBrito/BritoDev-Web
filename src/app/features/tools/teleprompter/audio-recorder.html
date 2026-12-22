@@ -1,0 +1,74 @@
+@let t = labels();
+@if (state() === 'idle') {
+  <button class="record" [disabled]="!supported" (click)="start()" [title]="t.record">
+    <svg lucideMic></svg>{{ t.record }}
+  </button>
+  @if (takes().length) {
+    <button
+      class="library"
+      [attr.aria-label]="t.recordings"
+      [title]="t.recordings"
+      (click)="review()"
+    >
+      <svg lucideAudioLines></svg>{{ takes().length }}
+    </button>
+  }
+} @else if (state() === 'request') {
+  <button (click)="stop()">{{ t.cancel }}</button>
+} @else if (state() === 'saving') {
+  <span>{{ t.saving }}</span>
+} @else {
+  <span class="timer" [class.paused]="state() === 'paused'">{{ elapsed() }}</span>
+  <button
+    class="pause"
+    (click)="pause()"
+    [attr.aria-label]="state() === 'paused' ? t.resumeAudio : t.pauseAudio"
+    [title]="state() === 'paused' ? t.resumeAudio : t.pauseAudio"
+  >
+    @if (state() === 'paused') {
+      <svg lucidePlay></svg>
+    } @else {
+      <svg lucidePause></svg>
+    }
+  </button>
+  <button class="stop" (click)="stop()"><svg lucideSquare></svg>{{ t.stopAudio }}</button>
+}
+@if (error() || !supported) {
+  <span role="alert">{{ supported ? error() : t.unavailable }}</span>
+}
+<dialog #library (close)="silence()" aria-labelledby="audio-title">
+  <h2 id="audio-title">{{ t.recordings }}</h2>
+  <p>{{ t.temporary }}</p>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @for (take of takes(); track take.url) {
+    <article>
+      <strong>{{ t.take }} {{ take.id }} · {{ take.duration }}</strong>
+      <audio
+        controls
+        preload="metadata"
+        [src]="take.url"
+        [attr.aria-label]="t.take + ' ' + take.id"
+      ></audio>
+      <div>
+        <a [href]="take.url" [download]="take.name" (click)="take.downloaded = true"
+          ><svg lucideDownload></svg>{{ t.download }} ·
+          {{ take.name.split('.').pop()?.toUpperCase() }}</a
+        >
+        <button
+          class="wav"
+          [disabled]="converting() !== null"
+          (click)="downloadWave(take)"
+          [attr.aria-label]="t.download + ' WAV'"
+        >
+          <svg lucideDownload></svg>{{ converting() === take.id ? t.saving : 'WAV' }}
+        </button>
+        <button [attr.aria-label]="t.deleteAudio" [title]="t.deleteAudio" (click)="remove(take)">
+          <svg lucideTrash2></svg>
+        </button>
+      </div>
+    </article>
+  }
+  <button class="close" (click)="library.close()">{{ t.close }}</button>
+</dialog>
