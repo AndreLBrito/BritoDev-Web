@@ -9,8 +9,7 @@
       >
         {{ loading() ? 'Cancelar' : voice() ? 'Voltar ao automático' : 'Karaokê' }}
       </button>
-      <dialog #dialog aria-labelledby="voice-title">
-        <h2 id="voice-title">Karaokê em português</h2>
+      <ng-template #instructions>
         <p>
           O texto acompanha sua voz. A próxima palavra aparece em amarelo e as palavras lidas ficam
           verdes.
@@ -24,6 +23,26 @@
           gravação ou envio para servidores.
         </p>
         <p>Modo experimental. Se perder o ponto, use as setas para retomar o trecho.</p>
+      </ng-template>
+      <div class="voice-help">
+        <button
+          class="info"
+          aria-label="Informações e opções do karaokê"
+          aria-describedby="voice-tip"
+          aria-haspopup="dialog"
+          (click)="ask(dialog, true)"
+          [disabled]="loading()"
+        >
+          !
+        </button>
+        <div role="tooltip" id="voice-tip">
+          <strong>Karaokê em português</strong>
+          <ng-container [ngTemplateOutlet]="instructions" />
+        </div>
+      </div>
+      <dialog #dialog aria-labelledby="voice-title">
+        <h2 id="voice-title">Karaokê em português</h2>
+        <ng-container [ngTemplateOutlet]="instructions" />
         @if (cacheStatus()) {
           <p role="status">{{ cacheStatus() }}</p>
         }
@@ -31,10 +50,14 @@
           @if (cached()) {
             <button class="edit" (click)="removeModel()">Remover modelo</button>
           }
-          <button class="edit" (click)="dialog.close()">Cancelar</button>
-          <button class="edit primary" (click)="dialog.close(); enableVoice()">
-            Carregar e ativar
+          <button class="edit" (click)="dialog.close()">
+            {{ voice() ? 'Fechar' : 'Cancelar' }}
           </button>
+          @if (!voice()) {
+            <button class="edit primary" (click)="dialog.close(); enableVoice()">
+              Carregar e ativar
+            </button>
+          }
         </div>
       </dialog>
     }

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -32,6 +33,7 @@ const key = 'britodev-teleprompter-';
   templateUrl: './teleprompter.html',
   styleUrl: './teleprompter.scss',
   imports: [
+    NgTemplateOutlet,
     ScriptEditor,
     ReadingDisplay,
     LucidePlay,
@@ -67,9 +69,11 @@ export class Teleprompter implements OnDestroy {
   protected readonly cached = signal(false);
   protected readonly cacheStatus = signal('');
   protected removeModel() {
+    if (this.voice()) this.disableVoice();
     const request = indexedDB.deleteDatabase('/vosk');
     request.onsuccess = () => {
       this.cached.set(false);
+      this.save('voiceReady', 'false');
       this.cacheStatus.set('Modelo removido deste navegador.');
     };
     request.onblocked = () =>
@@ -77,17 +81,30 @@ export class Teleprompter implements OnDestroy {
     request.onerror = () => this.cacheStatus.set('Não foi possível remover o modelo.');
   }
 
-  protected ask(dialog: HTMLDialogElement) {
-    this.cacheStatus.set('');
-    if (typeof indexedDB !== 'undefined' && indexedDB.databases) {
-      void indexedDB
-        .databases()
-        .then((list) => this.cached.set(list.some((db) => db.name === '/vosk')))
-        .catch(() => this.cached.set(false));
+  private async hasModel() {
+    try {
+      if (typeof indexedDB.databases === 'function') {
+        const databases = await indexedDB.databases();
+        return databases.some((db) => db.name === '/vosk');
+      }
+    } catch {
+      /* A browser may restrict database enumeration. */
     }
+    return this.cached() || this.read('voiceReady') === 'true';
+  }
+
+  protected async ask(dialog: HTMLDialogElement, details = false) {
     this.stop();
+    this.cacheStatus.set('');
+    this.cached.set(await this.hasModel());
+    if (dialog.open || this.loading() || !dialog.isConnected) return;
+    if (this.cached() && !details) {
+      this.enableVoice();
+      return;
+    }
     dialog.showModal();
   }
+
   protected enableVoice() {
     this.stop();
     this.message.set('');
@@ -98,6 +115,8 @@ export class Teleprompter implements OnDestroy {
         (percent) => this.progress.set(percent),
         () => {
           this.loading.set(false);
+          this.cached.set(true);
+          this.save('voiceReady', 'true');
           this.voice.set(true);
           this.tracker = new VoiceTracker(this.lines());
           this.jump(this.index());

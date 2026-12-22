@@ -284,3 +284,53 @@ dialog::backdrop {
     font-size: 0.72rem;
   }
 }
+
+.voice-help {
+  position: relative;
+  align-self: center;
+}
+.info {
+  min-width: 1.25rem;
+  min-height: 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+[role='tooltip'] {
+  position: absolute;
+  right: -1rem;
+  top: 100%;
+  display: none;
+  z-index: 5;
+  width: min(22rem, 88vw);
+  text-align: left;
+  padding: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 36px #0008;
+}
+[role='tooltip'] p {
+  text-align: left;
+  margin: 0.5rem 0 0;
+  line-height: 1.4;
+}
+.voice-help:hover [role='tooltip'],
+.info:focus-visible + [role='tooltip'] {
+  display: block;
+}
+@media (max-width: 40rem) {
+  .heading {
+    position: relative;
+    column-gap: 0.35rem;
+  }
+  .voice-help {
+    position: static;
+  }
+  [role='tooltip'] {
+    right: 0;
+  }
+}
