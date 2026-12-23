@@ -2,19 +2,19 @@
   "pt-BR": {
     "path": "pt-br/ferramentas/teleprompter",
     "label": "Ferramentas",
-    "title": "Teleprompter | BritoDev",
-    "description": "Leia seu roteiro com avanço automático, ajuste o ritmo e grave seus vídeos. O texto fica no seu navegador."
+    "title": "Teleprompter online grátis com reconhecimento de voz | BritoDev",
+    "description": "Leia roteiros, acompanhe a leitura por voz e grave narrações em português. Baixe o áudio em WAV. Sem cadastro, com processamento local."
   },
   "en": {
     "path": "en/tools/teleprompter",
     "label": "Tools",
-    "title": "Teleprompter | BritoDev",
-    "description": "Read your script at your own pace with automatic playback while recording videos. Your text stays in your browser."
+    "title": "Free online teleprompter with voice tracking | BritoDev",
+    "description": "Read scripts with English voice tracking, record narration and download WAV audio. Local processing, no account needed."
   },
   "es": {
     "path": "es/herramientas/teleprompter",
     "label": "Herramientas",
-    "title": "Teleprompter | BritoDev",
-    "description": "Lee tu guion con avance automático, ajusta el ritmo y graba tus vídeos. El texto se queda en tu navegador."
+    "title": "Teleprompter gratis con reconocimiento de voz | BritoDev",
+    "description": "Lee guiones con seguimiento de voz en español, graba narraciones y descarga el audio en WAV. Procesamiento local sin registro."
   }
 }
