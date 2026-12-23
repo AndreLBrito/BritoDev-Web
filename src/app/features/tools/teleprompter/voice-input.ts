@@ -12,6 +12,8 @@ export class VoiceInput {
   private stream?: MediaStream;
   private node?: AudioWorkletNode;
   private session = 0;
+  private prepared?: string[];
+  private readonly sampleRate = 16000;
   private timer?: number;
   private active = false;
 
@@ -31,6 +33,7 @@ export class VoiceInput {
         return;
       }
       if (data.event === 'error') {
+        if (data.recognizerId && data.recognizerId !== String(this.session)) return;
         fail();
         return;
       }
@@ -48,10 +51,42 @@ export class VoiceInput {
     worker.postMessage({ action: 'load', modelUrl: '/voice/pt-0.3.tar.gz' });
   }
 
+  // Prepare the script in the worker before opening the microphone.
+  prepare(lines: string[]) {
+    if (!this.worker || this.prepared === lines) return;
+    this.removeRecognizer();
+    this.prepared = lines;
+    const recognizerId = String(++this.session);
+    this.worker.postMessage({
+      action: 'create',
+      recognizerId,
+      sampleRate: this.sampleRate,
+      grammar: grammar(lines),
+    });
+    const silence = new Float32Array(3200);
+    this.worker.postMessage(
+      {
+        action: 'audioChunk',
+        data: silence,
+        sampleRate: this.sampleRate,
+        recognizerId,
+      },
+      [silence.buffer],
+    );
+  }
+
+  private removeRecognizer() {
+    if (this.prepared) {
+      this.worker?.postMessage({ action: 'remove', recognizerId: String(this.session) });
+      this.prepared = undefined;
+    }
+  }
+
   async start(lines: string[], ended: () => void) {
-    const session = ++this.session;
-    const context = (this.context = new AudioContext({ sampleRate: 16000 }));
-    await context.resume();
+    this.prepare(lines);
+    const session = this.session;
+    const context = (this.context = new AudioContext({ sampleRate: this.sampleRate }));
+    await Promise.all([context.resume(), context.audioWorklet.addModule('/voice/samples.js')]);
     if (session !== this.session) return false;
     const stream = await this.microphone.acquire();
     if (session !== this.session) {
@@ -60,17 +95,9 @@ export class VoiceInput {
     }
     this.stream = stream;
     stream.getAudioTracks()[0].onended = ended;
-    await context.audioWorklet.addModule('/voice/samples.js');
-    if (session !== this.session) return false;
     const node = (this.node = new AudioWorkletNode(context, 'voice-samples'));
     const recognizerId = String(session);
     const sampleRate = context.sampleRate;
-    this.worker?.postMessage({
-      action: 'create',
-      recognizerId,
-      sampleRate,
-      grammar: grammar(lines),
-    });
     this.active = true;
     node.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
       if (this.session === session)
@@ -83,8 +110,7 @@ export class VoiceInput {
     return true;
   }
   stop() {
-    if (this.active)
-      this.worker?.postMessage({ action: 'remove', recognizerId: String(this.session) });
+    this.removeRecognizer();
     this.active = false;
     this.session++;
     this.node?.disconnect();

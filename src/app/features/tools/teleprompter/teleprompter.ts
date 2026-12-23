@@ -153,6 +153,7 @@ export class Teleprompter implements OnDestroy {
           this.cached.set(true);
           this.save('voiceReady', 'true');
           this.save('mode', 'voice');
+          this.input.prepare(this.lines());
           this.tracker = new VoiceTracker(this.lines());
           this.jump(this.index());
         },
@@ -307,7 +308,10 @@ export class Teleprompter implements OnDestroy {
   protected apply(text: string) {
     this.script.set(text);
     this.save('script', text);
-    if (this.voice()) this.tracker = new VoiceTracker(this.lines());
+    if (this.voice() && !this.loading()) {
+      this.input.prepare(this.lines());
+      this.tracker = new VoiceTracker(this.lines());
+    }
     this.jump(0);
   }
 

@@ -24,3 +24,28 @@ test('permite repetição, pequena omissão e retomada manual', () => {
 test('restringe o vocabulário ao texto normalizado com opção para sons desconhecidos', () => {
   assert.deepEqual(JSON.parse(grammar(['Olá, mundo!', 'Olá mundo.'])), ['olá mundo', '[unk]']);
 });
+
+test('retoma com duas palavras curtas depois de uma falha sem avançar no silêncio', () => {
+  const t = new VoiceTracker(['Pare aqui', 'e eu continuo']);
+  assert.equal(t.accept('pare [unk] e', false).word, 1);
+  assert.equal(t.accept('pare [unk] e', false).word, 1);
+  assert.deepEqual(t.accept('pare [unk] e eu', true), { line: 1, word: 2, finished: false });
+  assert.equal(t.accept('', false).word, 2);
+});
+test('só recupera uma lacuna maior quando duas palavras próximas confirmam a posição', () => {
+  const t = new VoiceTracker(['Hoje vamos falar sobre a', 'origem da filosofia']);
+  assert.equal(t.accept('hoje origem', false).word, 1);
+  assert.deepEqual(t.accept('hoje origem da', false), { line: 1, word: 2, finished: false });
+  assert.equal(t.accept('hoje origem da filosofia', true).finished, true);
+});
+test('descarta pistas antigas em correções, mudanças de trecho e retomadas', () => {
+  const t = new VoiceTracker(['Ontem e eu leio', 'Hoje e eu volto']);
+  t.accept('e', false);
+  t.seek(1);
+  assert.equal(t.accept('eu', true).word, 0);
+  t.accept('e', false);
+  t.resume();
+  assert.equal(t.accept('eu', true).word, 0);
+  t.accept('e', false);
+  assert.equal(t.accept('eu', false).word, 0);
+});
