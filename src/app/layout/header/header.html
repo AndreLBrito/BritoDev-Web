@@ -1,5 +1,7 @@
 <header class="site-header">
-  <a class="skip-link" [href]="i18n.localizedAnchor('main-content')">{{ i18n.t('nav.skip') }}</a>
+  <a class="skip-link" [href]="i18n.pathForLanguage(i18n.language()) + '#main-content'">{{
+    i18n.t('nav.skip')
+  }}</a>
   <div class="header-content container">
     <a
       class="brand"
@@ -27,6 +29,14 @@
           <a [href]="i18n.localizedAnchor('projects')" (click)="closeMenu()">{{
             i18n.t('nav.projects')
           }}</a>
+        </li>
+        <li>
+          <a
+            [href]="i18n.toolPath()"
+            [attr.aria-current]="i18n.isTool() ? 'page' : null"
+            (click)="closeMenu()"
+            >{{ i18n.toolsLabel() }}</a
+          >
         </li>
         <li>
           <a [href]="i18n.localizedAnchor('about')" (click)="closeMenu()">{{

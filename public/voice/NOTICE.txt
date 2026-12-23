@@ -1,0 +1,7 @@
+Reconhecimento de voz local
+Vosk Browser 0.0.8, Ciaran O'Reilly — https://github.com/ccoreilly/vosk-browser
+Worker WebAssembly extraído do pacote original, com ajuste no diretório de armazenamento por modelo.
+Vosk API, Alpha Cephei — https://github.com/alphacep/vosk-api
+Modelos vosk-model-small-pt-0.3, vosk-model-small-en-us-0.15 e vosk-model-small-es-0.42 — https://alphacephei.com/vosk/models
+Modelo reempacotado e dividido em partes para distribuição estática.
+Licença Apache 2.0 incluída em LICENSE.txt.

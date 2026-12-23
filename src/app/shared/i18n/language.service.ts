@@ -1,9 +1,10 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import tools from './teleprompter.json';
 
 export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
-type Page = 'home' | 'notFound';
+type Page = 'home' | 'notFound' | 'teleprompter';
 
 const siteOrigin = 'https://britodev.com.br';
 const languagePaths: Record<SupportedLanguage, string> = {
@@ -197,7 +198,7 @@ const portuguese = {
   'footer.navLabel': 'Contato e redes profissionais',
   'footer.privacyTitle': 'Política de privacidade',
   'footer.privacyText':
-    'Nome, e-mail e informações da demanda enviados pelo formulário são usados somente para responder ao contato profissional. A entrega da mensagem utiliza a infraestrutura da Cloudflare e o serviço ShipMyForm. Nenhum dado do formulário é incluído nos eventos de navegação. Para solicitar correção ou exclusão, escreva para contato@britodev.com.br.',
+    'O teleprompter guarda roteiros, preferências e modelos de voz no navegador. O microfone só é usado com permissão. O reconhecimento é local e as gravações opcionais ficam na memória da aba. Baixe os áudios antes de sair. Roteiro, voz e transcrição não são enviados ao site nem aos eventos de navegação. Para apagar os dados locais, limpe os dados do site no navegador. Nome, e-mail e informações da demanda enviados pelo formulário são usados somente para responder ao contato profissional. A entrega da mensagem utiliza a infraestrutura da Cloudflare e o serviço ShipMyForm. Nenhum dado do formulário é incluído nos eventos de navegação. Para solicitar correção ou exclusão, escreva para contato@britodev.com.br.',
   'footer.credit': 'Desenvolvido por André Brito.',
   'footer.backToTop': 'Voltar ao topo',
   'notFound.title': 'Página não encontrada',
@@ -403,7 +404,7 @@ const spanish: TranslationDictionary = {
   'footer.navLabel': 'Contacto y redes profesionales',
   'footer.privacyTitle': 'Política de privacidad',
   'footer.privacyText':
-    'El nombre, correo electrónico y la información de la solicitud enviados por el formulario se usan únicamente para responder al contacto profesional. La entrega utiliza la infraestructura de Cloudflare y el servicio ShipMyForm. Ningún dato del formulario se incluye en los eventos de navegación. Para solicitar corrección o eliminación, escriba a contato@britodev.com.br.',
+    'El teleprompter guarda guiones, preferencias y modelos de voz en el navegador. El micrófono requiere permiso. El reconocimiento es local y las grabaciones opcionales se conservan en la memoria de la pestaña. Descárgalas antes de salir. El guion, la voz y la transcripción no se envían al sitio ni a los eventos de navegación. Para eliminarlos, borra los datos del sitio en el navegador. El nombre, correo electrónico y la información de la solicitud enviados por el formulario se usan únicamente para responder al contacto profesional. La entrega utiliza la infraestructura de Cloudflare y el servicio ShipMyForm. Ningún dato del formulario se incluye en los eventos de navegación. Para solicitar corrección o eliminación, escriba a contato@britodev.com.br.',
   'footer.credit': 'Desarrollado por André Brito.',
   'footer.backToTop': 'Volver arriba',
   'notFound.title': 'Página no encontrada',
@@ -605,7 +606,7 @@ const english: TranslationDictionary = {
   'footer.navLabel': 'Contact and professional networks',
   'footer.privacyTitle': 'Privacy policy',
   'footer.privacyText':
-    'The name, email, and request details submitted through the form are used only to reply to the professional inquiry. Message delivery uses Cloudflare infrastructure and the ShipMyForm service. No form data is included in navigation events. To request correction or deletion, email contato@britodev.com.br.',
+    'The teleprompter stores scripts, preferences and speech models in your browser. Microphone use requires permission. Recognition runs locally and optional recordings stay in tab memory. Download recordings before leaving. Scripts, voice and transcripts are not sent to the site or analytics. Clear site data in your browser to remove local data. The name, email, and request details submitted through the form are used only to reply to the professional inquiry. Message delivery uses Cloudflare infrastructure and the ShipMyForm service. No form data is included in navigation events. To request correction or deletion, email contato@britodev.com.br.',
   'footer.credit': 'Developed by André Brito.',
   'footer.backToTop': 'Back to top',
   'notFound.title': 'Page not found',
@@ -662,11 +663,25 @@ export class LanguageService {
   }
 
   pathForLanguage(language: SupportedLanguage): string {
-    return languagePaths[language];
+    return this.currentPage() === 'teleprompter'
+      ? this.toolPath(language)
+      : languagePaths[language];
+  }
+
+  toolPath(language = this.language()): string {
+    return '/' + tools[language].path + '/';
+  }
+
+  toolsLabel(): string {
+    return tools[this.language()].label;
+  }
+
+  isTool(): boolean {
+    return this.currentPage() === 'teleprompter';
   }
 
   currentPath(): string {
-    return this.pathForLanguage(this.selectedLanguage());
+    return languagePaths[this.language()];
   }
 
   localizedAnchor(fragment: string): string {
@@ -722,20 +737,40 @@ export class LanguageService {
   private applyDocumentLanguage(language: SupportedLanguage, page: Page): void {
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
     this.document.documentElement.lang = language;
-    this.title.setTitle(this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'));
+    this.title.setTitle(
+      this.isTool()
+        ? tools[language].title
+        : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
+    );
 
-    const description = page === 'home' ? this.t('meta.description') : this.t('notFound.text');
+    const description = this.isTool()
+      ? tools[language].description
+      : page === 'home'
+        ? this.t('meta.description')
+        : this.t('notFound.text');
     this.meta.updateTag({ content: description, name: 'description' });
-    this.meta.updateTag({ content: this.t('meta.socialDescription'), property: 'og:description' });
+    this.meta.updateTag({
+      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      property: 'og:description',
+    });
     this.meta.updateTag({ content: this.title.getTitle(), property: 'og:title' });
     this.meta.updateTag({ content: canonicalUrl, property: 'og:url' });
     this.meta.updateTag({ content: this.getOpenGraphLocale(language), property: 'og:locale' });
     this.meta.updateTag({ content: this.t('hero.photoAlt'), property: 'og:image:alt' });
-    this.meta.updateTag({ content: this.t('meta.socialDescription'), name: 'twitter:description' });
+    this.meta.updateTag({
+      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      name: 'twitter:description',
+    });
     this.meta.updateTag({ content: this.title.getTitle(), name: 'twitter:title' });
     this.meta.updateTag({ content: this.t('hero.photoAlt'), name: 'twitter:image:alt' });
     this.updateCanonical(canonicalUrl);
-    this.updateStructuredData();
+    for (const link of this.document.querySelectorAll<HTMLLinkElement>('link[hreflang]')) {
+      const code = link.hreflang;
+      if (this.isSupportedLanguage(code)) link.href = siteOrigin + this.pathForLanguage(code);
+      else if (code === 'x-default')
+        link.href = siteOrigin + (this.isTool() ? this.toolPath('pt-BR') : '/');
+    }
+    this.updateStructuredData(description);
   }
 
   private updateCanonical(url: string): void {
@@ -749,14 +784,12 @@ export class LanguageService {
     return 'en_US';
   }
 
-  private updateStructuredData(): void {
+  private updateStructuredData(description: string): void {
     const element = this.document.getElementById('structured-data');
     if (!element) return;
 
     const language = this.selectedLanguage();
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
-    const description =
-      this.currentPage() === 'home' ? this.t('meta.description') : this.t('notFound.text');
 
     element.textContent = JSON.stringify({
       '@context': 'https://schema.org',

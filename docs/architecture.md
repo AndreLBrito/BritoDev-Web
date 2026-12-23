@@ -24,3 +24,18 @@ Apresentar a BritoDev e o trabalho de André Brito em uma experiência estática
 ## Evolução esperada
 
 Novas páginas devem ser adicionadas em `features`. Componentes só devem migrar para `shared` quando forem reutilizados e tiverem uma responsabilidade clara. Serviços e interfaces devem surgir apenas quando houver comportamento ou contrato concreto que os justifique.
+
+## Teleprompter e reconhecimento local
+
+A rota do teleprompter carrega sob demanda. O modo Karaokê usa o [modelo Vosk](https://alphacephei.com/vosk/models) do idioma da página (português, inglês ou espanhol) e o worker de [Vosk Browser](https://github.com/ccoreilly/vosk-browser). As licenças e os créditos ficam em `public/voice`.
+
+- `npm start` e `npm run build` executam `scripts/prepare-voice.mjs`. Na primeira execução, a preparação baixa os três arquivos ZIP oficiais, confere o SHA-256 e gera arquivos estáticos em `.angular/voice/assets`. Requer `tar` e, fora do Windows, `unzip`. O pacote do Vosk está fixado porque o script extrai o worker empacotado. Ao atualizar, valide o formato do pacote e o protocolo de mensagens.
+- O navegador só carrega o motor e o modelo após confirmação. O worker usa um banco separado por idioma e recompõe as partes de até 8 MiB e reutiliza o modelo extraído no IndexedDB da origem. O modo automático independe do microfone.
+- Em HTTPS ou localhost, um AudioWorklet envia amostras ao worker local. O reconhecimento usa o vocabulário do roteiro. Resultados parciais podem chegar em grupos e conter erros. Pausar ou ocultar a página libera o microfone.
+- Execute `node --test scripts/teleprompter.test.mjs scripts/voice-tracker.test.mjs` com Node 24 para verificar a segmentação e o alinhamento. No navegador, valide permissão recusada, retomada, troca de trecho, cache e remoção do modelo.
+
+### Gravação de voz
+
+A gravação é opcional e independente da leitura. O gravador e o Karaokê compartilham a captura do navegador por meio de faixas clonadas. A última faixa liberada encerra a captura. O gravador continua ativo em segundo plano até a pessoa escolher Parar ou sair da página.
+
+As gravações ficam na memória da aba, sem armazenamento no servidor. Antes de recarregar ou trocar de página, baixe os arquivos que deseja guardar. O formato original depende do MediaRecorder do navegador. A exportação opcional em WAV decodifica o áudio para PCM de 16 bits a 48 kHz no dispositivo e exige memória adicional proporcional à duração. Converter para WAV não recupera detalhes perdidos na compressão.

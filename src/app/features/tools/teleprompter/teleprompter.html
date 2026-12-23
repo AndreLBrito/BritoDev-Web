@@ -1,0 +1,201 @@
+<section class="container">
+  <div class="heading">
+    <h1>Teleprompter<span>.</span></h1>
+    <button class="edit" (click)="edit()"><svg lucideSquarePen></svg>{{ t.edit }}</button>
+  </div>
+  <div #stage class="stage" [class.full]="full()">
+    @if (loading() || message()) {
+      <p role="status" [class.warning]="message()">
+        {{
+          message() ||
+            (progress() < 0
+              ? t.preparing
+              : progress() === 100
+                ? t.opening
+                : t.downloading + progress() + '%')
+        }}
+      </p>
+    }
+    <div class="status">
+      <span class="position">{{ index() + 1 }} / {{ lines().length }}</span>
+      <input
+        type="range"
+        min="0"
+        [max]="lines().length - 1"
+        [value]="index()"
+        [attr.aria-label]="t.progress"
+        (input)="jump(seek.valueAsNumber)"
+        #seek
+      />
+      @if (voice()) {
+        <span class="mic" role="status">{{
+          waiting() ? t.allowMic : running() ? t.listening : t.karaoke
+        }}</span>
+      } @else if (mode() === 'manual') {
+        <span>{{ t.manual }}</span>
+      } @else {
+        <span class="clock"><svg lucideClock3></svg>{{ remaining() }}</span>
+      }
+      <app-audio-recorder [labels]="t" (reviewing)="stop()" />
+      <button
+        (click)="screen()"
+        [attr.aria-label]="full() ? t.exit : t.full"
+        [title]="full() ? t.exit : t.full"
+      >
+        @if (full()) {
+          <svg lucideMinimize></svg>
+        } @else {
+          <svg lucideMaximize></svg>
+        }
+      </button>
+    </div>
+    <button
+      class="display"
+      [attr.aria-label]="
+        (mode() === 'manual' ? t.next : running() ? t.pause : t.start) +
+        ' · ' +
+        (count() || lines()[index()])
+      "
+      (click)="toggle()"
+    >
+      @if (count()) {
+        <span class="count">{{ count() }}</span>
+      } @else {
+        <app-reading-display
+          [word]="voice() && !loading() ? word() : null"
+          [lines]="lines()"
+          [index]="index()"
+          [fraction]="fraction"
+          [size]="size()"
+        />
+      }
+    </button>
+    <div class="controls">
+      <button (click)="stop(); jump(0)" [title]="t.restart" [attr.aria-label]="t.restart">
+        <svg lucideRotateCcw></svg>
+      </button>
+      <button
+        (click)="jump(index() - 1)"
+        [disabled]="!index()"
+        [title]="t.previous"
+        [attr.aria-label]="t.previous"
+      >
+        <svg lucideChevronLeft></svg>
+      </button>
+      @if (mode() !== 'manual') {
+        <button class="primary" [disabled]="loading()" (click)="toggle()">
+          @if (waiting()) {
+            {{ t.cancel }}
+          } @else if (running()) {
+            <svg lucidePause></svg>{{ t.pause }}
+          } @else {
+            <svg lucidePlay></svg>{{ finished() ? t.again : index() ? t.resume : t.start }}
+          }
+        </button>
+      }
+      <button
+        (click)="jump(index() + 1)"
+        [disabled]="index() === lines().length - 1"
+        [title]="t.next"
+        [attr.aria-label]="t.next"
+      >
+        <svg lucideChevronRight></svg>
+      </button>
+    </div>
+  </div>
+  <div class="settings">
+    <div class="mode">
+      <label
+        >{{ t.mode }}
+        <select #choice [value]="mode()" (change)="selectMode(choice.value)">
+          <option value="timed">{{ t.timed }}</option>
+          <option value="manual">{{ t.manual }}</option>
+          <option value="voice" [selected]="voice()">{{ t.karaoke }}</option>
+        </select>
+      </label>
+
+      <ng-template #instructions>
+        <p>{{ t.follow }}</p>
+        <p>{{ t.modelSize }}</p>
+        <p>{{ t.localVoice }}</p>
+        <p>{{ t.experimental }}</p>
+      </ng-template>
+      <div class="voice-help">
+        <button
+          class="info"
+          [attr.aria-label]="t.voiceInfo"
+          aria-describedby="voice-tip"
+          aria-haspopup="dialog"
+          (click)="ask(dialog, true)"
+          [disabled]="loading()"
+        >
+          !
+        </button>
+        <div role="tooltip" id="voice-tip">
+          <strong>{{ t.voiceTitle }}</strong>
+          <ng-container [ngTemplateOutlet]="instructions" />
+        </div>
+      </div>
+      <dialog (close)="closeDetails()" #dialog aria-labelledby="voice-title">
+        <h2 id="voice-title">{{ t.voiceTitle }}</h2>
+        <ng-container [ngTemplateOutlet]="instructions" />
+        @if (cacheStatus()) {
+          <p role="status">{{ cacheStatus() }}</p>
+        }
+        <div class="actions">
+          @if (cached()) {
+            <button class="edit" (click)="removeModel()">{{ t.removeModel }}</button>
+          }
+          <button class="edit" (click)="dialog.close()">
+            {{ voice() && cached() ? t.close : t.cancel }}
+          </button>
+          @if (!voice() || !cached()) {
+            <button class="edit primary" (click)="dialog.close(); enableVoice()">
+              {{ t.activate }}
+            </button>
+          }
+        </div>
+      </dialog>
+    </div>
+    @if (mode() === 'timed') {
+      <label
+        >{{ t.speed }}
+        <input
+          #pace
+          type="range"
+          min="50"
+          max="220"
+          step="5"
+          [value]="speed()"
+          (input)="configure('speed', pace.valueAsNumber)"
+        /><span>{{ speed() }} {{ t.unit }}</span></label
+      >
+    }
+    <label
+      >{{ t.size }}
+      <input
+        #font
+        type="range"
+        min="22"
+        max="110"
+        [value]="size()"
+        (input)="configure('size', font.valueAsNumber)"
+      /><span>{{ size() }} px</span></label
+    >
+    @if (mode() === 'timed') {
+      <label
+        ><input
+          type="checkbox"
+          [checked]="delay()"
+          #countdown
+          (change)="setCountdown(countdown.checked)"
+        />{{ t.delay }}</label
+      >
+    }
+  </div>
+  <p class="keys">
+    {{ mode() === 'manual' ? t.manualKeys : voice() ? t.voiceKeys : t.keyboard }}
+  </p>
+  <p [class.warning]="!canSave()">{{ canSave() ? t.local : t.storage }}</p>
+  <app-script-editor [labels]="t" (saved)="apply($event)" />
+</section>

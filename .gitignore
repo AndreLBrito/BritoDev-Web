@@ -31,6 +31,7 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+/.angular/voice
 /.wrangler
 .sass-cache/
 /connect.lock

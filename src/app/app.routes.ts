@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 
+import tools from './shared/i18n/teleprompter.json';
 export const routes: Routes = [
   {
     path: '',
@@ -24,6 +25,12 @@ export const routes: Routes = [
     data: { language: 'en' },
     loadComponent: () => import('./features/home/home').then(({ Home }) => Home),
   },
+  ...Object.entries(tools).map(([language, { path }]) => ({
+    path,
+    data: { language },
+    loadComponent: () =>
+      import('./features/tools/teleprompter/teleprompter').then(({ Teleprompter }) => Teleprompter),
+  })),
   {
     path: '**',
     loadComponent: () => import('./features/not-found/not-found').then(({ NotFound }) => NotFound),

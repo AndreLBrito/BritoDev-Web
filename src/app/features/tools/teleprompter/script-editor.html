@@ -1,0 +1,22 @@
+<dialog #modal aria-labelledby="editor-title">
+  <h2 id="editor-title">{{ labels().edit }}</h2>
+  <label for="script">{{ labels().intro }}</label>
+  <textarea
+    autofocus
+    #field
+    id="script"
+    [value]="draft()"
+    (input)="draft.set(field.value)"
+  ></textarea>
+  @if (failed()) {
+    <p role="alert">{{ labels().error }}</p>
+  }
+  <div>
+    <input hidden type="file" #file accept=".txt,text/plain" (change)="read(file)" />
+    <button (click)="file.click()">{{ labels().open }}</button>
+    <button (click)="modal.close()">{{ labels().cancel }}</button>
+    <button [disabled]="!draft().trim()" (click)="saved.emit(draft().trim()); modal.close()">
+      {{ labels().apply }}
+    </button>
+  </div>
+</dialog>

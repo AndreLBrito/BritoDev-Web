@@ -1,0 +1,20 @@
+{
+  "pt-BR": {
+    "path": "pt-br/ferramentas/teleprompter",
+    "label": "Ferramentas",
+    "title": "Teleprompter online grátis com reconhecimento de voz | BritoDev",
+    "description": "Leia roteiros, acompanhe a leitura por voz e grave narrações em português. Baixe o áudio em WAV. Sem cadastro, com processamento local."
+  },
+  "en": {
+    "path": "en/tools/teleprompter",
+    "label": "Tools",
+    "title": "Free online teleprompter with voice tracking | BritoDev",
+    "description": "Read scripts with English voice tracking, record narration and download WAV audio. Local processing, no account needed."
+  },
+  "es": {
+    "path": "es/herramientas/teleprompter",
+    "label": "Herramientas",
+    "title": "Teleprompter gratis con reconocimiento de voz | BritoDev",
+    "description": "Lee guiones con seguimiento de voz en español, graba narraciones y descarga el audio en WAV. Procesamiento local sin registro."
+  }
+}
