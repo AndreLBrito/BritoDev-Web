@@ -18,12 +18,13 @@ export class VoiceInput {
   private active = false;
 
   load(
+    model: string,
     progress: (percent: number) => void,
     ready: () => void,
     result: (text: string, final: boolean) => void,
     fail: () => void,
   ) {
-    const worker = (this.worker = new Worker('/voice/recognition.js'));
+    const worker = (this.worker = new Worker('/voice/recognition.js?model=' + model));
     this.timer = window.setTimeout(fail, 300000);
     worker.onerror = fail;
     worker.onmessage = ({ data }: MessageEvent<VoiceMessage | undefined>) => {
@@ -48,7 +49,7 @@ export class VoiceInput {
       else result(data.result.text, true);
     };
     worker.postMessage({ action: 'set', key: 'logLevel', value: -1 });
-    worker.postMessage({ action: 'load', modelUrl: '/voice/pt-0.3.tar.gz' });
+    worker.postMessage({ action: 'load', modelUrl: '/voice/' + model + '.tar.gz' });
   }
 
   // Prepare the script in the worker before opening the microphone.

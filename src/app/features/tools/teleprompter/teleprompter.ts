@@ -1,3 +1,4 @@
+import models from './models.json';
 import { Microphone } from './microphone';
 import { AudioRecorder } from './audio-recorder';
 import { NgTemplateOutlet } from '@angular/common';
@@ -58,9 +59,6 @@ const key = 'britodev-teleprompter-';
   },
 })
 export class Teleprompter implements OnDestroy {
-  protected get portuguese() {
-    return this.language === 'pt-BR';
-  }
   protected readonly mode = signal<ReadingMode>('timed');
   protected readonly voice = computed(() => this.mode() === 'voice');
   private requestId = 0;
@@ -100,27 +98,26 @@ export class Teleprompter implements OnDestroy {
   protected readonly cacheStatus = signal('');
   protected removeModel() {
     if (this.voice()) this.disableVoice();
-    const request = indexedDB.deleteDatabase('/vosk');
+    const request = indexedDB.deleteDatabase(this.database);
     request.onsuccess = () => {
       this.cached.set(false);
-      this.save('voiceReady', 'false');
-      this.cacheStatus.set('Modelo removido deste navegador.');
+      this.save(this.readyKey, 'false');
+      this.cacheStatus.set(this.t.removed);
     };
-    request.onblocked = () =>
-      this.cacheStatus.set('Feche as outras abas do teleprompter para concluir.');
-    request.onerror = () => this.cacheStatus.set('Não foi possível remover o modelo.');
+    request.onblocked = () => this.cacheStatus.set(this.t.blocked);
+    request.onerror = () => this.cacheStatus.set(this.t.removeError);
   }
 
   private async hasModel() {
     try {
       if (typeof indexedDB.databases === 'function') {
         const databases = await indexedDB.databases();
-        return databases.some((db) => db.name === '/vosk');
+        return databases.some((db) => db.name === this.database);
       }
     } catch {
       /* A browser may restrict database enumeration. */
     }
-    return this.cached() || this.read('voiceReady') === 'true';
+    return this.cached() || this.read(this.readyKey) === 'true';
   }
 
   protected async ask(dialog: HTMLDialogElement, details = false) {
@@ -147,11 +144,12 @@ export class Teleprompter implements OnDestroy {
     this.loading.set(true);
     try {
       this.input.load(
+        this.model,
         (percent) => this.progress.set(percent),
         () => {
           this.loading.set(false);
           this.cached.set(true);
-          this.save('voiceReady', 'true');
+          this.save(this.readyKey, 'true');
           this.save('mode', 'voice');
           this.input.prepare(this.lines());
           this.tracker = new VoiceTracker(this.lines());
@@ -176,9 +174,7 @@ export class Teleprompter implements OnDestroy {
 
   private failVoice() {
     this.disableVoice();
-    this.message.set(
-      'Não foi possível carregar o reconhecimento. Verifique a conexão e o armazenamento do navegador e tente novamente.',
-    );
+    this.message.set(this.t.loadError);
   }
 
   protected disableVoice() {
@@ -200,7 +196,7 @@ export class Teleprompter implements OnDestroy {
     try {
       const started = await this.input.start(this.lines(), () => {
         this.stop();
-        this.message.set('Microfone desconectado. Reconecte e inicie novamente.');
+        this.message.set(this.t.disconnected);
       });
       if (started && attempt === this.attempt) {
         this.waiting.set(false);
@@ -209,14 +205,15 @@ export class Teleprompter implements OnDestroy {
     } catch {
       if (attempt !== this.attempt) return;
       this.stop();
-      this.message.set(
-        'Microfone indisponível. Verifique a permissão e a entrada de áudio e tente novamente.',
-      );
+      this.message.set(this.t.noMic);
     }
   }
 
   private readonly i18n = inject(LanguageService);
   private readonly language = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
+  private readonly model = models[this.language];
+  private readonly database = this.model === 'pt-0.3' ? '/vosk' : '/vosk-' + this.model;
+  private readonly readyKey = 'voiceReady-' + this.model;
   protected readonly t = copy[this.language];
   protected readonly canSave = signal(true);
   protected readonly script = signal(this.read('script')?.trim() || this.t.sample);
@@ -254,7 +251,7 @@ export class Teleprompter implements OnDestroy {
     this.i18n.setPage('teleprompter');
     const saved = this.read('mode');
     if (saved === 'manual') this.mode.set('manual');
-    if (saved === 'voice' && this.portuguese) {
+    if (saved === 'voice') {
       const id = ++this.requestId;
       this.mode.set('voice');
       this.loading.set(true);

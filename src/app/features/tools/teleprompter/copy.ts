@@ -1,6 +1,31 @@
 export const copy = {
   'pt-BR': {
     waveError: 'Não foi possível converter para WAV. Baixe o áudio original.',
+    karaoke: 'Karaokê',
+    voiceTitle: 'Karaokê em português',
+    follow:
+      'O texto acompanha sua voz. A próxima palavra aparece em amarelo e as palavras lidas ficam verdes.',
+    modelSize:
+      'Na primeira vez, o navegador baixa cerca de 37 MB. Se apagar os dados, será preciso baixar de novo.',
+    localVoice:
+      'Ao iniciar a leitura, permita o uso do microfone. O áudio é processado no dispositivo, sem envio para servidores. Para gravar, escolha “Gravar voz”.',
+    experimental: 'Modo experimental. Se perder o ponto, use as setas para retomar o trecho.',
+    voiceInfo: 'Informações e opções do karaokê',
+    removeModel: 'Remover modelo',
+    activate: 'Carregar e ativar',
+    preparing: 'Preparando reconhecimento…',
+    opening: 'Abrindo modelo…',
+    downloading: 'Baixando modelo · ',
+    allowMic: 'Permitir microfone',
+    listening: '● Ouvindo',
+    voiceKeys: 'Espaço para pausar ou continuar · ← → trechos · F tela cheia',
+    removed: 'Modelo removido deste navegador.',
+    blocked: 'Feche as outras abas do teleprompter para concluir.',
+    removeError: 'Não foi possível remover o modelo.',
+    loadError:
+      'Não foi possível carregar o reconhecimento. Verifique a conexão e o armazenamento do navegador e tente novamente.',
+    disconnected: 'Microfone desconectado. Reconecte e inicie novamente.',
+    noMic: 'Microfone indisponível. Verifique a permissão e a entrada de áudio e tente novamente.',
     record: 'Gravar voz',
     recordings: 'Gravações',
     saving: 'Finalizando…',
@@ -51,6 +76,30 @@ export const copy = {
   },
   en: {
     waveError: 'WAV conversion failed. Download the original audio.',
+    karaoke: 'Karaoke',
+    voiceTitle: 'Karaoke in English',
+    follow:
+      'The text follows your voice. The next word appears in yellow and words you have read turn green.',
+    modelSize: 'The first download is about 46 MB. Clearing browser data removes the model.',
+    localVoice:
+      'Allow microphone access when you start reading. Audio is processed on your device. Choose “Record voice” to save a recording.',
+    experimental: 'Experimental mode. Use the arrow keys to find your place.',
+    voiceInfo: 'Karaoke details and settings',
+    removeModel: 'Remove model',
+    activate: 'Load and enable',
+    preparing: 'Preparing speech recognition…',
+    opening: 'Opening model…',
+    downloading: 'Downloading model · ',
+    allowMic: 'Allow microphone',
+    listening: '● Listening',
+    voiceKeys: 'Space to pause or resume · ← → passages · F full screen',
+    removed: 'Model removed from this browser.',
+    blocked: 'Close other teleprompter tabs to finish.',
+    removeError: 'Could not remove the model.',
+    loadError:
+      'Could not load speech recognition. Check your connection and browser storage, then try again.',
+    disconnected: 'Microphone disconnected. Reconnect and start again.',
+    noMic: 'Microphone unavailable. Check permissions and audio input, then try again.',
     record: 'Record voice',
     recordings: 'Recordings',
     saving: 'Finishing…',
@@ -101,6 +150,32 @@ export const copy = {
   },
   es: {
     waveError: 'No se pudo convertir a WAV. Descarga el audio original.',
+    karaoke: 'Karaoke',
+    voiceTitle: 'Karaoke en español',
+    follow:
+      'El texto sigue tu voz. La siguiente palabra aparece en amarillo y las que ya leíste se vuelven verdes.',
+    modelSize:
+      'La primera descarga ocupa unos 44 MB. Si borras los datos del navegador, tendrás que descargar el modelo de nuevo.',
+    localVoice:
+      'Permite el uso del micrófono al iniciar la lectura. El audio se procesa en tu dispositivo. Para grabar, selecciona «Grabar voz».',
+    experimental: 'Modo experimental. Usa las flechas para retomar el fragmento.',
+    voiceInfo: 'Información y opciones de karaoke',
+    removeModel: 'Eliminar modelo',
+    activate: 'Cargar y activar',
+    preparing: 'Preparando reconocimiento…',
+    opening: 'Abriendo modelo…',
+    downloading: 'Descargando modelo · ',
+    allowMic: 'Permitir micrófono',
+    listening: '● Escuchando',
+    voiceKeys: 'Espacio para pausar o continuar · ← → fragmentos · F pantalla completa',
+    removed: 'Modelo eliminado de este navegador.',
+    blocked: 'Cierra las demás pestañas del teleprompter para terminar.',
+    removeError: 'No se pudo eliminar el modelo.',
+    loadError:
+      'No se pudo cargar el reconocimiento. Revisa la conexión y el almacenamiento del navegador e inténtalo de nuevo.',
+    disconnected: 'Micrófono desconectado. Vuelve a conectarlo e inicia de nuevo.',
+    noMic:
+      'Micrófono no disponible. Revisa los permisos y la entrada de audio e inténtalo de nuevo.',
     record: 'Grabar voz',
     recordings: 'Grabaciones',
     saving: 'Finalizando…',

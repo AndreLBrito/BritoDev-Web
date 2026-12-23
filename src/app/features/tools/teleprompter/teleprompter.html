@@ -9,10 +9,10 @@
         {{
           message() ||
             (progress() < 0
-              ? 'Preparando reconhecimento…'
+              ? t.preparing
               : progress() === 100
-                ? 'Abrindo modelo…'
-                : 'Baixando modelo · ' + progress() + '%')
+                ? t.opening
+                : t.downloading + progress() + '%')
         }}
       </p>
     }
@@ -29,7 +29,7 @@
       />
       @if (voice()) {
         <span class="mic" role="status">{{
-          waiting() ? 'Permitir microfone' : running() ? '● Ouvindo' : 'Karaokê'
+          waiting() ? t.allowMic : running() ? t.listening : t.karaoke
         }}</span>
       } @else if (mode() === 'manual') {
         <span>{{ t.manual }}</span>
@@ -85,7 +85,7 @@
       @if (mode() !== 'manual') {
         <button class="primary" [disabled]="loading()" (click)="toggle()">
           @if (waiting()) {
-            Cancelar
+            {{ t.cancel }}
           } @else if (running()) {
             <svg lucidePause></svg>{{ t.pause }}
           } @else {
@@ -110,64 +110,52 @@
         <select #choice [value]="mode()" (change)="selectMode(choice.value)">
           <option value="timed">{{ t.timed }}</option>
           <option value="manual">{{ t.manual }}</option>
-          @if (portuguese) {
-            <option value="voice" [selected]="voice()">Karaokê</option>
-          }
+          <option value="voice" [selected]="voice()">{{ t.karaoke }}</option>
         </select>
       </label>
-      @if (portuguese) {
-        <ng-template #instructions>
-          <p>
-            O texto acompanha sua voz. A próxima palavra aparece em amarelo e as palavras lidas
-            ficam verdes.
-          </p>
-          <p>
-            Na primeira vez, o navegador baixa cerca de 37 MB e guarda o modelo localmente. Se os
-            dados forem apagados, será preciso baixar de novo.
-          </p>
-          <p>
-            Ao iniciar a leitura, permita o uso do microfone. O áudio é processado no dispositivo,
-            sem envio para servidores. Para gravar, escolha “Gravar voz”.
-          </p>
-          <p>Modo experimental. Se perder o ponto, use as setas para retomar o trecho.</p>
-        </ng-template>
-        <div class="voice-help">
-          <button
-            class="info"
-            aria-label="Informações e opções do karaokê"
-            aria-describedby="voice-tip"
-            aria-haspopup="dialog"
-            (click)="ask(dialog, true)"
-            [disabled]="loading()"
-          >
-            !
-          </button>
-          <div role="tooltip" id="voice-tip">
-            <strong>Karaokê em português</strong>
-            <ng-container [ngTemplateOutlet]="instructions" />
-          </div>
-        </div>
-        <dialog (close)="closeDetails()" #dialog aria-labelledby="voice-title">
-          <h2 id="voice-title">Karaokê em português</h2>
+
+      <ng-template #instructions>
+        <p>{{ t.follow }}</p>
+        <p>{{ t.modelSize }}</p>
+        <p>{{ t.localVoice }}</p>
+        <p>{{ t.experimental }}</p>
+      </ng-template>
+      <div class="voice-help">
+        <button
+          class="info"
+          [attr.aria-label]="t.voiceInfo"
+          aria-describedby="voice-tip"
+          aria-haspopup="dialog"
+          (click)="ask(dialog, true)"
+          [disabled]="loading()"
+        >
+          !
+        </button>
+        <div role="tooltip" id="voice-tip">
+          <strong>{{ t.voiceTitle }}</strong>
           <ng-container [ngTemplateOutlet]="instructions" />
-          @if (cacheStatus()) {
-            <p role="status">{{ cacheStatus() }}</p>
+        </div>
+      </div>
+      <dialog (close)="closeDetails()" #dialog aria-labelledby="voice-title">
+        <h2 id="voice-title">{{ t.voiceTitle }}</h2>
+        <ng-container [ngTemplateOutlet]="instructions" />
+        @if (cacheStatus()) {
+          <p role="status">{{ cacheStatus() }}</p>
+        }
+        <div class="actions">
+          @if (cached()) {
+            <button class="edit" (click)="removeModel()">{{ t.removeModel }}</button>
           }
-          <div class="actions">
-            @if (cached()) {
-              <button class="edit" (click)="removeModel()">Remover modelo</button>
-            }
-            <button class="edit" (click)="dialog.close()">
-              {{ voice() && cached() ? 'Fechar' : 'Cancelar' }}
+          <button class="edit" (click)="dialog.close()">
+            {{ voice() && cached() ? t.close : t.cancel }}
+          </button>
+          @if (!voice() || !cached()) {
+            <button class="edit primary" (click)="dialog.close(); enableVoice()">
+              {{ t.activate }}
             </button>
-            @if (!voice() || !cached()) {
-              <button class="edit primary" (click)="dialog.close(); enableVoice()">
-                Carregar e ativar
-              </button>
-            }
-          </div>
-        </dialog>
-      }
+          }
+        </div>
+      </dialog>
     </div>
     @if (mode() === 'timed') {
       <label
@@ -206,13 +194,7 @@
     }
   </div>
   <p class="keys">
-    {{
-      mode() === 'manual'
-        ? t.manualKeys
-        : voice()
-          ? 'Espaço para pausar ou continuar · ← → trechos · F tela cheia'
-          : t.keyboard
-    }}
+    {{ mode() === 'manual' ? t.manualKeys : voice() ? t.voiceKeys : t.keyboard }}
   </p>
   <p [class.warning]="!canSave()">{{ canSave() ? t.local : t.storage }}</p>
   <app-script-editor [labels]="t" (saved)="apply($event)" />

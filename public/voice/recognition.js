@@ -1,9 +1,12 @@
 // Only this worker sees the virtual archive. Vosk persists its extracted files in IndexedDB.
+const model = new URL(self.location.href).searchParams.get('model');
+if (!/^[a-z-]+\d+\.\d+$/.test(model)) throw Error('Modelo inválido');
+self.voiceStore = model === 'pt-0.3' ? '/vosk' : '/vosk-' + model;
 const originalFetch = self.fetch.bind(self);
-const archiveUrl = new URL('pt-0.3.tar.gz', self.location.href).href;
+const archiveUrl = new URL(model + '.tar.gz', self.location.href).href;
 self.fetch = async (input, options) => {
   if (input !== archiveUrl) return originalFetch(input, options);
-  const manifest = await originalFetch('pt-0.3.json', { cache: 'no-cache' });
+  const manifest = await originalFetch(model + '.json', { cache: 'no-cache' });
   if (!manifest.ok) throw Error('Modelo indisponível');
   const parts = await manifest.json();
   const total = parts.reduce((sum, part) => sum + part.size, 0);
