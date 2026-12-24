@@ -30,13 +30,30 @@
             i18n.t('nav.projects')
           }}</a>
         </li>
-        <li>
-          <a
-            [href]="i18n.toolPath()"
-            [attr.aria-current]="i18n.isTool() ? 'page' : null"
-            (click)="closeMenu()"
-            >{{ i18n.toolsLabel() }}</a
+        <li class="tools" #group>
+          <button
+            type="button"
+            [class.current]="i18n.isTool()"
+            [attr.aria-expanded]="expanded()"
+            aria-controls="tool-links"
+            (click)="expanded.set(!expanded())"
           >
+            {{ i18n.toolsLabel() }}<span aria-hidden="true"></span>
+          </button>
+          <div id="tool-links" [hidden]="!expanded()">
+            <div>
+              <strong>{{ tools().media }}</strong>
+              <a [href]="'/' + tools().tele.path + '/'">Teleprompter</a>
+            </div>
+            <div>
+              <strong>{{ tools().images }}</strong>
+              <a [href]="'/' + tools().editor.path + '/'">{{ tools().editor.label }}</a>
+              @for (link of tools().actions; track link.path) {
+                <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+              }
+            </div>
+            <a class="all" [href]="i18n.toolPath()">{{ tools().all }} →</a>
+          </div>
         </li>
         <li>
           <a [href]="i18n.localizedAnchor('about')" (click)="closeMenu()">{{

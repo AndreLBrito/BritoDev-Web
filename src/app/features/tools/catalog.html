@@ -1,0 +1,24 @@
+<section class="container">
+  <h1>{{ tools.catalog.label }}<span>.</span></h1>
+  <div class="groups">
+    <section>
+      <h2><svg lucideMic aria-hidden="true"></svg>{{ tools.media }}</h2>
+      <a class="main-link" [href]="'/' + tools.tele.path + '/'"
+        >Teleprompter <svg lucideArrowUpRight aria-hidden="true"></svg
+      ></a>
+      <p>{{ tools.tele.description }}</p>
+    </section>
+    <section>
+      <h2><svg lucideImage aria-hidden="true"></svg>{{ tools.images }}</h2>
+      <a class="main-link" [href]="'/' + tools.editor.path + '/'"
+        >{{ tools.editor.label }} <svg lucideArrowUpRight aria-hidden="true"></svg
+      ></a>
+      <p>{{ tools.editor.description }}</p>
+      <div class="actions">
+        @for (link of tools.actions; track link.path) {
+          <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+        }
+      </div>
+    </section>
+  </div>
+</section>

@@ -1,3 +1,4 @@
+import pages from './shared/i18n/image-pages.json';
 import { Routes } from '@angular/router';
 
 import tools from './shared/i18n/teleprompter.json';
@@ -25,6 +26,16 @@ export const routes: Routes = [
     data: { language: 'en' },
     loadComponent: () => import('./features/home/home').then(({ Home }) => Home),
   },
+  ...Object.entries(pages).flatMap(([page, translations]) =>
+    Object.entries(translations).map(([language, { path }]) => ({
+      path,
+      data: { language, page },
+      loadComponent: () =>
+        page === 'catalog'
+          ? import('./features/tools/catalog').then((m) => m.Catalog)
+          : import('./features/tools/image-editor/image-editor').then((m) => m.ImageEditor),
+    })),
+  ),
   ...Object.entries(tools).map(([language, { path }]) => ({
     path,
     data: { language },

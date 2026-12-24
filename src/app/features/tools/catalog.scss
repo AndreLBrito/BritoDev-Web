@@ -1,0 +1,69 @@
+.container {
+  padding-block: clamp(1.5rem, 5vw, 4rem) 5rem;
+}
+h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  line-height: 1.15;
+  margin-bottom: 2rem;
+}
+span,
+a:hover {
+  color: var(--color-lime);
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1.5rem;
+}
+.groups section {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  padding: clamp(1.2rem, 3vw, 2rem);
+  background: linear-gradient(135deg, #9d7bff12, transparent 60%), var(--color-surface);
+}
+.groups section + section {
+  background: linear-gradient(135deg, #47d7ff10, transparent 60%), var(--color-surface);
+}
+h2,
+.main-link,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+h2 {
+  font: 700 0.9rem var(--font-base);
+  letter-spacing: 0.04em;
+  color: var(--color-purple);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+section + section h2 {
+  color: var(--color-cyan);
+}
+a {
+  text-decoration: none;
+}
+.main-link {
+  font-weight: 800;
+  font-size: 1.35rem;
+  justify-content: space-between;
+}
+p {
+  color: var(--color-text-muted);
+  margin: 0.6rem 0 0;
+}
+.actions {
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+.actions a {
+  border: 1px solid var(--color-border);
+  border-radius: 2rem;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.875rem;
+}
+.actions a:hover {
+  border-color: currentColor;
+}
