@@ -31,7 +31,9 @@ export const routes: Routes = [
       path,
       data: { language, page },
       loadComponent: () =>
-        import('./features/tools/image-editor/image-editor').then((m) => m.ImageEditor),
+        page === 'catalog'
+          ? import('./features/tools/catalog').then((m) => m.Catalog)
+          : import('./features/tools/image-editor/image-editor').then((m) => m.ImageEditor),
     })),
   ),
   ...Object.entries(tools).map(([language, { path }]) => ({

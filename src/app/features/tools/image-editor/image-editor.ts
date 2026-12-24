@@ -10,7 +10,6 @@ import {
 } from '@lucide/angular';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
 import pages from '../../../shared/i18n/image-pages.json';
-import voice from '../../../shared/i18n/teleprompter.json';
 import copy from './copy.json';
 import { Rect, dimensions, selection, validSize } from './geometry';
 import { render, Settings } from './render';
@@ -35,15 +34,7 @@ export class ImageEditor implements OnDestroy {
   readonly lang = this.route['language'] as SupportedLanguage;
   readonly page = this.route['page'] as keyof typeof pages;
   readonly info = pages[this.page][this.lang];
-  readonly links = [
-    pages.editor,
-    pages.compress,
-    pages.convert,
-    pages.resize,
-    pages.crop,
-    pages.rotate,
-  ].map((p) => p[this.lang]);
-  readonly tele = voice[this.lang];
+  readonly cropHint = pages.crop[this.lang].description;
   readonly t = copy[this.lang];
   readonly formats = ['webp', 'jpeg', 'png', 'avif'];
   readonly fields = ['x', 'y', 'width', 'height'] as const;
@@ -96,7 +87,7 @@ export class ImageEditor implements OnDestroy {
     return (d > 0 ? '+' : '') + d + '%';
   }
   paste(e: ClipboardEvent) {
-    if (this.page !== 'catalog') this.open(e.clipboardData?.files[0]);
+    this.open(e.clipboardData?.files[0]);
   }
   drop(e: DragEvent) {
     e.preventDefault();

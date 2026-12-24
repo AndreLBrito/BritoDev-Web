@@ -9,8 +9,7 @@ h1 {
   margin: 0.55rem 0;
 }
 span,
-.back,
-.cards a:hover strong {
+.back {
   color: var(--color-lime);
 }
 .back,
@@ -23,7 +22,6 @@ a {
   text-decoration: none;
 }
 .workspace,
-.cards,
 .grid,
 .tabs {
   display: grid;
@@ -34,8 +32,7 @@ a {
 }
 .preview,
 .settings,
-.upload,
-.cards a {
+.upload {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-large);
   background: var(--color-surface);
@@ -86,7 +83,6 @@ button,
   border-radius: 3rem;
 }
 button:hover,
-.cards a:hover,
 .active .upload,
 .active .preview {
   border-color: var(--color-lime);
@@ -198,18 +194,6 @@ img,
 .note {
   text-align: center;
   margin: 1rem auto 2rem;
-}
-.cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-}
-.cards a {
-  font-size: 0.95rem;
-}
-.cards strong {
-  display: block;
-  color: var(--color-text);
-  margin-bottom: 0.4rem;
-  font-size: 1.1rem;
 }
 @media (max-width: 52rem) {
   .workspace {

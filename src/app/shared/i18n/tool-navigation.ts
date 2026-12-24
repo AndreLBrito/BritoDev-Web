@@ -1,0 +1,19 @@
+import pages from './image-pages.json';
+import voice from './teleprompter.json';
+import type { SupportedLanguage } from './language.service';
+const labels = {
+  'pt-BR': { media: 'Áudio e vídeo', images: 'Imagens', all: 'Todas as ferramentas' },
+  en: { media: 'Audio and video', images: 'Images', all: 'All tools' },
+  es: { media: 'Audio y vídeo', images: 'Imágenes', all: 'Todas las herramientas' },
+};
+export function toolNavigation(lang: SupportedLanguage) {
+  return {
+    ...labels[lang],
+    catalog: pages.catalog[lang],
+    tele: voice[lang],
+    editor: pages.editor[lang],
+    actions: [pages.compress, pages.convert, pages.resize, pages.crop, pages.rotate].map(
+      (p) => p[lang],
+    ),
+  };
+}
