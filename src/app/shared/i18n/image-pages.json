@@ -1,0 +1,142 @@
+{
+  "catalog": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas",
+      "label": "Ferramentas online gratuitas",
+      "title": "Ferramentas online gratuitas | BritoDev",
+      "description": "Edite imagens e leia roteiros com o teleprompter direto no navegador."
+    },
+    "en": {
+      "path": "en/tools",
+      "label": "Free online tools",
+      "title": "Free online tools | BritoDev",
+      "description": "Edit images and read scripts with the teleprompter in your browser."
+    },
+    "es": {
+      "path": "es/herramientas",
+      "label": "Herramientas gratuitas en línea",
+      "title": "Herramientas gratuitas en línea | BritoDev",
+      "description": "Edita imágenes y lee guiones con el teleprompter desde el navegador."
+    }
+  },
+  "editor": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/editor-de-imagens",
+      "label": "Editor de imagens online",
+      "title": "Editor de imagens online | BritoDev",
+      "description": "Recorte, gire, redimensione, converta e comprima sua imagem em uma única edição."
+    },
+    "en": {
+      "path": "en/tools/image-editor",
+      "label": "Online image editor",
+      "title": "Online image editor | BritoDev",
+      "description": "Crop, rotate, resize, convert and compress your image in one edit."
+    },
+    "es": {
+      "path": "es/herramientas/editor-de-imagenes",
+      "label": "Editor de imágenes en línea",
+      "title": "Editor de imágenes en línea | BritoDev",
+      "description": "Recorta, gira, redimensiona, convierte y comprime tu imagen en una sola edición."
+    }
+  },
+  "compress": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/comprimir-imagem",
+      "label": "Comprimir imagem",
+      "title": "Comprimir imagem | BritoDev",
+      "description": "Reduza o tamanho do arquivo ajustando a qualidade. Compare os tamanhos antes de baixar."
+    },
+    "en": {
+      "path": "en/tools/compress-image",
+      "label": "Compress image",
+      "title": "Compress image | BritoDev",
+      "description": "Adjust quality to reduce file size. Compare sizes before downloading."
+    },
+    "es": {
+      "path": "es/herramientas/comprimir-imagen",
+      "label": "Comprimir imagen",
+      "title": "Comprimir imagen | BritoDev",
+      "description": "Ajusta la calidad para reducir el tamaño del archivo. Compara los tamaños antes de descargar."
+    }
+  },
+  "convert": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/converter-imagem",
+      "label": "Converter imagem",
+      "title": "Converter imagem | BritoDev",
+      "description": "Escolha JPG, PNG, WebP ou AVIF. Para preservar a transparência, evite JPG."
+    },
+    "en": {
+      "path": "en/tools/convert-image",
+      "label": "Convert image",
+      "title": "Convert image | BritoDev",
+      "description": "Choose JPG, PNG, WebP or AVIF. Avoid JPG to keep transparency."
+    },
+    "es": {
+      "path": "es/herramientas/convertir-imagen",
+      "label": "Convertir imagen",
+      "title": "Convertir imagen | BritoDev",
+      "description": "Elige JPG, PNG, WebP o AVIF. Evita JPG para conservar la transparencia."
+    }
+  },
+  "resize": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/redimensionar-imagem",
+      "label": "Redimensionar imagem",
+      "title": "Redimensionar imagem | BritoDev",
+      "description": "Defina a largura ou a altura em pixels e mantenha a proporção para evitar distorções."
+    },
+    "en": {
+      "path": "en/tools/resize-image",
+      "label": "Resize image",
+      "title": "Resize image | BritoDev",
+      "description": "Set width or height in pixels and lock the aspect ratio to avoid distortion."
+    },
+    "es": {
+      "path": "es/herramientas/redimensionar-imagen",
+      "label": "Redimensionar imagen",
+      "title": "Redimensionar imagen | BritoDev",
+      "description": "Define el ancho o el alto en píxeles y mantén la proporción para evitar distorsiones."
+    }
+  },
+  "crop": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/recortar-imagem",
+      "label": "Recortar imagem",
+      "title": "Recortar imagem | BritoDev",
+      "description": "Arraste sobre a imagem para selecionar a área que deseja manter. Ajuste as bordas em pixels."
+    },
+    "en": {
+      "path": "en/tools/crop-image",
+      "label": "Crop image",
+      "title": "Crop image | BritoDev",
+      "description": "Drag over the image to select the area to keep. Fine-tune the edges in pixels."
+    },
+    "es": {
+      "path": "es/herramientas/recortar-imagen",
+      "label": "Recortar imagen",
+      "title": "Recortar imagen | BritoDev",
+      "description": "Arrastra sobre la imagen para seleccionar el área que deseas conservar. Ajusta los bordes en píxeles."
+    }
+  },
+  "rotate": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/girar-imagem",
+      "label": "Girar e espelhar imagem",
+      "title": "Girar e espelhar imagem | BritoDev",
+      "description": "Gire a foto em passos de 90° ou inverta a imagem na horizontal ou na vertical."
+    },
+    "en": {
+      "path": "en/tools/rotate-image",
+      "label": "Rotate and flip image",
+      "title": "Rotate and flip image | BritoDev",
+      "description": "Rotate your photo in 90° steps or flip it horizontally or vertically."
+    },
+    "es": {
+      "path": "es/herramientas/girar-imagen",
+      "label": "Girar y voltear imagen",
+      "title": "Girar y voltear imagen | BritoDev",
+      "description": "Gira la foto en pasos de 90° o invierte la imagen horizontal o verticalmente."
+    }
+  }
+}

@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
+import pages from './image-pages.json';
 import tools from './teleprompter.json';
 
 export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
-type Page = 'home' | 'notFound' | 'teleprompter';
+type Page = 'home' | 'notFound' | 'teleprompter' | keyof typeof pages;
 
 const siteOrigin = 'https://britodev.com.br';
 const languagePaths: Record<SupportedLanguage, string> = {
@@ -663,13 +664,12 @@ export class LanguageService {
   }
 
   pathForLanguage(language: SupportedLanguage): string {
-    return this.currentPage() === 'teleprompter'
-      ? this.toolPath(language)
-      : languagePaths[language];
+    const tool = this.toolInfo(language);
+    return tool ? '/' + tool.path + '/' : languagePaths[language];
   }
 
   toolPath(language = this.language()): string {
-    return '/' + tools[language].path + '/';
+    return '/' + pages.catalog[language].path + '/';
   }
 
   toolsLabel(): string {
@@ -677,7 +677,12 @@ export class LanguageService {
   }
 
   isTool(): boolean {
-    return this.currentPage() === 'teleprompter';
+    return !!this.toolInfo(this.language());
+  }
+  private toolInfo(language: SupportedLanguage) {
+    const page = this.currentPage();
+    if (page === 'home' || page === 'notFound') return null;
+    return page === 'teleprompter' ? tools[language] : pages[page][language];
   }
 
   currentPath(): string {
@@ -737,14 +742,13 @@ export class LanguageService {
   private applyDocumentLanguage(language: SupportedLanguage, page: Page): void {
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
     this.document.documentElement.lang = language;
+    const tool = this.toolInfo(language);
     this.title.setTitle(
-      this.isTool()
-        ? tools[language].title
-        : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
+      tool ? tool.title : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
     );
 
-    const description = this.isTool()
-      ? tools[language].description
+    const description = tool
+      ? tool.description
       : page === 'home'
         ? this.t('meta.description')
         : this.t('notFound.text');
@@ -768,7 +772,7 @@ export class LanguageService {
       const code = link.hreflang;
       if (this.isSupportedLanguage(code)) link.href = siteOrigin + this.pathForLanguage(code);
       else if (code === 'x-default')
-        link.href = siteOrigin + (this.isTool() ? this.toolPath('pt-BR') : '/');
+        link.href = siteOrigin + (this.isTool() ? this.pathForLanguage('pt-BR') : '/');
     }
     this.updateStructuredData(description);
   }

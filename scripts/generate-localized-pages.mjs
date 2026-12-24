@@ -1,3 +1,4 @@
+import pages from '../src/app/shared/i18n/image-pages.json' with { type: 'json' };
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -53,14 +54,16 @@ const locales = [
 ];
 
 for (const home of locales) {
-  const tool = tools[home.lang];
-  await generate(home, false);
-  await generate(
-    { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
-    true,
-  );
+  await generate(home);
+  for (const translations of [tools, ...Object.values(pages)]) {
+    const tool = translations[home.lang];
+    await generate(
+      { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
+      translations,
+    );
+  }
 }
-async function generate(locale, isTool) {
+async function generate(locale, tools) {
   const url = `${origin}/${locale.directory}/`;
   const structuredData = {
     '@context': 'https://schema.org',
@@ -129,7 +132,7 @@ async function generate(locale, isTool) {
     `<script id="structured-data" type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
   );
 
-  if (isTool) {
+  if (tools) {
     html = html.replace(
       /(hreflang="([^"]+)" href=")[^"]+"/g,
       (_, prefix, lang) => prefix + origin + '/' + (tools[lang] ?? tools['pt-BR']).path + '/"',

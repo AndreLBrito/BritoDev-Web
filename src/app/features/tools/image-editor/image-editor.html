@@ -1,0 +1,211 @@
+<section class="container">
+  @if (page !== 'catalog') {
+    <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
+  }
+  <h1>{{ info.label }}<span>.</span></h1>
+  <p>{{ info.description }}</p>
+  @if (page !== 'catalog') {
+    <input
+      hidden
+      #picker
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/avif"
+      (change)="open(picker.files?.[0]); picker.value = ''"
+    />
+    <div
+      class="workspace"
+      [class.active]="drag"
+      (dragover)="$event.preventDefault(); drag = true"
+      (dragleave)="drag = false"
+      (drop)="drop($event)"
+    >
+      @if (!loaded()) {
+        <button class="upload" (click)="picker.click()">
+          <svg lucideImageUp></svg><strong>{{ t.drop }}</strong
+          >JPG · PNG · WebP · AVIF<b class="primary">{{ t.open }}</b>
+        </button>
+      } @else {
+        <div class="preview">
+          <div class="bar">
+            <strong>{{ file?.name }}</strong
+            ><button (click)="picker.click()">{{ t.change }}</button>
+          </div>
+          <div class="stage">
+            @if (tab === 'crop' && !compare) {
+              @let r = box || s.crop;
+              <div
+                class="frame"
+                (pointerdown)="begin($event)"
+                (pointermove)="move($event)"
+                (pointerup)="end($event)"
+                (pointercancel)="end($event)"
+              >
+                <img draggable="false" [src]="original" [alt]="t.original" />
+                <div
+                  class="selection"
+                  [style.left.%]="(100 * r.x) / source.width"
+                  [style.top.%]="(100 * r.y) / source.height"
+                  [style.width.%]="(100 * r.width) / source.width"
+                  [style.height.%]="(100 * r.height) / source.height"
+                ></div>
+              </div>
+            } @else {
+              <img
+                [src]="compare && tab !== 'crop' ? original : result() || original"
+                [alt]="compare && tab !== 'crop' ? t.original : t.result"
+              />
+            }
+          </div>
+          <div class="bar">
+            <small
+              >{{ t.original }} · {{ source.width }} × {{ source.height }} ·
+              {{ size(file!.size) }}</small
+            >
+            <button [attr.aria-pressed]="compare" (click)="compare = !compare">
+              {{ tab === 'crop' ? (compare ? t.crop : t.result) : t.compare }}
+            </button>
+          </div>
+        </div>
+        <div class="settings">
+          <div class="tabs">
+            @for (item of tabs; track item) {
+              <button [attr.aria-pressed]="tab === item" (click)="switchTab(item)">
+                {{ item === 'compress' ? t.format : t[item] }}
+              </button>
+            }
+          </div>
+          @switch (tab) {
+            @case ('compress') {
+              <label
+                >{{ t.format
+                }}<select #format [value]="s.format" (change)="s.format = format.value; update()">
+                  @for (f of formats; track f) {
+                    <option [value]="f" [selected]="s.format === f">
+                      {{ f === 'jpeg' ? 'JPG' : f === 'webp' ? 'WebP' : f.toUpperCase() }}
+                    </option>
+                  }
+                </select></label
+              >
+              @if (s.format === 'png') {
+                <small>{{ t.png }}</small>
+              } @else {
+                <label
+                  >{{ t.quality }} · {{ s.quality }}%<input
+                    #quality
+                    type="range"
+                    min="1"
+                    max="100"
+                    [value]="s.quality"
+                    (input)="s.quality = quality.valueAsNumber; update()"
+                /></label>
+                @if (s.format === 'jpeg') {
+                  <small>{{ t.jpg }}</small>
+                }
+              }
+            }
+            @case ('resize') {
+              <label
+                >{{ t.presets }} · {{ t.crop }}
+                <select #presets (change)="preset(presets.value); presets.value = ''">
+                  <option value="">{{ t.free }}</option>
+                  <option value="1080x1080">Instagram · 1080 × 1080</option>
+                  <option value="1080x1920">Stories / Shorts · 1080 × 1920</option>
+                  <option value="1280x720">YouTube · 1280 × 720</option>
+                </select></label
+              >
+              <div class="grid">
+                @for (axis of axes; track axis) {
+                  <label
+                    >{{ t[axis] }} (px)<input
+                      #dimension
+                      type="number"
+                      min="1"
+                      max="16384"
+                      [value]="s[axis]"
+                      (input)="resize(axis, +dimension.value)"
+                  /></label>
+                }
+              </div>
+              <label
+                ><input
+                  #lock
+                  type="checkbox"
+                  [checked]="locked"
+                  (change)="locked = lock.checked; resize('width', s.width)"
+                />
+                {{ t.lock }}</label
+              >
+            }
+            @case ('crop') {
+              <small>{{ links[4].description }}</small>
+              <div class="grid">
+                @for (key of fields; track key) {
+                  <label
+                    >{{ key === 'x' || key === 'y' ? key.toUpperCase() : t[key] }} (px)<input
+                      #value
+                      type="number"
+                      [min]="key === 'x' || key === 'y' ? 0 : 1"
+                      [value]="s.crop[key]"
+                      (change)="edge(key, +value.value); value.value = s.crop[key].toString()"
+                  /></label>
+                }
+              </div>
+              <button (click)="crop(source)">{{ t.clear }}</button>
+            }
+            @case ('rotate') {
+              <div class="grid">
+                <button (click)="rotate(-90)"><svg lucideRotateCcw></svg> −90°</button
+                ><button (click)="rotate(90)"><svg lucideRotateCw></svg> +90°</button>
+                <button
+                  [attr.aria-pressed]="s.horizontal"
+                  (click)="s.horizontal = !s.horizontal; update()"
+                >
+                  <svg lucideFlipHorizontal></svg>{{ t.horizontal }}
+                </button>
+                <button
+                  [attr.aria-pressed]="s.vertical"
+                  (click)="s.vertical = !s.vertical; update()"
+                >
+                  <svg lucideFlipVertical></svg>{{ t.vertical }}
+                </button>
+              </div>
+            }
+          }
+          <div class="summary">
+            <button (click)="reset()">{{ t.reset }}</button>
+            @if (result() && !busy() && !error()) {
+              <div>
+                {{ t.result }} · {{ s.width }} × {{ s.height }} · {{ size(bytes()) }}
+                <span>{{ delta() }}</span>
+              </div>
+              <a class="primary" [href]="result()" [download]="name"
+                ><svg lucideDownload></svg>{{ t.save }}</a
+              >
+            }
+          </div>
+        </div>
+      }
+    </div>
+    <div role="status">
+      @if (busy()) {
+        {{ t.busy }}
+      }
+      <strong>{{ error() }}</strong>
+    </div>
+    <p class="note">{{ t.local }}</p>
+  }
+  @if (!loaded()) {
+    <div class="cards">
+      @if (page === 'catalog') {
+        <a [href]="'/' + tele.path + '/'"><strong>Teleprompter ↗</strong>{{ tele.description }}</a>
+      }
+      @for (link of links; track link.path) {
+        @if (link.path !== info.path) {
+          <a [href]="'/' + link.path + '/'"
+            ><strong>{{ link.label }} ↗</strong>{{ link.description }}</a
+          >
+        }
+      }
+    </div>
+  }
+</section>

@@ -45,4 +45,151 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/teleprompter/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/teleprompter/" />
   </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/image-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editor-de-imagenes/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/image-editor/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/image-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editor-de-imagenes/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/editor-de-imagenes/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/image-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editor-de-imagenes/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editor-de-imagens/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compress-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comprimir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/compress-image/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compress-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comprimir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/comprimir-imagen/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compress-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comprimir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comprimir-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/converter-imagem/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/convert-image/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/convertir-imagen/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/resize-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/redimensionar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/resize-image/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/resize-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/redimensionar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/redimensionar-imagen/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/resize-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/redimensionar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/redimensionar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/recortar-imagem/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/crop-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/recortar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/crop-image/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/crop-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/recortar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/recortar-imagen/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/crop-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/recortar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/recortar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/girar-imagem/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/rotate-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/girar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/rotate-image/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/rotate-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/girar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/girar-imagen/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/rotate-image/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/girar-imagen/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
+  </url>
 </urlset>

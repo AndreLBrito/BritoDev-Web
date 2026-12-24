@@ -46,6 +46,11 @@
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
+              {
+                "glob": "avif_enc.wasm",
+                "input": "node_modules/@jsquash/avif/codec/enc",
+                "output": "codecs"
+              },
               { "glob": "**/*", "input": ".angular/voice/assets", "output": "voice" },
               {
                 "glob": "**/*",

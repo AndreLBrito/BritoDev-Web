@@ -1,0 +1,232 @@
+section {
+  padding-block: 1.2rem 4rem;
+  color: var(--color-text-muted);
+}
+h1 {
+  color: var(--color-text);
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  line-height: 1.15;
+  margin: 0.55rem 0;
+}
+span,
+.back,
+.cards a:hover strong {
+  color: var(--color-lime);
+}
+.back,
+small,
+.note,
+label {
+  font-size: 0.9rem;
+}
+a {
+  text-decoration: none;
+}
+.workspace,
+.cards,
+.grid,
+.tabs {
+  display: grid;
+  gap: 1rem;
+}
+.workspace {
+  grid-template-columns: minmax(0, 1fr) 23rem;
+}
+.preview,
+.settings,
+.upload,
+.cards a {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  padding: 1.2rem;
+}
+.settings,
+.preview,
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.bar,
+button,
+.primary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bar {
+  justify-content: space-between;
+}
+.bar strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button,
+select,
+input,
+.primary {
+  font: inherit;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-strong);
+  border-radius: var(--radius-small);
+  padding: 0.55rem;
+  min-height: 2.75rem;
+  accent-color: var(--color-lime);
+}
+button,
+.primary {
+  cursor: pointer;
+  justify-content: center;
+  font-size: 0.9rem;
+  font-weight: 650;
+  border-radius: 3rem;
+}
+button:hover,
+.cards a:hover,
+.active .upload,
+.active .preview {
+  border-color: var(--color-lime);
+}
+button[aria-pressed='true'] {
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
+}
+.primary {
+  background: var(--color-lime);
+  color: var(--color-background);
+  padding: 0.7rem 1.5rem;
+  font-size: 1rem;
+}
+.primary:hover {
+  filter: brightness(1.08);
+}
+svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.upload {
+  grid-column: 1/-1;
+  min-height: clamp(17rem, 40vh, 26rem);
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--color-text-muted);
+  border: 2px dashed var(--color-border);
+  background: radial-gradient(ellipse at bottom, #47d7ff12, transparent 72%), var(--color-surface);
+}
+.upload svg {
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--color-cyan);
+}
+.upload strong {
+  font-size: clamp(1.1rem, 3vw, 1.55rem);
+  color: var(--color-text);
+}
+.grid,
+.tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.tabs {
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1rem;
+}
+label {
+  display: block;
+  min-width: 0;
+}
+input:not([type='checkbox']),
+select {
+  display: block;
+  width: 100%;
+  margin: 0.3rem 0 0;
+}
+input[type='checkbox'] {
+  min-height: auto;
+}
+.summary {
+  margin-top: auto;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.stage {
+  flex: 1;
+  min-height: 18rem;
+  display: grid;
+  place-items: center;
+  background: repeating-conic-gradient(#202338 0 25%, #171a2a 0 50%) 0/24px 24px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+}
+img,
+.frame {
+  display: block;
+  max-width: 100%;
+  max-height: 56vh;
+}
+.frame {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+}
+.selection {
+  position: absolute;
+  box-shadow: 0 0 0 100vmax #07080da8;
+  outline: 2px solid var(--color-lime);
+  outline-offset: -2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 32.9%,
+    #ffffff66 33%,
+    transparent 33.2%,
+    transparent 66.4%,
+    #ffffff66 66.6%,
+    transparent 66.8%
+  );
+}
+[role='status'] strong {
+  color: var(--color-coral);
+}
+.note {
+  text-align: center;
+  margin: 1rem auto 2rem;
+}
+.cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+}
+.cards a {
+  font-size: 0.95rem;
+}
+.cards strong {
+  display: block;
+  color: var(--color-text);
+  margin-bottom: 0.4rem;
+  font-size: 1.1rem;
+}
+@media (max-width: 52rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview,
+  .settings {
+    padding: 0.8rem;
+  }
+  .stage {
+    min-height: 10rem;
+  }
+  img,
+  .frame {
+    max-height: 38vh;
+  }
+  .bar button {
+    flex-shrink: 0;
+  }
+}
