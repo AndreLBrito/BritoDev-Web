@@ -8,9 +8,13 @@
     </div>
 
     <nav [attr.aria-label]="i18n.t('footer.navLabel')">
-      <a href="mailto:contato@britodev.com.br" data-analytics="footer_email">
-        contato@britodev.com.br
-      </a>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        (click)="copyState.set(null); contact.showModal()"
+      >
+        {{ email }}
+      </button>
       <a
         href="https://github.com/AndreLBrito"
         target="_blank"
@@ -41,4 +45,34 @@
       {{ i18n.t('footer.backToTop') }} <span aria-hidden="true">↑</span>
     </a>
   </div>
+  <dialog #contact aria-labelledby="contact-options">
+    <div class="row">
+      <h2 id="contact-options">{{ i18n.t('nav.contact') }}</h2>
+      <button type="button" [attr.aria-label]="i18n.t('footer.close')" (click)="contact.close()">
+        ×
+      </button>
+    </div>
+    <div class="row">
+      <span>{{ email }}</span
+      ><button type="button" (click)="copyAddress()">{{ i18n.t('footer.copy') }}</button>
+    </div>
+    <p role="status">
+      @if (copyState(); as key) {
+        {{ i18n.t(key) }}
+      }
+    </p>
+    <a
+      class="button button-primary"
+      [href]="i18n.localizedAnchor('contact')"
+      (click)="contact.close()"
+      >{{ i18n.t('footer.message') }}</a
+    >
+    <a
+      class="button button-secondary"
+      [href]="'mailto:' + email"
+      data-analytics="footer_email"
+      (click)="contact.close()"
+      >{{ i18n.t('footer.mailApp') }}</a
+    >
+  </dialog>
 </footer>

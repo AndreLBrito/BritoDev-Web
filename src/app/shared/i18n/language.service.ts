@@ -196,6 +196,12 @@ const portuguese = {
   'contact.formPrivacy':
     'Os dados são usados apenas para responder ao contato profissional e enviados ao e-mail da BritoDev.',
   'contact.emailSubject': 'Contato pelo site BritoDev',
+  'footer.copy': 'Copiar',
+  'footer.copied': 'Copiado!',
+  'footer.copyError': 'Selecione o endereço e copie manualmente.',
+  'footer.message': 'Enviar uma mensagem',
+  'footer.mailApp': 'Abrir aplicativo de e-mail',
+  'footer.close': 'Fechar',
   'footer.navLabel': 'Contato e redes profissionais',
   'footer.privacyTitle': 'Política de privacidade',
   'footer.privacyText':
@@ -402,6 +408,12 @@ const spanish: TranslationDictionary = {
   'contact.formPrivacy':
     'Los datos se utilizan únicamente para responder al contacto profesional y se envían al correo de BritoDev.',
   'contact.emailSubject': 'Contacto desde el sitio BritoDev',
+  'footer.copy': 'Copiar',
+  'footer.copied': '¡Copiado!',
+  'footer.copyError': 'Selecciona la dirección y cópiala manualmente.',
+  'footer.message': 'Enviar un mensaje',
+  'footer.mailApp': 'Abrir aplicación de correo',
+  'footer.close': 'Cerrar',
   'footer.navLabel': 'Contacto y redes profesionales',
   'footer.privacyTitle': 'Política de privacidad',
   'footer.privacyText':
@@ -604,6 +616,12 @@ const english: TranslationDictionary = {
   'contact.formPrivacy':
     'The data is used only to reply to the professional inquiry and is sent to BritoDev’s email.',
   'contact.emailSubject': 'Contact from the BritoDev website',
+  'footer.copy': 'Copy',
+  'footer.copied': 'Copied!',
+  'footer.copyError': 'Select the address and copy it manually.',
+  'footer.message': 'Send a message',
+  'footer.mailApp': 'Open email app',
+  'footer.close': 'Close',
   'footer.navLabel': 'Contact and professional networks',
   'footer.privacyTitle': 'Privacy policy',
   'footer.privacyText':
