@@ -41,28 +41,35 @@
             {{ i18n.toolsLabel() }}<span aria-hidden="true"></span>
           </button>
           <div id="tool-links" [hidden]="!expanded()">
-            <div>
-              <strong>{{ tools().media }}</strong>
-              <a [href]="'/' + tools().tele.path + '/'">Teleprompter</a>
-              @for (link of tools().mediaTools; track link.path) {
-                <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+            <input
+              type="search"
+              [attr.aria-label]="i18n.toolsLabel()"
+              [placeholder]="i18n.toolsLabel() + ' · Ctrl + K'"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+            />
+            <div class="categories">
+              @for (g of groups(); track g.label) {
+                <button
+                  [class.current]="!query() && (category() || groups()[0].label) === g.label"
+                  (click)="category.set(g.label); query.set('')"
+                >
+                  {{ g.label }}
+                </button>
               }
             </div>
-            <div>
-              <strong>{{ tools().images }}</strong>
-              <a [href]="'/' + tools().editor.path + '/'">{{ tools().editor.label }}</a>
-              @for (link of tools().actions; track link.path) {
-                <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
-              }
-            </div>
-            @for (group of tools().devGroups; track group.label) {
-              <div>
-                <strong>{{ group.label }}</strong>
-                @for (link of group.items; track link.path) {
-                  <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+            <div class="results">
+              @for (g of groups(); track g.label) {
+                @if (query() || (category() || groups()[0].label) === g.label) {
+                  @if (query() && g.items.length) {
+                    <strong>{{ g.label }}</strong>
+                  }
+                  @for (link of g.items; track link.path) {
+                    <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+                  }
                 }
-              </div>
-            }
+              }
+            </div>
             <a class="all" [href]="i18n.toolPath()">{{ tools().all }} →</a>
           </div>
         </li>

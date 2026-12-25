@@ -570,4 +570,298 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cep/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
   </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/data-converter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/conversor-de-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/data-converter/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/data-converter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/conversor-de-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/conversor-de-datos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/data-converter/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/conversor-de-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/conversor-de-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-and-minify-code/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-y-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/format-and-minify-code/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-and-minify-code/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-y-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/formatear-y-compactar-codigo/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-and-minify-code/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-y-compactar-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-e-compactar-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/code-generator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/code-generator/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/code-generator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/generador-de-codigo/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/code-generator/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generador-de-codigo/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerador-de-codigo/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/sql-tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/herramientas-sql/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/sql-tools/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/sql-tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/herramientas-sql/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/herramientas-sql/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/sql-tools/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/herramientas-sql/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/ferramentas-sql/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compare-text-and-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comparar-texto-y-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/compare-text-and-data/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compare-text-and-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comparar-texto-y-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/comparar-texto-y-datos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/compare-text-and-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/comparar-texto-y-datos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/comparar-textos-e-dados/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/encoding-and-urls/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/codificacion-y-url/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/encoding-and-urls/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/encoding-and-urls/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/codificacion-y-url/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/codificacion-y-url/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/encoding-and-urls/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/codificacion-y-url/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/codificacao-e-urls/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/file-hash-and-base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/hash-y-base64-de-archivos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/file-hash-and-base64/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/file-hash-and-base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/hash-y-base64-de-archivos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/hash-y-base64-de-archivos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/file-hash-and-base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/hash-y-base64-de-archivos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/hash-e-base64-de-arquivos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/timestamp-cron-and-bases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/timestamp-cron-y-bases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/timestamp-cron-and-bases/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/timestamp-cron-and-bases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/timestamp-cron-y-bases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/timestamp-cron-y-bases/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/timestamp-cron-and-bases/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/timestamp-cron-y-bases/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/timestamp-cron-e-bases/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/texto-e-listas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/text-and-lists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/texto-y-listas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/text-and-lists/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/text-and-lists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/texto-y-listas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/texto-y-listas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/text-and-lists/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/texto-y-listas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/texto-e-listas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-postal-and-city-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-cep-y-municipios/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/brazilian-postal-and-city-lookup/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-postal-and-city-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-cep-y-municipios/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/consultar-cep-y-municipios/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-postal-and-city-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-cep-y-municipios/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-cep-e-municipios/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-ids-and-vehicles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/documentos-y-vehiculos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/brazilian-ids-and-vehicles/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-ids-and-vehicles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/documentos-y-vehiculos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/documentos-y-vehiculos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-ids-and-vehicles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/documentos-y-vehiculos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/documentos-e-veiculos/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-test-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/datos-ficticios-para-pruebas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/brazilian-test-data/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-test-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/datos-ficticios-para-pruebas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/datos-ficticios-para-pruebas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-test-data/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/datos-ficticios-para-pruebas/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/dados-ficticios-para-testes/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-tax-keys-and-xml/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/claves-y-xml-fiscales/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/brazilian-tax-keys-and-xml/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-tax-keys-and-xml/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/claves-y-xml-fiscales/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/claves-y-xml-fiscales/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/brazilian-tax-keys-and-xml/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/claves-y-xml-fiscales/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/chaves-e-xml-fiscal/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/ncm-and-cnae-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-ncm-y-cnae/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/ncm-and-cnae-lookup/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/ncm-and-cnae-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-ncm-y-cnae/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/consultar-ncm-y-cnae/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/ncm-and-cnae-lookup/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/consultar-ncm-y-cnae/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/consultar-ncm-e-cnae/" />
+  </url>
 </urlset>

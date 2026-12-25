@@ -1,0 +1,235 @@
+<section class="container">
+  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
+  <h1>{{ info.label }}<span>.</span></h1>
+  <fieldset class="panel" [disabled]="busy()" (input)="clear()" (change)="clear()">
+    <label
+      >{{ tr('Operação', 'Operation', 'Operación')
+      }}<select (input)="op = $any($event.target).value; change()">
+        @for (o of options; track o.id) {
+          <option [value]="o.id" [selected]="op === o.id">{{ o.label }}</option>
+        }
+      </select></label
+    >
+    @if (external) {
+      <small
+        >{{
+          tr(
+            'A consulta envia os campos preenchidos para',
+            'Lookup sends the entered fields to',
+            'La consulta envía los campos a'
+          )
+        }}
+        {{
+          op === 'cep'
+            ? 'ViaCEP / BrasilAPI'
+            : op === 'address'
+              ? 'ViaCEP'
+              : op === 'ncm'
+                ? 'BrasilAPI'
+                : 'IBGE'
+        }}.</small
+      >
+    }
+    @if (page === 'mock' || page === 'docs' || page === 'fiscal') {
+      <small>{{ t.test }}</small>
+    }
+    @if (page === 'code' || page === 'db') {
+      <small>{{
+        tr(
+          'Modelo inicial para estruturas simples. Revise antes de usar.',
+          'Starter template for simple structures. Review before use.',
+          'Plantilla para estructuras simples. Revise antes de usar.'
+        )
+      }}</small>
+    }
+    <div class="row">
+      @if (
+        ['cities', 'address', 'ie'].includes(op) || page === 'mock' || (page === 'fiscal' && batch)
+      ) {
+        <label
+          >UF<select (input)="uf = $any($event.target).value">
+            @for (st of states; track st) {
+              <option [selected]="uf === st">{{ st }}</option>
+            }
+          </select></label
+        >
+      }
+      @if (batch) {
+        <label
+          >{{ t.amount }}
+          <input
+            type="number"
+            min="1"
+            max="100"
+            [value]="count"
+            (input)="count = $any($event.target).valueAsNumber"
+        /></label>
+      }
+      @if (param) {
+        <label
+          >{{ param
+          }}<input type="text" [value]="x" (input)="x = $any($event.target).value" maxlength="256"
+        /></label>
+      }
+      @if (['wrap', 'replace', 'update'].includes(op)) {
+        <label
+          >{{
+            op === 'update'
+              ? 'WHERE'
+              : op === 'wrap'
+                ? tr('Sufixo', 'Suffix', 'Sufijo')
+                : tr('Substituir por', 'Replace with', 'Reemplazar por')
+          }}<input type="text" [value]="y" (input)="y = $any($event.target).value" maxlength="256"
+        /></label>
+      }
+      @if (page === 'mock') {
+        <label
+          >{{ t.result
+          }}<select [value]="kind" (input)="kind = $any($event.target).value">
+            <option>JSON</option>
+            <option>CSV</option>
+            <option>SQL</option>
+            <option>C#</option>
+          </select></label
+        >
+        @for (f of fields; track f) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="selected.has(f)"
+              (change)="selected.has(f) ? selected.delete(f) : selected.add(f)"
+            />
+            {{ f }}</label
+          >
+        }
+      }
+    </div>
+    @if (page === 'files') {
+      <label
+        >{{ t.input }} (≤ 50 MB)<input type="file" (change)="file = $any($event.target).files[0]"
+      /></label>
+    } @else if (page !== 'mock' && op !== 'cities' && !(page === 'fiscal' && batch)) {
+      <label for="source"
+        >{{ second ? 'A' : op === 'address' ? tr('Logradouro', 'Street', 'Calle') : t.input }}
+        @if (external || (page === 'docs' && op !== 'masks') || op === 'key' || page === 'time') {
+          <input
+            type="text"
+            id="source"
+            [value]="input"
+            (input)="input = $any($event.target).value"
+            [placeholder]="example"
+            maxlength="256"
+          />
+        } @else {
+          <textarea
+            id="source"
+            [value]="input"
+            (input)="input = $any($event.target).value"
+            rows="6"
+            [placeholder]="example"
+            maxlength="500000"
+            spellcheck="false"
+          ></textarea>
+        }
+      </label>
+    }
+    @if (second) {
+      <label
+        >B<textarea
+          [value]="x"
+          (input)="x = $any($event.target).value"
+          rows="6"
+          maxlength="500000"
+        ></textarea>
+      </label>
+    }
+    <div class="row">
+      @if (batch) {
+        <button class="button button-primary" (click)="execute('generate')">
+          {{ t.generate }}
+        </button>
+      }
+      @if (!batch || page === 'docs') {
+        <button
+          class="button"
+          [class.button-primary]="!batch"
+          [class.button-secondary]="batch"
+          (click)="execute()"
+        >
+          {{
+            external
+              ? tr('Consultar', 'Look up', 'Consultar')
+              : page === 'format'
+                ? t.format
+                : (page === 'docs' && op !== 'masks') || op === 'key'
+                  ? t.check
+                  : tr('Executar', 'Run', 'Ejecutar')
+          }}
+        </button>
+      }
+      @if (page === 'format' && !['sql', 'html'].includes(op)) {
+        <button class="button button-secondary" (click)="execute('min')">{{ t.compact }}</button>
+      }
+      @if (page !== 'files') {
+        <button class="button button-secondary" (click)="input = ''; clear(); second && (x = '')">
+          {{ t.clear }}
+        </button>
+      }
+    </div>
+    <div role="status" [class.failed]="error">{{ busy() ? '…' : message() }}</div>
+    @if (output()) {
+      @if (list.length) {
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                @for (k of keys; track k) {
+                  <th>{{ k }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of list.slice(0, 200); track $index) {
+                <tr>
+                  @for (k of keys; track k) {
+                    <td>{{ show(r[k]) }}</td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (list.length > 200) {
+          <small>200 / {{ list.length }}</small>
+        }
+      } @else if (op === 'tree') {
+        <div class="scroll">
+          <ng-container *ngTemplateOutlet="tree; context: { $implicit: root }" />
+        </div>
+      } @else {
+        <label>{{ t.result }}<textarea readonly rows="7" [value]="output()"></textarea></label>
+      }
+      <div class="row">
+        <button class="button button-primary" (click)="copy()">{{ t.copy }}</button
+        ><button class="button button-secondary" (click)="download()">
+          {{ t.download }}
+        </button>
+      </div>
+    }
+    @if (!external) {
+      <small>{{ t.local }}</small>
+    }
+  </fieldset>
+</section>
+<ng-template #tree let-v>
+  @for (pair of entries(v); track pair[0]) {
+    <details #branch (toggle)="(branch.open)">
+      <summary>{{ pair[0] }}</summary>
+      @if (branch.open) {
+        <ng-container *ngTemplateOutlet="tree; context: { $implicit: pair[1] }" />
+      }
+    </details>
+  } @empty {
+    {{ show(v) }}
+  }
+</ng-template>

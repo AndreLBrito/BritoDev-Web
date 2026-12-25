@@ -32,7 +32,10 @@ export const routes: Routes = [
     Object.entries(translations).map(([language, { path }]) => ({
       path,
       data: { language, page },
-      loadComponent: () => import('./features/tools/devtools/devtools').then((m) => m.Devtools),
+      loadComponent: () =>
+        !['json', 'uuid', 'base64', 'cpf', 'cnpj', 'cep'].includes(page)
+          ? import('./features/tools/devtools/workbench').then((m) => m.Workbench)
+          : import('./features/tools/devtools/devtools').then((m) => m.Devtools),
     })),
   ),
   ...Object.entries(media).flatMap(([page, translations]) =>

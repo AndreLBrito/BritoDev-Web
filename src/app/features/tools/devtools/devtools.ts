@@ -13,9 +13,10 @@ export class Devtools {
   readonly i18n = inject(LanguageService);
   private data = inject(ActivatedRoute).snapshot.data;
   readonly lang = this.data['language'] as SupportedLanguage;
-  readonly page = this.data['page'] as keyof typeof pages;
+  readonly page = this.data['page'] as 'cep' | 'cpf' | 'cnpj' | 'base64' | 'json' | 'uuid';
   readonly info = pages[this.page][this.lang];
   readonly t = copy[this.lang];
+  readonly lookup = pages.lookup[this.lang];
   readonly doc = this.page === 'cpf' || this.page === 'cnpj';
   readonly multiline = this.page === 'json' || this.page === 'base64';
   readonly results = signal('');

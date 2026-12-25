@@ -3,6 +3,9 @@
   <h1>{{ info.label }}<span>.</span></h1>
   <p>{{ info.description }}</p>
   <div class="panel">
+    @if (page === 'cep') {
+      <a class="back" [href]="'/' + lookup.path + '/'">{{ lookup.label }} →</a>
+    }
     @if (doc || page === 'cep') {
       <div class="row">
         <label
@@ -87,7 +90,9 @@
       </label>
       <div class="row">
         <button class="button button-primary" (click)="copy()">{{ t.copy }}</button
-        ><button class="button button-secondary" (click)="download()">{{ t.download }}</button>
+        ><button class="button button-secondary" (click)="download()">
+          {{ t.download }}
+        </button>
       </div>
     }
     <div role="status" [class.failed]="failed()">{{ status() }}</div>

@@ -118,5 +118,285 @@
       "title": "Formateador de CEP | BritoDev",
       "description": "Comprueba el formato del código postal brasileño y añade o elimina el guion sin consultar direcciones."
     }
+  },
+  "data": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/conversor-de-dados",
+      "label": "Conversor de dados",
+      "title": "Conversor de dados | BritoDev",
+      "description": "JSON → Tabela · JSON → Árvore · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+    },
+    "en": {
+      "path": "en/tools/data-converter",
+      "label": "Data converter",
+      "title": "Data converter | BritoDev",
+      "description": "JSON → Table · JSON → Tree · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+    },
+    "es": {
+      "path": "es/herramientas/conversor-de-datos",
+      "label": "Conversor de datos",
+      "title": "Conversor de datos | BritoDev",
+      "description": "JSON → Tabla · JSON → Árbol · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+    }
+  },
+  "format": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/formatar-e-compactar-codigo",
+      "label": "Formatar e compactar código",
+      "title": "Formatar e compactar código | BritoDev",
+      "description": "SQL · JavaScript · CSS · HTML · XML"
+    },
+    "en": {
+      "path": "en/tools/format-and-minify-code",
+      "label": "Format and minify code",
+      "title": "Format and minify code | BritoDev",
+      "description": "SQL · JavaScript · CSS · HTML · XML"
+    },
+    "es": {
+      "path": "es/herramientas/formatear-y-compactar-codigo",
+      "label": "Formatear y compactar código",
+      "title": "Formatear y compactar código | BritoDev",
+      "description": "SQL · JavaScript · CSS · HTML · XML"
+    }
+  },
+  "code": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/gerador-de-codigo",
+      "label": "Gerador de código",
+      "title": "Gerador de código | BritoDev",
+      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+    },
+    "en": {
+      "path": "en/tools/code-generator",
+      "label": "Code generator",
+      "title": "Code generator | BritoDev",
+      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+    },
+    "es": {
+      "path": "es/herramientas/generador-de-codigo",
+      "label": "Generador de código",
+      "title": "Generador de código | BritoDev",
+      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+    }
+  },
+  "db": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/ferramentas-sql",
+      "label": "Ferramentas SQL",
+      "title": "Ferramentas SQL | BritoDev",
+      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+    },
+    "en": {
+      "path": "en/tools/sql-tools",
+      "label": "SQL tools",
+      "title": "SQL tools | BritoDev",
+      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+    },
+    "es": {
+      "path": "es/herramientas/herramientas-sql",
+      "label": "Herramientas SQL",
+      "title": "Herramientas SQL | BritoDev",
+      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+    }
+  },
+  "compare": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/comparar-textos-e-dados",
+      "label": "Comparar textos e dados",
+      "title": "Comparar textos e dados | BritoDev",
+      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
+    },
+    "en": {
+      "path": "en/tools/compare-text-and-data",
+      "label": "Compare text and data",
+      "title": "Compare text and data | BritoDev",
+      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicates"
+    },
+    "es": {
+      "path": "es/herramientas/comparar-texto-y-datos",
+      "label": "Comparar texto y datos",
+      "title": "Comparar texto y datos | BritoDev",
+      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
+    }
+  },
+  "codec": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/codificacao-e-urls",
+      "label": "Codificação e URLs",
+      "title": "Codificação e URLs | BritoDev",
+      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+    },
+    "en": {
+      "path": "en/tools/encoding-and-urls",
+      "label": "Encoding and URLs",
+      "title": "Encoding and URLs | BritoDev",
+      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+    },
+    "es": {
+      "path": "es/herramientas/codificacion-y-url",
+      "label": "Codificación y URL",
+      "title": "Codificación y URL | BritoDev",
+      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+    }
+  },
+  "files": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/hash-e-base64-de-arquivos",
+      "label": "Hash e Base64 de arquivos",
+      "title": "Hash e Base64 de arquivos | BritoDev",
+      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+    },
+    "en": {
+      "path": "en/tools/file-hash-and-base64",
+      "label": "File hash and Base64",
+      "title": "File hash and Base64 | BritoDev",
+      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+    },
+    "es": {
+      "path": "es/herramientas/hash-y-base64-de-archivos",
+      "label": "Hash y Base64 de archivos",
+      "title": "Hash y Base64 de archivos | BritoDev",
+      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+    }
+  },
+  "time": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/timestamp-cron-e-bases",
+      "label": "Timestamp, CRON e bases",
+      "title": "Timestamp, CRON e bases | BritoDev",
+      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 datas locais · HH:mm → CRON · BIN / OCT / DEC / HEX"
+    },
+    "en": {
+      "path": "en/tools/timestamp-cron-and-bases",
+      "label": "Timestamp, CRON and bases",
+      "title": "Timestamp, CRON and bases | BritoDev",
+      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 local dates · HH:mm → CRON · BIN / OCT / DEC / HEX"
+    },
+    "es": {
+      "path": "es/herramientas/timestamp-cron-y-bases",
+      "label": "Timestamp, CRON y bases",
+      "title": "Timestamp, CRON y bases | BritoDev",
+      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 fechas locales · HH:mm → CRON · BIN / OCT / DEC / HEX"
+    }
+  },
+  "text": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/texto-e-listas",
+      "label": "Texto e listas",
+      "title": "Texto e listas | BritoDev",
+      "description": "Remover duplicadas · Remover espaços e linhas vazias · Ordenar · Inverter · Numerar linhas · Prefixo e sufixo · Substituir texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+    },
+    "en": {
+      "path": "en/tools/text-and-lists",
+      "label": "Text and lists",
+      "title": "Text and lists | BritoDev",
+      "description": "Remove duplicates · Trim and remove blank lines · Sort · Reverse · Number lines · Prefix and suffix · Replace text · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+    },
+    "es": {
+      "path": "es/herramientas/texto-y-listas",
+      "label": "Texto y listas",
+      "title": "Texto y listas | BritoDev",
+      "description": "Eliminar duplicadas · Eliminar espacios y líneas vacías · Ordenar · Invertir · Numerar líneas · Prefijo y sufijo · Reemplazar texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+    }
+  },
+  "lookup": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/consultar-cep-e-municipios",
+      "label": "Consultar CEP e municípios",
+      "title": "Consultar CEP e municípios | BritoDev",
+      "description": "CEP → Endereço · Endereço → CEP · UF → Municípios IBGE"
+    },
+    "en": {
+      "path": "en/tools/brazilian-postal-and-city-lookup",
+      "label": "Brazilian postal and city lookup",
+      "title": "Brazilian postal and city lookup | BritoDev",
+      "description": "CEP → Address · Address → CEP · UF → IBGE cities"
+    },
+    "es": {
+      "path": "es/herramientas/consultar-cep-y-municipios",
+      "label": "Consultar CEP y municipios",
+      "title": "Consultar CEP y municipios | BritoDev",
+      "description": "CEP → Dirección · Dirección → CEP · UF → Municipios IBGE"
+    }
+  },
+  "docs": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/documentos-e-veiculos",
+      "label": "Documentos e veículos",
+      "title": "Documentos e veículos | BritoDev",
+      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+    },
+    "en": {
+      "path": "en/tools/brazilian-ids-and-vehicles",
+      "label": "Brazilian IDs and vehicles",
+      "title": "Brazilian IDs and vehicles | BritoDev",
+      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+    },
+    "es": {
+      "path": "es/herramientas/documentos-y-vehiculos",
+      "label": "Documentos y vehículos",
+      "title": "Documentos y vehículos | BritoDev",
+      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+    }
+  },
+  "mock": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/dados-ficticios-para-testes",
+      "label": "Dados fictícios para testes",
+      "title": "Dados fictícios para testes | BritoDev",
+      "description": "Pessoas · Empresas"
+    },
+    "en": {
+      "path": "en/tools/brazilian-test-data",
+      "label": "Brazilian test data",
+      "title": "Brazilian test data | BritoDev",
+      "description": "People · Companies"
+    },
+    "es": {
+      "path": "es/herramientas/datos-ficticios-para-pruebas",
+      "label": "Datos ficticios para pruebas",
+      "title": "Datos ficticios para pruebas | BritoDev",
+      "description": "Personas · Empresas"
+    }
+  },
+  "fiscal": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/chaves-e-xml-fiscal",
+      "label": "Chaves e XML fiscal",
+      "title": "Chaves e XML fiscal | BritoDev",
+      "description": "NF-e · CT-e · MDF-e · NFC-e · Validar e decodificar chave · XML → JSON"
+    },
+    "en": {
+      "path": "en/tools/brazilian-tax-keys-and-xml",
+      "label": "Brazilian tax keys and XML",
+      "title": "Brazilian tax keys and XML | BritoDev",
+      "description": "NF-e · CT-e · MDF-e · NFC-e · Validate and decode key · XML → JSON"
+    },
+    "es": {
+      "path": "es/herramientas/claves-y-xml-fiscales",
+      "label": "Claves y XML fiscales",
+      "title": "Claves y XML fiscales | BritoDev",
+      "description": "NF-e · CT-e · MDF-e · NFC-e · Validar y decodificar clave · XML → JSON"
+    }
+  },
+  "tables": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/consultar-ncm-e-cnae",
+      "label": "Consultar NCM e CNAE",
+      "title": "Consultar NCM e CNAE | BritoDev",
+      "description": "NCM · CNAE"
+    },
+    "en": {
+      "path": "en/tools/ncm-and-cnae-lookup",
+      "label": "NCM and CNAE lookup",
+      "title": "NCM and CNAE lookup | BritoDev",
+      "description": "NCM · CNAE"
+    },
+    "es": {
+      "path": "es/herramientas/consultar-ncm-y-cnae",
+      "label": "Consultar NCM y CNAE",
+      "title": "Consultar NCM y CNAE | BritoDev",
+      "description": "NCM · CNAE"
+    }
   }
 }
