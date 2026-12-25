@@ -41,3 +41,47 @@ test('XML recusa DTD e mantém zeros à esquerda', async () => {
   await assert.rejects(convert('fromxml', '<!DOCTYPE x><x/>', '', ''));
   assert.deepEqual(JSON.parse(await convert('fromxml', '<x>001</x>', '', '')), { x: '001' });
 });
+
+test('TypeScript infere o usuário, endereço e todos os projetos', async () => {
+  const input = {
+    usuario: {
+      id: 1042,
+      ativo: true,
+      endereco: { cidade: 'Cariacica' },
+      tags: ['dev'],
+      projetos: [
+        { nome: 'A', prioridade: 1 },
+        { nome: 'B', prioridade: null, status: 'ativo' },
+      ],
+    },
+  };
+  const output = await convert('ts', JSON.stringify(input), '', '');
+  for (const field of [
+    'usuario: Usuario;',
+    'id: number;',
+    'ativo: boolean;',
+    'endereco: Endereco;',
+    'cidade: string;',
+    'tags: string[];',
+    'projetos: Projetos[];',
+    'prioridade: number | null;',
+    'status?: string;',
+  ])
+    assert.ok(output.includes(field), field);
+  assert.ok(!output.includes('unknown'));
+});
+test('TypeScript preserva listas na raiz e diferencia nomes repetidos', async () => {
+  const output = await convert(
+    'ts',
+    '[{"a-b":{"x":1},"a_b":{"y":2},"tags":[]},{"tags":[1,"x"]}]',
+    '',
+    '',
+  );
+  for (const field of [
+    'Root = Item[]',
+    '"a-b"?: AB;',
+    'a_b?: AB2;',
+    'tags: Array<number | string>;',
+  ])
+    assert.ok(output.includes(field), field);
+});

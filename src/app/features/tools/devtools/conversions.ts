@@ -98,32 +98,73 @@ export function sql(op: string, a: Row[], table: string, id: string) {
     ';'
   );
 }
+function typescript(value: unknown) {
+  const names = new Set<string>();
+  const declarations: string[] = [];
+  function infer(values: unknown[], hint: string): string {
+    const types = new Set<string>();
+    const objects: Row[] = [];
+    const elements: unknown[] = [];
+    let array = false;
+    for (const v of values) {
+      if (Array.isArray(v)) {
+        array = true;
+        for (const item of v) elements.push(item);
+      } else if (v === null) types.add('null');
+      else if (typeof v === 'object') objects.push(v as Row);
+      else types.add(typeof v);
+    }
+    if (objects.length) {
+      const base = casing(hint, 'pascal').replace(/^[0-9]/, '_$&') || 'Item';
+      let name = base;
+      for (let n = 2; names.has(name) || name === 'Array'; n++) name = base + n;
+      names.add(name);
+      types.add(name);
+      const fields = new Map<string, unknown[]>();
+      for (const obj of objects)
+        for (const [k, v] of Object.entries(obj)) {
+          if (!fields.has(k)) fields.set(k, []);
+          fields.get(k)!.push(v);
+        }
+      const index = declarations.push('') - 1;
+      const props = Array.from(fields, ([k, samples]) => {
+        const key = /^[a-zA-Z_$][\w$]*$/.test(k) ? k : JSON.stringify(k);
+        return (
+          '  ' + key + (samples.length < objects.length ? '?' : '') + ': ' + infer(samples, k) + ';'
+        );
+      });
+      declarations[index] = 'export interface ' + name + ' {\n' + props.join('\n') + '\n}';
+    }
+    if (array) {
+      const t = infer(elements, hint);
+      types.add(t.includes(' | ') ? 'Array<' + t + '>' : t + '[]');
+    }
+    return [...types].join(' | ') || 'unknown';
+  }
+  if (value === null || typeof value !== 'object') throw Error();
+  if (Array.isArray(value)) names.add('Root');
+  const type = infer([value], 'Item');
+  if (Array.isArray(value)) declarations.unshift('export type Root = ' + type + ';');
+  return declarations.join('\n\n');
+}
 export function model(mode: string, r: Row) {
-  const ts = mode === 'ts';
+  if (mode === 'ts') return typescript(r);
   const props = Object.entries(r).map(([k, v]) => {
     const type =
       typeof v === 'string'
         ? 'string'
         : typeof v === 'boolean'
-          ? ts
-            ? 'boolean'
-            : 'bool'
+          ? 'bool'
           : typeof v === 'number'
-            ? ts
-              ? 'number'
-              : 'double'
-            : ts
-              ? 'unknown'
-              : 'object';
-    return ts
-      ? JSON.stringify(k) + ': ' + type + ';'
-      : type + ' ' + (casing(k, 'pascal').replace(/^(\d)/, '_$1') || 'Field');
+            ? 'double'
+            : 'object';
+    return type + ' ' + (casing(k, 'pascal').replace(/^(\d)/, '_$1') || 'Field');
   });
   if (mode === 'record') return 'public record Item(' + props.join(', ') + ');';
   return (
-    (ts ? 'export interface Item' : 'public class Item') +
+    'public class Item' +
     ' {\n' +
-    props.map((p) => '  ' + (ts ? p : 'public ' + p + ' { get; set; }')).join('\n') +
+    props.map((p) => '  ' + ('public ' + p + ' { get; set; }')).join('\n') +
     '\n}'
   );
 }
@@ -226,6 +267,6 @@ export async function convert(op: string, s: string, x: string, y: string) {
     case 'table':
       return print(v);
     default:
-      return model(op, rows(v)[0]);
+      return op === 'ts' ? typescript(v) : model(op, rows(v)[0]);
   }
 }
