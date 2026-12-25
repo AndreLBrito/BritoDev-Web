@@ -1,0 +1,67 @@
+section {
+  padding-block: 1.5rem 4rem;
+  max-width: 54rem;
+}
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  margin: 0.65rem 0;
+}
+span,
+.back,
+[role='status'] {
+  color: var(--color-lime);
+}
+.back {
+  text-decoration: none;
+}
+p,
+small {
+  color: var(--color-text-muted);
+}
+.panel {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  grid-template-columns: minmax(0, 1fr);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+textarea,
+input:not([type='checkbox']) {
+  font: 1rem/1.5 var(--font-mono);
+  padding: 0.75rem;
+  background: var(--color-background);
+  color: inherit;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+textarea,
+input[type='text'] {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  margin-top: 0.4rem;
+}
+input[type='number'] {
+  width: 6rem;
+}
+input {
+  accent-color: var(--color-lime);
+}
+button {
+  cursor: pointer;
+}
+[role='status']:empty {
+  display: none;
+}
+[role='status'].failed {
+  color: var(--color-coral);
+}

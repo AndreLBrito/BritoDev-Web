@@ -444,4 +444,130 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-subtitulos/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
   </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/formatar-json/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-json/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-json/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/format-json/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-json/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-json/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/formatear-json/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/format-json/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/formatear-json/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/formatar-json/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/base64/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/base64/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/base64/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/base64/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/base64/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/base64/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/base64/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/base64/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/gerar-uuid/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-uuid/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/generate-uuid/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-uuid/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/generar-uuid/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-uuid/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-uuid/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-uuid/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/cpf/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cpf/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/cpf/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cpf/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/cpf/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cpf/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cpf/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cpf/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/cnpj/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/cnpj/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/cnpj/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cnpj/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cnpj/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/cep/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cep/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cep/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/cep/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cep/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cep/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/cep/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/cep/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cep/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cep/" />
+  </url>
 </urlset>

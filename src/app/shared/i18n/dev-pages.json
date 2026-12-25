@@ -1,0 +1,122 @@
+{
+  "json": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/formatar-json",
+      "label": "Formatador de JSON",
+      "title": "Formatador de JSON | BritoDev",
+      "description": "Valide, formate ou compacte JSON diretamente no navegador."
+    },
+    "en": {
+      "path": "en/tools/format-json",
+      "label": "JSON formatter",
+      "title": "JSON formatter | BritoDev",
+      "description": "Validate, format or minify JSON directly in the browser."
+    },
+    "es": {
+      "path": "es/herramientas/formatear-json",
+      "label": "Formateador de JSON",
+      "title": "Formateador de JSON | BritoDev",
+      "description": "Valida, formatea o compacta JSON en el navegador."
+    }
+  },
+  "base64": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/base64",
+      "label": "Base64",
+      "title": "Base64 | BritoDev",
+      "description": "Codifique e decodifique texto em UTF-8, incluindo acentos e emojis."
+    },
+    "en": {
+      "path": "en/tools/base64",
+      "label": "Base64",
+      "title": "Base64 | BritoDev",
+      "description": "Encode and decode UTF-8 text, including accents and emoji."
+    },
+    "es": {
+      "path": "es/herramientas/base64",
+      "label": "Base64",
+      "title": "Base64 | BritoDev",
+      "description": "Codifica y decodifica texto UTF-8, incluidos acentos y emojis."
+    }
+  },
+  "uuid": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/gerar-uuid",
+      "label": "Gerador de UUID",
+      "title": "Gerador de UUID | BritoDev",
+      "description": "Gere identificadores UUID v4 individuais ou em lote para testes."
+    },
+    "en": {
+      "path": "en/tools/generate-uuid",
+      "label": "UUID generator",
+      "title": "UUID generator | BritoDev",
+      "description": "Generate individual or batch UUID v4 identifiers for testing."
+    },
+    "es": {
+      "path": "es/herramientas/generar-uuid",
+      "label": "Generador de UUID",
+      "title": "Generador de UUID | BritoDev",
+      "description": "Genera identificadores UUID v4 individuales o por lotes para pruebas."
+    }
+  },
+  "cpf": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/cpf",
+      "label": "Gerador e validador de CPF",
+      "title": "Gerador e validador de CPF | BritoDev",
+      "description": "Gere números para testes e confira o formato e os dígitos verificadores de um CPF."
+    },
+    "en": {
+      "path": "en/tools/cpf",
+      "label": "CPF generator and validator",
+      "title": "CPF generator and validator | BritoDev",
+      "description": "Generate test numbers and check the format and check digits of a Brazilian CPF."
+    },
+    "es": {
+      "path": "es/herramientas/cpf",
+      "label": "Generador y validador de CPF",
+      "title": "Generador y validador de CPF | BritoDev",
+      "description": "Genera números de prueba y verifica el formato y los dígitos de control de un CPF brasileño."
+    }
+  },
+  "cnpj": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/cnpj",
+      "label": "Gerador e validador de CNPJ",
+      "title": "Gerador e validador de CNPJ | BritoDev",
+      "description": "Gere e valide CNPJs numéricos ou alfanuméricos para testes."
+    },
+    "en": {
+      "path": "en/tools/cnpj",
+      "label": "CNPJ generator and validator",
+      "title": "CNPJ generator and validator | BritoDev",
+      "description": "Generate and validate numeric or alphanumeric Brazilian CNPJs for testing."
+    },
+    "es": {
+      "path": "es/herramientas/cnpj",
+      "label": "Generador y validador de CNPJ",
+      "title": "Generador y validador de CNPJ | BritoDev",
+      "description": "Genera y valida CNPJ brasileños numéricos o alfanuméricos para pruebas."
+    }
+  },
+  "cep": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/cep",
+      "label": "Formatador de CEP",
+      "title": "Formatador de CEP | BritoDev",
+      "description": "Verifique o formato de um CEP e adicione ou remova o hífen sem consultar endereços."
+    },
+    "en": {
+      "path": "en/tools/cep",
+      "label": "CEP formatter",
+      "title": "CEP formatter | BritoDev",
+      "description": "Check Brazilian postal code formatting and add or remove the hyphen without an address lookup."
+    },
+    "es": {
+      "path": "es/herramientas/cep",
+      "label": "Formateador de CEP",
+      "title": "Formateador de CEP | BritoDev",
+      "description": "Comprueba el formato del código postal brasileño y añade o elimina el guion sin consultar direcciones."
+    }
+  }
+}

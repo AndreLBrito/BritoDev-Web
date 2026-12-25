@@ -1,3 +1,4 @@
+import dev from './shared/i18n/dev-pages.json';
 import media from './shared/i18n/media-pages.json';
 import pages from './shared/i18n/image-pages.json';
 import { Routes } from '@angular/router';
@@ -27,6 +28,13 @@ export const routes: Routes = [
     data: { language: 'en' },
     loadComponent: () => import('./features/home/home').then(({ Home }) => Home),
   },
+  ...Object.entries(dev).flatMap(([page, translations]) =>
+    Object.entries(translations).map(([language, { path }]) => ({
+      path,
+      data: { language, page },
+      loadComponent: () => import('./features/tools/devtools/devtools').then((m) => m.Devtools),
+    })),
+  ),
   ...Object.entries(media).flatMap(([page, translations]) =>
     Object.entries(translations).map(([language, { path }]) => ({
       path,

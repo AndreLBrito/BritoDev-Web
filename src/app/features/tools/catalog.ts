@@ -1,11 +1,17 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { LucideImage, LucideMic, LucideArrowUpRight } from '@lucide/angular';
+import {
+  LucideCode2,
+  LucideMapPin,
+  LucideImage,
+  LucideMic,
+  LucideArrowUpRight,
+} from '@lucide/angular';
 import { LanguageService, SupportedLanguage } from '../../shared/i18n/language.service';
 import { toolNavigation } from '../../shared/i18n/tool-navigation';
 @Component({
   selector: 'app-catalog',
-  imports: [LucideImage, LucideMic, LucideArrowUpRight],
+  imports: [LucideCode2, LucideMapPin, LucideImage, LucideMic, LucideArrowUpRight],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })

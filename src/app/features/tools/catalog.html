@@ -25,5 +25,22 @@
         }
       </div>
     </section>
+    @for (group of tools.devGroups; track group.label) {
+      <section>
+        <h2>
+          @if ($first) {
+            <svg lucideCode2 aria-hidden="true"></svg>
+          } @else {
+            <svg lucideMapPin aria-hidden="true"></svg>
+          }
+          {{ group.label }}
+        </h2>
+        <div class="actions">
+          @for (link of group.items; track link.path) {
+            <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+          }
+        </div>
+      </section>
+    }
   </div>
 </section>

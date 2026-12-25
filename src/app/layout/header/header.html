@@ -55,6 +55,14 @@
                 <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
               }
             </div>
+            @for (group of tools().devGroups; track group.label) {
+              <div>
+                <strong>{{ group.label }}</strong>
+                @for (link of group.items; track link.path) {
+                  <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+                }
+              </div>
+            }
             <a class="all" [href]="i18n.toolPath()">{{ tools().all }} →</a>
           </div>
         </li>

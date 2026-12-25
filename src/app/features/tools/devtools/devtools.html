@@ -1,0 +1,101 @@
+<section class="container">
+  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
+  <h1>{{ info.label }}<span>.</span></h1>
+  <p>{{ info.description }}</p>
+  <div class="panel">
+    @if (doc || page === 'cep') {
+      <div class="row">
+        <label
+          ><input type="checkbox" [checked]="mask" (change)="mask = !mask; reset()" />
+          {{ t.mask }}</label
+        >
+        @if (page === 'cnpj') {
+          <label
+            ><input type="checkbox" [checked]="alpha" (change)="alpha = !alpha; reset()" />
+            {{ t.alpha }}</label
+          >
+        }
+      </div>
+    }
+    @if (doc || page === 'uuid') {
+      <div class="row">
+        <label
+          >{{ t.amount }}
+          <input
+            #qty
+            type="number"
+            min="1"
+            max="100"
+            [value]="count"
+            (input)="count = +qty.value; reset()"
+        /></label>
+        <button class="button button-primary" (click)="run(true)">
+          {{ t.generate }} {{ page.toUpperCase() }}
+        </button>
+      </div>
+    }
+    @if (page !== 'uuid') {
+      <label for="dev-input"
+        >{{ t.input }}
+        @if (multiline) {
+          <textarea
+            #source
+            id="dev-input"
+            rows="8"
+            [value]="text"
+            spellcheck="false"
+            (input)="text = source.value; reset()"
+          ></textarea>
+        } @else {
+          <input
+            #single
+            id="dev-input"
+            type="text"
+            autocomplete="off"
+            [placeholder]="page.toUpperCase()"
+            [value]="text"
+            (input)="text = single.value; reset()"
+            (keydown.enter)="run()"
+          />
+        }
+      </label>
+      <div class="row">
+        <button
+          class="button"
+          [class.button-primary]="!doc"
+          [class.button-secondary]="doc"
+          (click)="run()"
+        >
+          {{ doc ? t.check : page === 'base64' ? t.encode : t.format }}
+        </button>
+        @if (multiline) {
+          <button class="button button-secondary" (click)="run(true)">
+            {{ page === 'json' ? t.compact : t.decode }}
+          </button>
+        }
+        <button class="button button-secondary" (click)="text = ''; reset()">{{ t.clear }}</button>
+      </div>
+    }
+    @if (results()) {
+      <label
+        >{{ t.result
+        }}<textarea
+          readonly
+          [rows]="multiline ? 8 : count > 1 ? 5 : 2"
+          [value]="results()"
+        ></textarea>
+      </label>
+      <div class="row">
+        <button class="button button-primary" (click)="copy()">{{ t.copy }}</button
+        ><button class="button button-secondary" (click)="download()">{{ t.download }}</button>
+      </div>
+    }
+    <div role="status" [class.failed]="failed()">{{ status() }}</div>
+    <small>
+      @if (doc) {
+        {{ t.test }}
+      }
+      {{ t.local }}</small
+    >
+  </div>
+</section>

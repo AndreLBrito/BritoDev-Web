@@ -1,3 +1,4 @@
+import dev from '../src/app/shared/i18n/dev-pages.json' with { type: 'json' };
 import media from '../src/app/shared/i18n/media-pages.json' with { type: 'json' };
 import pages from '../src/app/shared/i18n/image-pages.json' with { type: 'json' };
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -56,7 +57,12 @@ const locales = [
 
 for (const home of locales) {
   await generate(home);
-  for (const translations of [tools, ...Object.values(pages), ...Object.values(media)]) {
+  for (const translations of [
+    tools,
+    ...Object.values(pages),
+    ...Object.values(media),
+    ...Object.values(dev),
+  ]) {
     const tool = translations[home.lang];
     await generate(
       { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
