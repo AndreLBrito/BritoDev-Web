@@ -245,8 +245,10 @@ nav .nav-cta:hover {
   transform: translateY(2px) rotate(225deg);
 }
 #tool-links:not([hidden]) {
+  max-height: calc(100dvh - 6rem);
+  overflow: auto;
   display: grid;
-  grid-template-columns: 10rem 15rem;
+  grid-template-columns: 14rem 15rem;
   gap: 0.8rem;
   position: absolute;
   top: calc(100% + 0.75rem);

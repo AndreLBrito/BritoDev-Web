@@ -1,0 +1,242 @@
+{
+  "screen": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/gravar-tela",
+      "label": "Gravador de tela",
+      "title": "Gravador de tela | BritoDev",
+      "description": "Grave uma aba, janela ou tela com microfone, áudio compartilhado e câmera opcionais."
+    },
+    "en": {
+      "path": "en/tools/screen-recorder",
+      "label": "Screen recorder",
+      "title": "Screen recorder | BritoDev",
+      "description": "Record a tab, window or screen with optional microphone, shared audio and camera."
+    },
+    "es": {
+      "path": "es/herramientas/grabar-pantalla",
+      "label": "Grabador de pantalla",
+      "title": "Grabador de pantalla | BritoDev",
+      "description": "Graba una pestaña, ventana o pantalla con micrófono, audio compartido y cámara opcionales."
+    }
+  },
+  "record": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/gravar-audio",
+      "label": "Gravar voz",
+      "title": "Gravar voz | BritoDev",
+      "description": "Grave pelo microfone, ouça e baixe a gravação original ou edite antes de salvar."
+    },
+    "en": {
+      "path": "en/tools/record-audio",
+      "label": "Record voice",
+      "title": "Record voice | BritoDev",
+      "description": "Record your microphone, listen back and download the original or edit before saving."
+    },
+    "es": {
+      "path": "es/herramientas/grabar-audio",
+      "label": "Grabar voz",
+      "title": "Grabar voz | BritoDev",
+      "description": "Graba con el micrófono, escucha y descarga el original o edítalo antes de guardar."
+    }
+  },
+  "audio": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/editar-audio",
+      "label": "Editor de áudio",
+      "title": "Editor de áudio | BritoDev",
+      "description": "Ajuste o volume, normalize a voz e edite trechos pela forma de onda."
+    },
+    "en": {
+      "path": "en/tools/audio-editor",
+      "label": "Audio editor",
+      "title": "Audio editor | BritoDev",
+      "description": "Adjust volume, normalize speech and edit sections on the waveform."
+    },
+    "es": {
+      "path": "es/herramientas/editar-audio",
+      "label": "Editor de audio",
+      "title": "Editor de audio | BritoDev",
+      "description": "Ajusta el volumen, normaliza la voz y edita secciones en la forma de onda."
+    }
+  },
+  "trimAudio": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/cortar-audio",
+      "label": "Cortar áudio",
+      "title": "Cortar áudio | BritoDev",
+      "description": "Selecione um intervalo para manter ou excluir da gravação."
+    },
+    "en": {
+      "path": "en/tools/trim-audio",
+      "label": "Trim audio",
+      "title": "Trim audio | BritoDev",
+      "description": "Select a range to keep or remove from a recording."
+    },
+    "es": {
+      "path": "es/herramientas/cortar-audio",
+      "label": "Cortar audio",
+      "title": "Cortar audio | BritoDev",
+      "description": "Selecciona un intervalo para conservarlo o eliminarlo de la grabación."
+    }
+  },
+  "silence": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/remover-silencio",
+      "label": "Remover silêncio",
+      "title": "Remover silêncio | BritoDev",
+      "description": "Ajuste o nível e a duração das pausas para limpar sua gravação."
+    },
+    "en": {
+      "path": "en/tools/remove-silence",
+      "label": "Remove silence",
+      "title": "Remove silence | BritoDev",
+      "description": "Set the level and duration of pauses to clean up a recording."
+    },
+    "es": {
+      "path": "es/herramientas/eliminar-silencio",
+      "label": "Eliminar silencio",
+      "title": "Eliminar silencio | BritoDev",
+      "description": "Ajusta el nivel y la duración de las pausas para limpiar la grabación."
+    }
+  },
+  "video": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/editar-video",
+      "label": "Editor de vídeo",
+      "title": "Editor de vídeo | BritoDev",
+      "description": "Apare o vídeo, exclua trechos ou remova pausas mantendo o som sincronizado."
+    },
+    "en": {
+      "path": "en/tools/video-editor",
+      "label": "Video editor",
+      "title": "Video editor | BritoDev",
+      "description": "Trim video, remove sections or cut pauses while keeping sound in sync."
+    },
+    "es": {
+      "path": "es/herramientas/editar-video",
+      "label": "Editor de vídeo",
+      "title": "Editor de vídeo | BritoDev",
+      "description": "Recorta el vídeo, elimina secciones o quita pausas manteniendo el sonido sincronizado."
+    }
+  },
+  "trimVideo": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/cortar-video",
+      "label": "Cortar vídeo",
+      "title": "Cortar vídeo | BritoDev",
+      "description": "Marque o início e o fim para salvar uma cena ou remover um trecho."
+    },
+    "en": {
+      "path": "en/tools/trim-video",
+      "label": "Trim video",
+      "title": "Trim video | BritoDev",
+      "description": "Mark the start and end to save a scene or remove a section."
+    },
+    "es": {
+      "path": "es/herramientas/cortar-video",
+      "label": "Cortar vídeo",
+      "title": "Cortar vídeo | BritoDev",
+      "description": "Marca el inicio y el final para guardar una escena o eliminar una sección."
+    }
+  },
+  "convertAudio": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/converter-audio",
+      "label": "Converter áudio",
+      "title": "Converter áudio | BritoDev",
+      "description": "Converta arquivos para MP3, WAV, OGG, AAC ou FLAC no navegador."
+    },
+    "en": {
+      "path": "en/tools/convert-audio",
+      "label": "Convert audio",
+      "title": "Convert audio | BritoDev",
+      "description": "Convert files to MP3, WAV, OGG, AAC or FLAC in your browser."
+    },
+    "es": {
+      "path": "es/herramientas/convertir-audio",
+      "label": "Convertir audio",
+      "title": "Convertir audio | BritoDev",
+      "description": "Convierte archivos a MP3, WAV, OGG, AAC o FLAC en el navegador."
+    }
+  },
+  "convertVideo": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/converter-video",
+      "label": "Conversor de mídia",
+      "title": "Conversor de mídia | BritoDev",
+      "description": "Converta vídeos para MP4, WebM, MOV e MKV ou escolha um formato de áudio."
+    },
+    "en": {
+      "path": "en/tools/convert-video",
+      "label": "Media converter",
+      "title": "Media converter | BritoDev",
+      "description": "Convert video to MP4, WebM, MOV and MKV or choose an audio format."
+    },
+    "es": {
+      "path": "es/herramientas/convertir-video",
+      "label": "Conversor de medios",
+      "title": "Conversor de medios | BritoDev",
+      "description": "Convierte vídeos a MP4, WebM, MOV y MKV o elige un formato de audio."
+    }
+  },
+  "extract": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/extrair-audio",
+      "label": "Extrair áudio",
+      "title": "Extrair áudio | BritoDev",
+      "description": "Salve a trilha sonora de um vídeo inteiro ou de um trecho."
+    },
+    "en": {
+      "path": "en/tools/extract-audio",
+      "label": "Extract audio",
+      "title": "Extract audio | BritoDev",
+      "description": "Save the soundtrack of a video or a selected clip."
+    },
+    "es": {
+      "path": "es/herramientas/extraer-audio",
+      "label": "Extraer audio",
+      "title": "Extraer audio | BritoDev",
+      "description": "Guarda la pista de sonido de un vídeo o de un fragmento."
+    }
+  },
+  "gif": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/video-para-gif",
+      "label": "Vídeo para GIF",
+      "title": "Vídeo para GIF | BritoDev",
+      "description": "Selecione uma cena curta e ajuste a largura e os quadros por segundo."
+    },
+    "en": {
+      "path": "en/tools/video-to-gif",
+      "label": "Video to GIF",
+      "title": "Video to GIF | BritoDev",
+      "description": "Select a short scene and adjust width and frame rate."
+    },
+    "es": {
+      "path": "es/herramientas/video-a-gif",
+      "label": "Vídeo a GIF",
+      "title": "Vídeo a GIF | BritoDev",
+      "description": "Selecciona una escena breve y ajusta el ancho y los fotogramas por segundo."
+    }
+  },
+  "subtitles": {
+    "pt-BR": {
+      "path": "pt-br/ferramentas/gerar-legendas",
+      "label": "Gerador de legendas",
+      "title": "Gerador de legendas | BritoDev",
+      "description": "Transcreva áudio ou vídeo e revise os tempos e textos antes de exportar SRT, VTT ou TXT."
+    },
+    "en": {
+      "path": "en/tools/generate-subtitles",
+      "label": "Subtitle generator",
+      "title": "Subtitle generator | BritoDev",
+      "description": "Transcribe audio or video and review timings and text before exporting SRT, VTT or TXT."
+    },
+    "es": {
+      "path": "es/herramientas/generar-subtitulos",
+      "label": "Generador de subtítulos",
+      "title": "Generador de subtítulos | BritoDev",
+      "description": "Transcribe audio o vídeo y revisa los tiempos y el texto antes de exportar SRT, VTT o TXT."
+    }
+  }
+}

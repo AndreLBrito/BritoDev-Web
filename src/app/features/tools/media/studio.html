@@ -1,0 +1,390 @@
+<section class="container">
+  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
+  <div class="row">
+    <h1>{{ info.label }}<span>.</span></h1>
+    @if (voice && !ready() && !recording()) {
+      <app-audio-shortcuts [t]="t" />
+    }
+  </div>
+  <p>{{ info.description }}</p>
+  <div class="panel">
+    @if (screen && !file && !recording()) {
+      <small>{{ t.screenHint }}</small>
+    }
+    @if (!file) {
+      @if (screen || voice) {
+        <app-media-recorder
+          [screen]="screen"
+          [t]="t"
+          (active)="recording.set($event)"
+          (saved)="open($event, true)"
+        />
+      }
+      @if (!screen && !recording()) {
+        <input
+          hidden
+          #picker
+          type="file"
+          accept="audio/*,video/*,.mkv,.mov,.flac,.aac,.avi"
+          (change)="open(picker.files?.[0])"
+        />
+        <button
+          class="drop"
+          (click)="picker.click()"
+          (dragover)="$event.preventDefault()"
+          (drop)="$event.preventDefault(); open($event.dataTransfer?.files?.[0])"
+        >
+          <span aria-hidden="true">＋</span>{{ t.open
+          }}<small>MP3 · WAV · OGG · FLAC · AAC · MP4 · WebM · MOV · MKV</small>
+        </button>
+      }
+    } @else {
+      <div class="row">
+        <b>{{ file.name }}</b>
+        @if (recorded && (!screen || !busy())) {
+          <a class="button primary" [href]="url" [download]="file.name">{{ t.original }}</a>
+        }
+        <button (click)="replace()">{{ t.replace }}</button>
+      </div>
+      @if (recorded) {
+        <small>{{ t.leave }}</small>
+      }
+      @if (!(voice && ready())) {
+        @if (screen && busy()) {
+          <small>{{ t.leave }}</small>
+        } @else if (isVideo) {
+          <video
+            #player
+            controls
+            playsinline
+            [src]="url"
+            (loadedmetadata)="metadata(player)"
+            (timeupdate)="tick(player)"
+            (error)="previewError = true"
+          >
+            <track kind="captions" />
+          </video>
+        } @else {
+          <audio
+            #player
+            controls
+            [src]="url"
+            (loadedmetadata)="metadata(player)"
+            (timeupdate)="tick(player)"
+            (error)="previewError = true"
+          ></audio>
+        }
+      }
+      @if (previewError && !(voice && ready())) {
+        <small>{{ t.preview }}</small>
+      }
+      @if (ready() && subtitles) {
+        <p>{{ t.model }}</p>
+        <div class="row">
+          <label
+            >{{ t.language }}
+            <select
+              #langInput
+              [value]="language"
+              (change)="language = languages[langInput.selectedIndex]"
+            >
+              @for (langCode of languages; track langCode) {
+                <option [value]="langCode" [selected]="langCode === language">
+                  {{
+                    langCode === 'pt-BR' ? 'Português' : langCode === 'es' ? 'Español' : 'English'
+                  }}
+                </option>
+              }
+            </select></label
+          >
+          <button class="primary" [disabled]="!!busy()" (click)="recognize()">
+            {{ t.transcribe }}
+          </button>
+        </div>
+        @if (cues().length) {
+          <div class="list">
+            @for (cue of cues(); track cue; let i = $index) {
+              <div class="cue">
+                <button
+                  [attr.aria-label]="t.play + ' ' + (i + 1)"
+                  (click)="seek(cue.start, cue.end)"
+                >
+                  ▶ {{ i + 1 }}
+                </button>
+                <label
+                  >{{ t.start
+                  }}<input
+                    #cs
+                    type="number"
+                    min="0"
+                    step=".01"
+                    [value]="cue.start"
+                    (input)="cue.start = +cs.value"
+                /></label>
+                <label
+                  >{{ t.end
+                  }}<input
+                    #ce
+                    type="number"
+                    min="0"
+                    step=".01"
+                    [value]="cue.end"
+                    (input)="cue.end = +ce.value"
+                /></label>
+                <textarea
+                  #text
+                  rows="2"
+                  [attr.aria-label]="t.text + ' ' + (i + 1)"
+                  [value]="cue.text"
+                  (input)="cue.text = text.value"
+                ></textarea>
+                <button [attr.aria-label]="t.delete + ' ' + (i + 1)" (click)="delete(i)">×</button>
+              </div>
+            }
+          </div>
+        }
+        <div class="row">
+          <button (click)="add()">+ {{ t.add }}</button>
+          @if (cues().length) {
+            @for (f of ['srt', 'vtt', 'txt']; track f) {
+              <button (click)="download(f)">{{ t.download }} {{ f.toUpperCase() }}</button>
+            }
+          }
+        </div>
+      }
+      @if (ready() && !subtitles) {
+        <fieldset [disabled]="!!busy()" (input)="invalidate()">
+          @if (voice && samples) {
+            <app-audio-timeline [samples]="samples" [t]="t" (changed)="invalidate()" />
+          } @else {
+            <div class="row modes">
+              <button [attr.aria-pressed]="!selecting" (click)="selecting = false">
+                {{ t.seekMode }}
+              </button>
+              <button [attr.aria-pressed]="selecting" (click)="selecting = true">
+                {{ t.selectMode }}
+              </button>
+              <button (click)="mark(true)" aria-keyshortcuts="I">
+                {{ t.markIn }} <kbd>I</kbd>
+              </button>
+              <button (click)="mark(false)" aria-keyshortcuts="O">
+                {{ t.markOut }} <kbd>O</kbd>
+              </button>
+              <button (click)="clearSelection()" aria-keyshortcuts="Escape">
+                {{ t.clearRange }} <kbd>Esc</kbd>
+              </button>
+            </div>
+            <small>{{ selecting ? t.touchTip : t.tip }}</small>
+            <div
+              class="ruler"
+              aria-hidden="true"
+              (pointerdown)="begin($event, true)"
+              (pointermove)="drag($event)"
+              (pointerup)="finish($event)"
+              (pointercancel)="finish($event)"
+            >
+              @for (fraction of [0, 0.25, 0.5, 0.75, 1]; track fraction) {
+                <span>{{ stamp(duration * fraction).slice(3, -1) }}</span>
+              }
+            </div>
+            <div
+              class="wave"
+              [class.selecting]="selecting"
+              aria-hidden="true"
+              (pointerdown)="begin($event)"
+              (pointermove)="drag($event)"
+              (pointerup)="finish($event)"
+              (pointercancel)="finish($event)"
+            >
+              <span class="head" [style.left.%]="(playhead / duration) * 100"></span>
+              @for (h of peaks(); track $index) {
+                <i [style.height.%]="h"></i>
+              }
+              <div
+                class="range"
+                [class.excluded]="remove"
+                [style.left.%]="(start / duration) * 100"
+                [style.width.%]="((end - start) / duration) * 100"
+              ></div>
+            </div>
+            <div class="row">
+              <button class="primary" (click)="seek(start, end)" [disabled]="end <= start">
+                ▶ {{ t.play }}</button
+              ><output>{{ stamp(playhead) }} / {{ stamp(duration) }}</output>
+            </div>
+            <div class="row modes">
+              <strong>{{ stamp(start) }} — {{ stamp(end) }}</strong>
+              <button [attr.aria-pressed]="!remove" (click)="remove = false; invalidate()">
+                {{ t.keep }}
+              </button>
+              <button [attr.aria-pressed]="remove" (click)="remove = true; invalidate()">
+                {{ t.remove }}
+              </button>
+            </div>
+            <div class="times">
+              <label
+                >{{ t.start
+                }}<input
+                  #a
+                  type="number"
+                  min="0"
+                  [max]="end"
+                  step=".001"
+                  [value]="start"
+                  (input)="start = +a.value"
+              /></label>
+
+              <label
+                >{{ t.end
+                }}<input
+                  #b
+                  type="number"
+                  [min]="start"
+                  [max]="duration"
+                  step=".001"
+                  [value]="end"
+                  (input)="end = +b.value"
+              /></label>
+            </div>
+          }
+          <div class="row">
+            <label
+              >{{ t.format }}
+              <select #fmt [value]="format" (change)="setFormat(fmt.value)">
+                @for (f of formats; track f) {
+                  <option
+                    [value]="f"
+                    [selected]="format === f"
+                    [disabled]="(!isVideo && !soundFormat(f)) || (!canEdit && soundFormat(f))"
+                  >
+                    {{ f.toUpperCase() }}
+                  </option>
+                }
+              </select></label
+            >
+            @if (format === 'gif') {
+              <label
+                >{{ t.width
+                }}<input
+                  #w
+                  type="number"
+                  min="64"
+                  max="1280"
+                  [value]="width"
+                  (input)="width = +w.value"
+              /></label>
+              <label
+                >FPS<input
+                  #rate
+                  type="number"
+                  min="1"
+                  max="30"
+                  [value]="fps"
+                  (input)="fps = +rate.value" /></label
+              ><small>GIF · ≤ 20 s</small>
+            }
+            @if (canEdit) {
+              <label
+                ><input type="checkbox" [checked]="silence" (change)="silence = !silence" />{{
+                  t.silence
+                }}</label
+              >
+              @if (silence) {
+                <label
+                  >{{ t.level }} · {{ level
+                  }}<input
+                    #db
+                    type="range"
+                    min="-65"
+                    max="-15"
+                    [value]="level"
+                    (input)="level = +db.value"
+                /></label>
+                <label
+                  >{{ t.gap
+                  }}<input
+                    #pause
+                    type="number"
+                    min=".3"
+                    max="10"
+                    step=".1"
+                    [value]="gap"
+                    (input)="gap = +pause.value"
+                /></label>
+              }
+              @if (format !== 'gif') {
+                <label
+                  ><input
+                    type="checkbox"
+                    [checked]="normalize"
+                    (change)="normalize = !normalize"
+                  />{{ t.normalize }}</label
+                >
+                <label
+                  >{{ t.gain }} · {{ gain
+                  }}<input
+                    #volume
+                    type="range"
+                    min="-30"
+                    max="24"
+                    [value]="gain"
+                    (input)="gain = +volume.value"
+                /></label>
+              }
+            }
+          </div>
+          <div class="row">
+            <button class="primary" (click)="export()">{{ t.export }}</button
+            ><button (click)="reset()">{{ t.reset }}</button>
+          </div>
+        </fieldset>
+      }
+      @if (result()) {
+        <div class="result">
+          <strong>{{ t.result }} · {{ size() }}</strong>
+          @if (format === 'gif') {
+            <img [src]="result()" alt="GIF" />
+          } @else if (sound) {
+            <audio controls (play)="timeline()?.stop()" [src]="result()"></audio>
+          } @else {
+            <video controls playsinline [src]="result()"><track kind="captions" /></video>
+          }
+          <a class="button primary" [href]="result()" [download]="outputName"
+            >{{ t.download }} {{ format.toUpperCase() }}</a
+          >
+        </div>
+      }
+      @if (!screen && !ready() && !busy() && error() !== t.large && file.size <= 150000000) {
+        <button (click)="analyze()">{{ t.open }}</button>
+      }
+    }
+    @if (busy()) {
+      <div class="row" role="status">
+        {{ busy() }}…
+        <progress [attr.value]="progress() < 0 ? null : progress()" max="100"></progress>
+        @if (progress() >= 0) {
+          {{ progress() }}%
+        }
+        <button (click)="cancelIndex()">{{ t.cancel }}</button>
+      </div>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <small
+      >{{ t.local }}
+      @if (!screen) {
+        {{ t.limits }}
+      } @else {
+        150 MB · 30 min · FFmpeg ~10 MB
+      }
+    </small>
+  </div>
+  @if (!file && !recording()) {
+    <nav [attr.aria-label]="i18n.toolsLabel()">
+      @for (link of links; track link.path) {
+        <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+      }
+    </nav>
+  }
+</section>

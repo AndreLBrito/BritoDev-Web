@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  margin-left: auto;
+}
+.guide,
+header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+svg {
+  width: 1.25rem;
+}
+kbd {
+  font: 0.78rem var(--font-mono);
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.35rem;
+  white-space: nowrap;
+}
+dialog {
+  width: min(34rem, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #07080dcc;
+}
+header {
+  position: sticky;
+  top: 0;
+  justify-content: space-between;
+  background: var(--color-surface);
+  padding: 0.8rem 1.15rem;
+  border-bottom: 1px solid var(--color-border);
+}
+header button {
+  font-size: 1.3rem;
+  padding: 0;
+  width: 2.75rem;
+  flex-shrink: 0;
+}
+h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+.body {
+  padding: 0 1.15rem 1.15rem;
+  font-size: 0.9rem;
+}
+h3 {
+  font: 700 0.95rem var(--font-base);
+  color: var(--color-cyan);
+  margin: 1rem 0 0.65rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.45rem;
+  margin: 0;
+}
+dd {
+  margin: 0;
+  text-align: right;
+}
+p {
+  margin: 0.75rem 0;
+}

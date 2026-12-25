@@ -1,0 +1,57 @@
+@let c = t();
+<button class="guide" aria-haspopup="dialog" (click)="help.showModal()">
+  <svg lucideKeyboard aria-hidden="true"></svg>{{ c.shortcuts }} <kbd>?</kbd>
+</button>
+<dialog #help aria-labelledby="audio-controls-title">
+  <header>
+    <h2 id="audio-controls-title">{{ c.helpTitle }}</h2>
+    <button [attr.aria-label]="c.closeHelp" (click)="help.close()">×</button>
+  </header>
+  <div class="body">
+    <h3>{{ c.navigation }}</h3>
+    <dl>
+      <dt>{{ c.listenPause }}</dt>
+      <dd>
+        <kbd>{{ c.space }}</kbd>
+      </dd>
+      <dt>{{ c.fine }}</dt>
+      <dd><kbd>←</kbd> <kbd>→</kbd></dd>
+      <dt>{{ c.coarse }}</dt>
+      <dd><kbd>Shift</kbd> + <kbd>←</kbd> <kbd>→</kbd></dd>
+    </dl>
+    <h3>{{ c.cuts }}</h3>
+    <dl>
+      @for (
+        pair of [
+          [c.marker, 'M'],
+          [c.copyClip, 'Ctrl + C'],
+          [c.cutClip, 'Ctrl + X'],
+          [c.pasteClip, 'Ctrl + V'],
+          [c.markIn, 'I'],
+          [c.markOut, 'O'],
+          [c.clearRange, 'Esc'],
+          [c.split, 'S'],
+          [c.remove, 'Delete'],
+          [c.undo, 'Ctrl + Z'],
+          [c.redo, 'Ctrl + Shift + Z'],
+        ];
+        track pair[1]
+      ) {
+        <dt>{{ pair[0] }}</dt>
+        <dd>
+          <kbd>{{ pair[1] }}</kbd>
+        </dd>
+      }
+    </dl>
+    <h3>{{ c.gestures }}</h3>
+    <dl>
+      <dt>{{ c.extend }}</dt>
+      <dd><kbd>Shift</kbd> + {{ c.click }}</dd>
+      <dt>{{ c.range }}</dt>
+      <dd><kbd>Shift</kbd> + {{ c.drag }}</dd>
+    </dl>
+    <p>{{ c.touchTip }}</p>
+    <p>{{ c.moveClip }}</p>
+    <small>{{ c.focusTip }}</small>
+  </div>
+</dialog>

@@ -1,0 +1,61 @@
+@let c = t();
+@if (state() === 'idle') {
+  <div class="row">
+    @if (screen()) {
+      <label
+        ><input type="checkbox" [checked]="options.mic" (change)="options.mic = !options.mic" />{{
+          c.mic
+        }}</label
+      >
+      <label
+        ><input
+          type="checkbox"
+          [checked]="options.system"
+          (change)="options.system = !options.system"
+        />{{ c.system }}</label
+      >
+      <label
+        ><input
+          type="checkbox"
+          [checked]="options.camera"
+          (change)="options.camera = !options.camera"
+        />Webcam</label
+      >
+      @if (options.camera) {
+        <label
+          >{{ c.corner
+          }}<select #corner [value]="options.corner" (change)="options.corner = +corner.value">
+            <option value="0">↘</option>
+            <option value="1">↙</option>
+            <option value="2">↗</option>
+            <option value="3">↖</option>
+          </select></label
+        ><small>{{ c.camera }}</small>
+      }
+    }
+    <label
+      ><input
+        type="checkbox"
+        [checked]="options.delay"
+        (change)="options.delay = !options.delay"
+      />{{ c.delay }}</label
+    >
+    <button class="primary" (click)="start()">● {{ c.record }}</button>
+  </div>
+} @else {
+  @if (preview()) {
+    <video autoplay [muted]="true" playsinline [srcObject]="preview()"></video>
+  }
+  <div class="row">
+    <strong>{{ clock() || c.loading }}</strong>
+    @if (state() === 'running' || state() === 'paused') {
+      <button (click)="pause()">{{ state() === 'running' ? c.pause : c.resume }}</button>
+    }
+    <button [disabled]="state() === 'saving'" (click)="stop()">
+      {{ state() === 'opening' ? c.cancel : c.stop }}
+    </button>
+  </div>
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}

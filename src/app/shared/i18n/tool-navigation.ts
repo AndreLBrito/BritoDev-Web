@@ -1,3 +1,4 @@
+import media from './media-pages.json';
 import pages from './image-pages.json';
 import voice from './teleprompter.json';
 import type { SupportedLanguage } from './language.service';
@@ -11,6 +12,9 @@ export function toolNavigation(lang: SupportedLanguage) {
     ...labels[lang],
     catalog: pages.catalog[lang],
     tele: voice[lang],
+    mediaTools: [media.screen, media.audio, media.video, media.convertVideo, media.subtitles].map(
+      (p) => p[lang],
+    ),
     editor: pages.editor[lang],
     actions: [pages.compress, pages.convert, pages.resize, pages.crop, pages.rotate].map(
       (p) => p[lang],

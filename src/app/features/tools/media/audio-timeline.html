@@ -1,0 +1,290 @@
+@let c = t();
+<details class="draft" [open]="existing">
+  <summary>
+    {{ c.project }}
+    @if (existing) {
+      · {{ c.resumeEdit }}
+    }
+    @if (draftStatus) {
+      · {{ draftStatus }}
+    }
+  </summary>
+  <small>{{ c.explain }}</small>
+  <div class="row">
+    @if (existing) {
+      <button (click)="restore()">{{ c.resumeEdit }}</button>
+    } @else {
+      <label
+        ><input type="checkbox" [checked]="autosave" (change)="toggleSave()" />{{ c.auto }}</label
+      >
+    }
+    <button (click)="exportProject()">{{ c.exportPlan }}</button>
+    <input hidden #project type="file" accept=".json" (change)="importProject(project)" />
+    <button (click)="project.click()">{{ c.importPlan }}</button>
+    @if (existing || autosave) {
+      <button (click)="forget()">{{ c.delete }}</button>
+    }
+  </div>
+</details>
+<div class="row">
+  <button class="primary" (click)="toggle()">
+    {{ playing() ? 'Ⅱ ' + c.pause : '▶ ' + c.listen }}
+  </button>
+  <button (click)="position(0)" [attr.aria-label]="c.rewind" [title]="c.rewind">|◀</button>
+  <output>{{ stamp(cursor()) }} / {{ stamp(total) }}</output>
+  @if (canExpand) {
+    <button (click)="expand()">{{ fullscreen() ? c.exitFull : c.full }}</button>
+  }
+  <div class="zoom">
+    <button [disabled]="zoom === 1" (click)="magnify(0.5)" aria-label="Zoom −">−</button
+    >{{ zoom }}×<button [disabled]="zoom >= 32" (click)="magnify(2)" aria-label="Zoom +">+</button>
+  </div>
+</div>
+<div class="row pause-tools">
+  <label
+    >{{ c.position }}
+    <input
+      #at
+      type="number"
+      min="0"
+      [max]="total"
+      step=".01"
+      [value]="cursor().toFixed(3)"
+      (change)="position(+at.value); at.value = cursor().toFixed(3)"
+  /></label>
+  <label
+    >{{ c.seconds }}
+    <input
+      #seconds
+      type="number"
+      min=".01"
+      max="600"
+      step=".01"
+      [value]="pauseSeconds"
+      (input)="pauseSeconds = +seconds.value"
+  /></label>
+  <button class="insert" [disabled]="!validPause || total + pauseSeconds > 1800" (click)="insert()">
+    ＋ {{ c.insert }}
+  </button>
+  @if (current && current.silence) {
+    <button
+      [disabled]="!validPause || total - (current.end - current.start) + pauseSeconds > 1800"
+      (click)="updatePause()"
+    >
+      {{ c.changePause }}
+    </button>
+  }
+</div>
+<div class="row modes">
+  <button [attr.aria-pressed]="!selecting" (click)="selecting = false">{{ c.seekMode }}</button>
+  <button [attr.aria-pressed]="selecting" (click)="selecting = true">{{ c.selectMode }}</button>
+  <button (click)="mark('start')" aria-keyshortcuts="I">{{ c.markIn }} <kbd>I</kbd></button>
+  <button (click)="mark('end')" aria-keyshortcuts="O">{{ c.markOut }} <kbd>O</kbd></button>
+  <button (click)="clearSelection()" aria-keyshortcuts="Escape">
+    {{ c.clearRange }} <kbd>Esc</kbd>
+  </button>
+</div>
+<div class="row">
+  <small>{{ selecting ? c.touchTip : c.tip }}</small
+  ><app-audio-shortcuts [t]="c" />
+</div>
+<div class="row">
+  <button (click)="marker()">⚑ {{ c.marker }} <kbd>M</kbd></button>
+  <label><input type="checkbox" [checked]="snap" (change)="snap = !snap" />{{ c.snap }}</label>
+  <label><input type="checkbox" [checked]="loop" (change)="loop = !loop" />{{ c.loop }}</label>
+</div>
+@if (markers.length) {
+  <div class="row marks">
+    @for (m of markers; track m) {
+      <div class="clip">
+        <button [disabled]="m > total" (click)="position(m)">⚑ {{ stamp(m) }}</button
+        ><button (click)="marker(m)" [attr.aria-label]="c.delete + ' ' + stamp(m)">×</button>
+      </div>
+    }
+  </div>
+}
+<div #viewport class="viewport">
+  <div class="track" [style.width.%]="zoom * 100">
+    <div
+      class="ruler"
+      aria-hidden="true"
+      (pointerdown)="begin($event, true)"
+      (pointermove)="drag($event)"
+      (pointerup)="finish($event)"
+      (pointercancel)="cancelDrag()"
+    >
+      @for (tick of ticks; track $index) {
+        <span>{{ stamp(tick).slice(3, -1) }}</span>
+      }
+    </div>
+    <div
+      class="strip"
+      (pointermove)="slide($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="abortGesture()"
+    >
+      @for (clip of track.clips; track $index; let i = $index) {
+        <div
+          class="block"
+          [class.gap]="clip.silence"
+          [class.chosen]="active === i"
+          [class.destination]="target === i"
+          [style.flex-grow]="clip.end - clip.start"
+        >
+          <span class="edge" [title]="c.trimLeft" (pointerdown)="grab($event, i, -1)"></span>
+          <button
+            [title]="(clip.silence ? c.gapLabel : c.block) + ' ' + (i + 1)"
+            (pointerdown)="grab($event, i, 0)"
+            (click)="$event.detail === 0 && select(i)"
+          >
+            {{ clip.silence ? 'Ⅱ ' + c.gapLabel : c.block + ' ' + (i + 1) }} ·
+            {{ (clip.end - clip.start).toFixed(2) }}s
+          </button>
+          <span class="edge" [title]="c.trimRight" (pointerdown)="grab($event, i, 1)"></span>
+        </div>
+      }
+    </div>
+    <div
+      class="waveform"
+      [class.selecting]="selecting"
+      aria-hidden="true"
+      (pointerdown)="begin($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="finish($event)"
+      (pointercancel)="cancelDrag()"
+    >
+      @for (h of bars; track $index) {
+        <i [style.height.%]="h"></i>
+      }
+      <div class="pieces">
+        @for (clip of track.clips; track $index) {
+          <span [class.gap]="clip.silence" [style.flex-grow]="clip.end - clip.start">{{
+            $index + 1
+          }}</span>
+        }
+      </div>
+      @if (selected) {
+        <div
+          class="selection"
+          [style.left.%]="(100 * start) / total"
+          [style.width.%]="(100 * (end - start)) / total"
+        ></div>
+      }
+    </div>
+    @for (m of markers; track m) {
+      @if (m <= total) {
+        <div class="flag" [style.left.%]="(100 * m) / total"></div>
+      }
+    }
+    <div aria-hidden="true" class="needle" [style.left.%]="(100 * cursor()) / total"></div>
+  </div>
+</div>
+<div class="row">
+  <button (click)="edit('split')" [disabled]="cursor() <= 0 || cursor() >= total">
+    ✂ {{ c.split }}
+  </button>
+  <button (click)="edit('remove')" [disabled]="!selected || whole">{{ c.remove }}</button>
+  <button (click)="edit('keep')" [disabled]="!selected || whole">{{ c.keep }}</button>
+  <button [disabled]="!selected" (click)="copy()">{{ c.copyClip }}</button>
+  <button [disabled]="!selected || whole" (click)="copy(true)">{{ c.cutClip }}</button>
+  <button [disabled]="!clipboard.length || total + copied > 1800" (click)="paste()">
+    {{ c.pasteClip }}
+    @if (clipboard.length) {
+      · {{ copied.toFixed(2) }}s
+    }
+  </button>
+  <button (click)="edit('undo')" [disabled]="!track.canUndo">↶ {{ c.undo }}</button>
+  <button (click)="edit('redo')" [disabled]="!track.canRedo">↷ {{ c.redo }}</button>
+</div>
+<div class="row">
+  <label
+    >{{ c.start }}
+    <input
+      #a
+      type="number"
+      min="0"
+      step=".001"
+      [max]="total"
+      [value]="start"
+      (input)="setPoint('start', +a.value)"
+  /></label>
+  <label
+    >{{ c.end }}
+    <input
+      #b
+      type="number"
+      min="0"
+      step=".001"
+      [max]="total"
+      [value]="end"
+      (input)="setPoint('end', +b.value)"
+  /></label>
+  <button [disabled]="!selected" (click)="play(start, end)">▶ {{ c.play }}</button>
+  @if (selected) {
+    <strong>{{ stamp(end - start) }}</strong>
+  }
+</div>
+<small>{{ c.moveClip }} {{ c.clipHint }}</small>
+@if (current) {
+  <div class="row inspector">
+    <strong>{{ current.silence ? c.gapLabel : c.block }} {{ active + 1 }}</strong>
+    @if (!current.silence) {
+      @for (side of fadeSides; track side) {
+        <label
+          >{{ c[side] }}
+          <input
+            type="number"
+            #fade
+            min="0"
+            [max]="current.end - current.start"
+            step=".1"
+            [value]="current[side] ?? 0"
+            (change)="changeFade(side, +fade.value); fade.value = (current[side] ?? 0).toString()"
+        /></label>
+      }
+      <label
+        >{{ c.clipGain }}
+        <input
+          #volumeInput
+          type="number"
+          min="-60"
+          max="12"
+          step="1"
+          [value]="current.volume ?? 0"
+          (change)="
+            volume(+volumeInput.value); volumeInput.value = (current.volume ?? 0).toString()
+          "
+      /></label>
+    }
+    <button [disabled]="total + current.end - current.start > 1800" (click)="duplicate()">
+      {{ c.duplicate }}
+    </button>
+  </div>
+}
+@if (track.clips.length > 1) {
+  <small>{{ c.order }}</small>
+  <div class="row clips">
+    @for (clip of track.clips; track $index; let i = $index) {
+      <div class="clip">
+        <button
+          [disabled]="$first"
+          [attr.aria-label]="c.left + ' ' + (i + 1)"
+          (click)="edit('move', i, -1)"
+        >
+          ←
+        </button>
+        <button (click)="select(i)">
+          {{ clip.silence ? c.gapLabel : i + 1 }} · {{ stamp(clip.end - clip.start) }}
+        </button>
+        <button
+          [disabled]="$last"
+          [attr.aria-label]="c.right + ' ' + (i + 1)"
+          (click)="edit('move', i, 1)"
+        >
+          →
+        </button>
+      </div>
+    }
+  </div>
+}
+<small>{{ c.renderHint }}</small>
