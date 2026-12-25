@@ -1,3 +1,4 @@
+import { Timeline } from '../src/app/features/tools/media/timeline.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -46,4 +47,33 @@ test('formata milissegundos e exporta legendas nos três formatos', () => {
   assert.equal(captions(cues, 'srt'), '1\n00:00:01,250 --> 00:00:02,500\nOlá\n');
   assert.equal(captions(cues, 'vtt'), 'WEBVTT\n\n00:00:01.250 --> 00:00:02.500\nOlá\n');
   assert.equal(captions(cues, 'txt'), 'Olá');
+});
+
+test('montagem preserva as posições originais depois de mover, recortar e desfazer', () => {
+  const track = new Timeline(10);
+  track.split(3);
+  track.split(7);
+  track.move(2, -1);
+  track.trim(2, 7, false);
+  assert.deepEqual(track.clips, [
+    { start: 0, end: 2 },
+    { start: 4, end: 7 },
+  ]);
+  assert.equal(track.duration, 5);
+  track.undo();
+  assert.deepEqual(track.clips, [
+    { start: 0, end: 3 },
+    { start: 7, end: 10 },
+    { start: 3, end: 7 },
+  ]);
+  track.redo();
+  assert.equal(track.duration, 5);
+  track.trim(1, 4, true);
+  assert.deepEqual(track.clips, [
+    { start: 1, end: 2 },
+    { start: 4, end: 6 },
+  ]);
+  track.undo();
+  track.split(1);
+  assert.equal(track.canRedo, false);
 });

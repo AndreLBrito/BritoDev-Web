@@ -1,0 +1,109 @@
+@let c = t();
+<div class="row">
+  <button class="primary" (click)="toggle()">
+    {{ playing() ? 'Ⅱ ' + c.pause : '▶ ' + c.listen }}
+  </button>
+  <button
+    (click)="stop(); cursor.set(0); viewport.scrollLeft = 0"
+    [attr.aria-label]="c.rewind"
+    [title]="c.rewind"
+  >
+    |◀
+  </button>
+  <output>{{ stamp(cursor()) }} / {{ stamp(total) }}</output>
+  <div class="zoom">
+    <button [disabled]="zoom === 1" (click)="magnify(0.5)" aria-label="Zoom −">−</button
+    >{{ zoom }}×<button [disabled]="zoom >= 32" (click)="magnify(2)" aria-label="Zoom +">+</button>
+  </div>
+</div>
+<small>{{ c.tip }}</small>
+<div #viewport class="viewport">
+  <div
+    class="waveform"
+    aria-hidden="true"
+    [style.width.%]="zoom * 100"
+    (pointerdown)="begin($event)"
+    (pointermove)="drag($event)"
+    (pointerup)="finish($event)"
+    (pointercancel)="cancelDrag()"
+  >
+    @for (h of bars; track $index) {
+      <i [style.height.%]="h"></i>
+    }
+    <div class="pieces">
+      @for (clip of track.clips; track $index) {
+        <span [style.flex-grow]="clip.end - clip.start">{{ $index + 1 }}</span>
+      }
+    </div>
+    @if (selected) {
+      <div
+        class="selection"
+        [style.left.%]="(100 * start) / total"
+        [style.width.%]="(100 * (end - start)) / total"
+      ></div>
+    }
+    <div class="needle" [style.left.%]="(100 * cursor()) / total"></div>
+  </div>
+</div>
+<div class="row">
+  <button (click)="edit('split')" [disabled]="cursor() <= 0 || cursor() >= total">
+    ✂ {{ c.split }}
+  </button>
+  <button (click)="edit('remove')" [disabled]="!selected || whole">{{ c.remove }}</button>
+  <button (click)="edit('keep')" [disabled]="!selected || whole">{{ c.keep }}</button>
+  <button (click)="edit('undo')" [disabled]="!track.canUndo">↶ {{ c.undo }}</button>
+  <button (click)="edit('redo')" [disabled]="!track.canRedo">↷ {{ c.redo }}</button>
+</div>
+<div class="row">
+  <label
+    >{{ c.start }}
+    <input
+      #a
+      type="number"
+      min="0"
+      step=".001"
+      [max]="total"
+      [value]="start"
+      (input)="setPoint('start', +a.value)"
+  /></label>
+  <label
+    >{{ c.end }}
+    <input
+      #b
+      type="number"
+      min="0"
+      step=".001"
+      [max]="total"
+      [value]="end"
+      (input)="setPoint('end', +b.value)"
+  /></label>
+  <button [disabled]="!selected" (click)="play(start, end)">▶ {{ c.play }}</button>
+  @if (selected) {
+    <strong>{{ stamp(end - start) }}</strong>
+  }
+</div>
+@if (track.clips.length > 1) {
+  <small>{{ c.order }}</small>
+  <div class="row clips">
+    @for (clip of track.clips; track $index; let i = $index) {
+      <div class="clip">
+        <button
+          [disabled]="$first"
+          [attr.aria-label]="c.left + ' ' + (i + 1)"
+          (click)="edit('move', i, -1)"
+        >
+          ←
+        </button>
+        <button (click)="select(i)">{{ i + 1 }} · {{ stamp(clip.end - clip.start) }}</button>
+        <button
+          [disabled]="$last"
+          [attr.aria-label]="c.right + ' ' + (i + 1)"
+          (click)="edit('move', i, 1)"
+        >
+          →
+        </button>
+      </div>
+    }
+  </div>
+}
+<small>{{ c.renderHint }}</small>

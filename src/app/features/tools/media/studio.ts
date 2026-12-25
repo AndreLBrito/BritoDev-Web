@@ -1,3 +1,4 @@
+import { AudioTimeline } from './audio-timeline';
 import { Component, OnDestroy, inject, signal, ElementRef, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import pages from '../../../shared/i18n/media-pages.json';
@@ -11,7 +12,7 @@ import copy from './copy.json';
 const maxBytes = 150000000;
 @Component({
   selector: 'app-studio',
-  imports: [Recorder],
+  imports: [Recorder, AudioTimeline],
   templateUrl: './studio.html',
   styleUrls: ['./controls.scss', './studio.scss'],
 })
@@ -48,7 +49,8 @@ export class Studio implements OnDestroy {
   readonly ready = signal(false);
   private worker?: Worker;
   private speech?: Worker;
-  private samples?: Int16Array;
+  samples?: Int16Array;
+  readonly timeline = viewChild(AudioTimeline);
   private until = 0;
   private loaded = false;
   file?: File;
@@ -208,6 +210,7 @@ export class Studio implements OnDestroy {
     });
   }
   reset() {
+    this.timeline()?.reset();
     this.start = 0;
     this.end = this.duration;
     this.remove = false;
@@ -285,7 +288,9 @@ export class Studio implements OnDestroy {
   }
   export() {
     this.invalidate();
-    let ranges = selection(this.duration, this.start, this.end, this.remove);
+    this.timeline()?.stop();
+    let ranges =
+      this.timeline()?.track.clips ?? selection(this.duration, this.start, this.end, this.remove);
     if (this.silence && this.samples) ranges = audible(this.samples, ranges, this.level, this.gap);
     const length = ranges.reduce((n, r) => n + r.end - r.start, 0);
     if (
@@ -405,7 +410,11 @@ export class Studio implements OnDestroy {
     this.cues.set([]);
   }
   replace() {
-    if ((this.recorded || this.result() || this.cues().length) && !confirm(this.t.discard)) return;
+    if (
+      (this.timeline()?.track.canUndo || this.recorded || this.result() || this.cues().length) &&
+      !confirm(this.t.discard)
+    )
+      return;
     this.clear();
   }
   ngOnDestroy() {

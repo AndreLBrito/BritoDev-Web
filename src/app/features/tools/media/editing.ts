@@ -113,11 +113,52 @@ export function command(
     ];
     if (normalize) af.push('loudnorm=I=-16:TP=-1.5:LRA=11', 'aresample=48000');
     if (gain) af.push('volume=' + gain + 'dB', 'alimiter=level=false');
+    // A select filter preserves source order. Concatenate trimmed branches for rearranged clips.
+    if (sound && ranges.length === 1) {
+      const { start, end } = ranges[0];
+      args.push(
+        '-map',
+        '0:a:0',
+        '-af',
+        [
+          'asetpts=PTS-STARTPTS',
+          'atrim=start=' + start.toFixed(6) + ':end=' + end.toFixed(6),
+          'asetpts=PTS-STARTPTS',
+          'aresample=48000',
+          ...af.slice(4),
+        ].join(','),
+      );
+    } else if (
+      sound &&
+      (ranges.length <= 32 || ranges.some((r, i) => i > 0 && r.start < ranges[i - 1].end))
+    ) {
+      const inputs = ranges.map((_, i) => '[src' + i + ']').join('');
+      const cuts = ranges.map(
+        (r, i) =>
+          '[src' +
+          i +
+          ']atrim=start=' +
+          r.start.toFixed(6) +
+          ':end=' +
+          r.end.toFixed(6) +
+          ',asetpts=PTS-STARTPTS[part' +
+          i +
+          ']',
+      );
+      const parts = ranges.map((_, i) => '[part' + i + ']').join('');
+      const chain = [
+        '[0:a:0]asetpts=PTS-STARTPTS,asplit=' + ranges.length + inputs,
+        ...cuts,
+        parts +
+          'concat=n=' +
+          ranges.length +
+          ':v=0:a=1,' +
+          ['aresample=48000', ...af.slice(4)].join(',') +
+          '[mix]',
+      ];
+      args.push('-filter_complex', chain.join(';'), '-map', '[mix]');
+    } else args.push('-map', '0:a:0', '-af', af.join(','));
     args.push(
-      '-map',
-      '0:a:0',
-      '-af',
-      af.join(','),
       '-ac',
       '2',
       '-c:a',

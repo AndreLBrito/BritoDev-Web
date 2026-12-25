@@ -52,7 +52,17 @@
     "discard": "Descartar a gravação ou edição atual?",
     "indexing": "Finalizando vídeo",
     "indexError": "Não foi possível criar o índice. Baixe o original, que pode estar sem duração.",
-    "screenHint": "Ative o áudio compartilhado para gravar o som da aba ou do sistema. Use fones para evitar retorno pelo microfone."
+    "screenHint": "Ative o áudio compartilhado para gravar o som da aba ou do sistema. Use fones para evitar retorno pelo microfone.",
+    "listen": "Ouvir montagem",
+    "rewind": "Voltar ao início",
+    "tip": "Clique para posicionar ou arraste para selecionar. Espaço toca ou pausa, S divide e Delete remove a seleção.",
+    "split": "Dividir aqui",
+    "undo": "Desfazer",
+    "redo": "Refazer",
+    "order": "Selecione um trecho pelo número ou use as setas para mudar a ordem.",
+    "left": "Mover para a esquerda",
+    "right": "Mover para a direita",
+    "renderHint": "A prévia reproduz os cortes em mono. Gerar arquivo junta todos os trechos e aplica os ajustes abaixo."
   },
   "en": {
     "open": "Open file",
@@ -107,7 +117,17 @@
     "discard": "Discard the current recording or edits?",
     "indexing": "Finalizing video",
     "indexError": "Could not build the index. Download the original, which may lack duration metadata.",
-    "screenHint": "Enable shared audio to record tab or system sound. Use headphones to prevent microphone feedback."
+    "screenHint": "Enable shared audio to record tab or system sound. Use headphones to prevent microphone feedback.",
+    "listen": "Play mix",
+    "rewind": "Rewind",
+    "tip": "Click to position or drag to select. Space plays or pauses, S splits and Delete removes the selection.",
+    "split": "Split here",
+    "undo": "Undo",
+    "redo": "Redo",
+    "order": "Select a clip by number or use the arrows to reorder.",
+    "left": "Move left",
+    "right": "Move right",
+    "renderHint": "The mono preview plays your cuts. Create file joins all clips and applies the settings below."
   },
   "es": {
     "open": "Abrir archivo",
@@ -162,6 +182,16 @@
     "discard": "¿Descartar la grabación o los cambios actuales?",
     "indexing": "Finalizando vídeo",
     "indexError": "No se pudo crear el índice. Descarga el original, que podría no indicar la duración.",
-    "screenHint": "Activa el audio compartido para grabar el sonido de la pestaña o del sistema. Usa auriculares para evitar el eco."
+    "screenHint": "Activa el audio compartido para grabar el sonido de la pestaña o del sistema. Usa auriculares para evitar el eco.",
+    "listen": "Reproducir montaje",
+    "rewind": "Volver al inicio",
+    "tip": "Haz clic para situar el cursor o arrastra para seleccionar. Espacio reproduce o pausa, S divide y Supr elimina la selección.",
+    "split": "Dividir aquí",
+    "undo": "Deshacer",
+    "redo": "Rehacer",
+    "order": "Selecciona un clip por su número o usa las flechas para reordenar.",
+    "left": "Mover a la izquierda",
+    "right": "Mover a la derecha",
+    "renderHint": "La vista previa reproduce los cortes en mono. Crear archivo une todos los clips y aplica los ajustes siguientes."
   }
 }
