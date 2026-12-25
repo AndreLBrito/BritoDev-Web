@@ -1,4 +1,6 @@
 export interface Range {
+  silence?: boolean;
+  volume?: number;
   start: number;
   end: number;
 }
@@ -33,6 +35,10 @@ export function audible(samples: Int16Array, ranges: Range[], db: number, pause:
   const result: Range[] = [];
   const threshold = 32768 * 10 ** (db / 20);
   for (const range of ranges) {
+    if (range.silence) {
+      result.push(range);
+      continue;
+    }
     let start = range.start,
       quiet = -1;
     for (let i = Math.round(start * 16000); i < range.end * 16000; i += 320) {
@@ -44,7 +50,7 @@ export function audible(samples: Int16Array, ranges: Range[], db: number, pause:
         continue;
       }
       if (quiet >= 0 && t - quiet >= pause) {
-        if (quiet > start) result.push({ start, end: quiet + 0.1 });
+        if (quiet > start) result.push({ ...range, start, end: quiet + 0.1 });
         start = t - 0.1;
       }
       quiet = -1;
@@ -53,7 +59,7 @@ export function audible(samples: Int16Array, ranges: Range[], db: number, pause:
       quiet >= 0 && (range.end - quiet >= pause || quiet === start)
         ? quiet + (quiet > start ? 0.1 : 0)
         : range.end;
-    if (end > start) result.push({ start, end });
+    if (end > start) result.push({ ...range, start, end });
   }
   return result;
 }
@@ -114,7 +120,7 @@ export function command(
     if (normalize) af.push('loudnorm=I=-16:TP=-1.5:LRA=11', 'aresample=48000');
     if (gain) af.push('volume=' + gain + 'dB', 'alimiter=level=false');
     // A select filter preserves source order. Concatenate trimmed branches for rearranged clips.
-    if (sound && ranges.length === 1) {
+    if (sound && ranges.length === 1 && !ranges[0].silence && !ranges[0].volume) {
       const { start, end } = ranges[0];
       args.push(
         '-map',
@@ -130,24 +136,34 @@ export function command(
       );
     } else if (
       sound &&
-      (ranges.length <= 32 || ranges.some((r, i) => i > 0 && r.start < ranges[i - 1].end))
+      (ranges.length <= 32 ||
+        ranges.some((r) => r.silence || r.volume) ||
+        ranges.some((r, i) => i > 0 && r.start < ranges[i - 1].end))
     ) {
-      const inputs = ranges.map((_, i) => '[src' + i + ']').join('');
-      const cuts = ranges.map(
-        (r, i) =>
-          '[src' +
-          i +
-          ']atrim=start=' +
-          r.start.toFixed(6) +
-          ':end=' +
-          r.end.toFixed(6) +
-          ',asetpts=PTS-STARTPTS[part' +
-          i +
-          ']',
-      );
+      const count = ranges.filter((r) => !r.silence).length;
+      const inputs = Array.from({ length: count }, (_, i) => '[src' + i + ']').join('');
+      let source = 0;
+      const cuts = ranges.map((r, i) => {
+        const filter = r.silence
+          ? 'anullsrc=r=48000:cl=stereo,atrim=duration=' + (r.end - r.start).toFixed(6)
+          : '[src' +
+            source++ +
+            ']atrim=start=' +
+            r.start.toFixed(6) +
+            ':end=' +
+            r.end.toFixed(6) +
+            (r.volume ? ',volume=' + r.volume + 'dB' : '');
+        return filter + ',asetpts=PTS-STARTPTS[part' + i + ']';
+      });
       const parts = ranges.map((_, i) => '[part' + i + ']').join('');
       const chain = [
-        '[0:a:0]asetpts=PTS-STARTPTS,asplit=' + ranges.length + inputs,
+        ...(count
+          ? [
+              '[0:a:0]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,asplit=' +
+                count +
+                inputs,
+            ]
+          : []),
         ...cuts,
         parts +
           'concat=n=' +

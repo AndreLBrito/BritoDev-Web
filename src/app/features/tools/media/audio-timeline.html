@@ -3,21 +3,83 @@
   <button class="primary" (click)="toggle()">
     {{ playing() ? 'Ⅱ ' + c.pause : '▶ ' + c.listen }}
   </button>
-  <button
-    (click)="stop(); cursor.set(0); viewport.scrollLeft = 0"
-    [attr.aria-label]="c.rewind"
-    [title]="c.rewind"
-  >
-    |◀
-  </button>
+  <button (click)="position(0)" [attr.aria-label]="c.rewind" [title]="c.rewind">|◀</button>
   <output>{{ stamp(cursor()) }} / {{ stamp(total) }}</output>
   <div class="zoom">
     <button [disabled]="zoom === 1" (click)="magnify(0.5)" aria-label="Zoom −">−</button
     >{{ zoom }}×<button [disabled]="zoom >= 32" (click)="magnify(2)" aria-label="Zoom +">+</button>
   </div>
 </div>
+<div class="row pause-tools">
+  <label
+    >{{ c.position }}
+    <input
+      #at
+      type="number"
+      min="0"
+      [max]="total"
+      step=".01"
+      [value]="cursor().toFixed(3)"
+      (change)="position(+at.value); at.value = cursor().toFixed(3)"
+  /></label>
+  <label
+    >{{ c.seconds }}
+    <input
+      #seconds
+      type="number"
+      min=".01"
+      max="600"
+      step=".01"
+      [value]="pauseSeconds"
+      (input)="pauseSeconds = +seconds.value"
+  /></label>
+  <button class="insert" [disabled]="!validPause || total + pauseSeconds > 1800" (click)="insert()">
+    ＋ {{ c.insert }}
+  </button>
+  @if (current && current.silence) {
+    <button
+      [disabled]="!validPause || total - (current.end - current.start) + pauseSeconds > 1800"
+      (click)="updatePause()"
+    >
+      {{ c.changePause }}
+    </button>
+  }
+</div>
 <small>{{ c.tip }}</small>
 <div #viewport class="viewport">
+  <div class="ruler" aria-hidden="true" [style.width.%]="zoom * 100">
+    @for (tick of ticks; track $index) {
+      <span>{{ stamp(tick).slice(3, -1) }}</span>
+    }
+  </div>
+  <div
+    class="strip"
+    [style.width.%]="zoom * 100"
+    (pointermove)="slide($event)"
+    (pointerup)="release($event)"
+    (pointercancel)="abortGesture()"
+  >
+    @for (clip of track.clips; track $index; let i = $index) {
+      <div
+        class="block"
+        [class.gap]="clip.silence"
+        [class.chosen]="active === i"
+        [class.destination]="target === i"
+        [style.flex-grow]="clip.end - clip.start"
+      >
+        <span class="edge" [title]="c.trimLeft" (pointerdown)="grab($event, i, -1)"></span>
+        <button
+          [title]="(clip.silence ? c.gapLabel : c.block) + ' ' + (i + 1)"
+          (pointerdown)="grab($event, i, 0)"
+          (click)="$event.detail === 0 && select(i)"
+        >
+          {{ clip.silence ? 'Ⅱ ' + c.gapLabel : c.block + ' ' + (i + 1) }} ·
+          {{ (clip.end - clip.start).toFixed(2) }}s
+        </button>
+        <span class="edge" [title]="c.trimRight" (pointerdown)="grab($event, i, 1)"></span>
+      </div>
+    }
+  </div>
   <div
     class="waveform"
     aria-hidden="true"
@@ -32,7 +94,9 @@
     }
     <div class="pieces">
       @for (clip of track.clips; track $index) {
-        <span [style.flex-grow]="clip.end - clip.start">{{ $index + 1 }}</span>
+        <span [class.gap]="clip.silence" [style.flex-grow]="clip.end - clip.start">{{
+          $index + 1
+        }}</span>
       }
     </div>
     @if (selected) {
@@ -82,6 +146,30 @@
     <strong>{{ stamp(end - start) }}</strong>
   }
 </div>
+<small>{{ c.moveClip }}</small>
+@if (current) {
+  <div class="row inspector">
+    <strong>{{ current.silence ? c.gapLabel : c.block }} {{ active + 1 }}</strong>
+    @if (!current.silence) {
+      <label
+        >{{ c.clipGain }}
+        <input
+          #volumeInput
+          type="number"
+          min="-60"
+          max="12"
+          step="1"
+          [value]="current.volume ?? 0"
+          (change)="
+            volume(+volumeInput.value); volumeInput.value = (current.volume ?? 0).toString()
+          "
+      /></label>
+    }
+    <button [disabled]="total + current.end - current.start > 1800" (click)="duplicate()">
+      {{ c.duplicate }}
+    </button>
+  </div>
+}
 @if (track.clips.length > 1) {
   <small>{{ c.order }}</small>
   <div class="row clips">
@@ -94,7 +182,9 @@
         >
           ←
         </button>
-        <button (click)="select(i)">{{ i + 1 }} · {{ stamp(clip.end - clip.start) }}</button>
+        <button (click)="select(i)">
+          {{ clip.silence ? c.gapLabel : i + 1 }} · {{ stamp(clip.end - clip.start) }}
+        </button>
         <button
           [disabled]="$last"
           [attr.aria-label]="c.right + ' ' + (i + 1)"

@@ -30,7 +30,111 @@ export class AudioTimeline implements OnInit, OnDestroy {
   start = 0;
   end = 0;
   zoom = 1;
+  pauseSeconds = 1;
+  active = -1;
+  target = -1;
+  private gesture?: { index: number; edge: number; x: number };
+  get current() {
+    return this.track.clips[this.active];
+  }
+  get validPause() {
+    return this.pauseSeconds >= 0.01 && this.pauseSeconds <= 600;
+  }
+  position(time: number) {
+    this.stop();
+    this.active = -1;
+    this.start = this.end = Math.min(this.total, Math.max(0, time));
+    this.cursor.set(this.start);
+    this.center();
+  }
+  insert() {
+    if (!this.validPause) return;
+    const index = this.track.insertPause(this.cursor(), this.pauseSeconds);
+    if (index >= 0) this.updated(index);
+  }
+  updatePause() {
+    if (!this.current?.silence || !this.validPause) return;
+    this.track.replaceClip(this.active, { start: 0, end: this.pauseSeconds, silence: true });
+    this.updated(this.active);
+  }
+  duplicate() {
+    if (!this.current || this.total + this.current.end - this.current.start > 1800) return;
+    this.track.duplicate(this.active);
+    this.updated(this.active + 1);
+  }
+  volume(db: number) {
+    if (!this.current || !Number.isFinite(db)) return;
+    this.track.replaceClip(this.active, {
+      ...this.current,
+      volume: Math.max(-60, Math.min(12, db)),
+    });
+    this.updated(this.active);
+  }
+  private updated(index: number) {
+    this.draw();
+    this.select(index);
+    this.changed.emit();
+  }
+  grab(e: PointerEvent, index: number, edge: number) {
+    if (e.button !== 0 || this.locked()) return;
+    e.stopPropagation();
+    this.stop();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    this.gesture = { index, edge, x: e.clientX };
+    this.active = index;
+    this.start = lengthOf(this.track.clips.slice(0, index));
+    this.end = this.start + (this.current.end - this.current.start);
+  }
+  slide(e: PointerEvent) {
+    const g = this.gesture;
+    if (!g) return;
+    const view = this.viewport().nativeElement;
+    const delta = ((e.clientX - g.x) / view.scrollWidth) * this.total;
+    const left = lengthOf(this.track.clips.slice(0, g.index));
+    const right = left + (this.current.end - this.current.start);
+    if (g.edge) {
+      const at = Math.round((g.edge < 0 ? left + delta : right + delta) * 1000) / 1000;
+      if (g.edge < 0) this.start = Math.max(left, Math.min(right - 0.01, at));
+      else this.end = Math.min(right, Math.max(left + 0.01, at));
+      this.cursor.set(g.edge < 0 ? this.start : this.end);
+      return;
+    }
+    const at =
+      ((e.clientX - view.getBoundingClientRect().left + view.scrollLeft) / view.scrollWidth) *
+      this.total;
+    let end = 0;
+    const hit = this.track.clips.findIndex((c) => (end += c.end - c.start) > at);
+    this.target = hit < 0 ? this.track.clips.length - 1 : hit;
+  }
+  release(e: PointerEvent) {
+    const g = this.gesture;
+    if (!g) return;
+    this.slide(e);
+    const to = this.target;
+    this.gesture = undefined;
+    this.target = -1;
+    if (!g.edge && to !== g.index) {
+      this.edit('move', g.index, to - g.index);
+      return;
+    }
+    if (g.edge && Math.abs(e.clientX - g.x) > 2) {
+      const left = lengthOf(this.track.clips.slice(0, g.index));
+      this.track.replaceClip(g.index, {
+        ...this.current,
+        start: this.current.start + Math.max(0, this.start - left),
+        end: Math.min(this.current.end, this.current.start + this.end - left),
+      });
+      this.updated(g.index);
+    } else this.select(g.index);
+  }
+  abortGesture() {
+    this.gesture = undefined;
+    this.target = -1;
+    if (this.current) this.select(this.active);
+  }
+
   bars: number[] = [];
+  ticks: number[] = [];
   private anchor?: number;
   private ctx?: AudioContext;
   private audio?: AudioBuffer;
@@ -53,6 +157,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
     this.stop();
     this.track = new Timeline(this.samples().length / this.rate);
     this.zoom = 1;
+    this.active = -1;
     this.start = this.end = 0;
     this.cursor.set(0);
     this.draw();
@@ -60,6 +165,10 @@ export class AudioTimeline implements OnInit, OnDestroy {
   private draw() {
     const data = this.samples();
     const count = 320 * this.zoom;
+    this.ticks = Array.from(
+      { length: 4 * this.zoom + 1 },
+      (_, i) => (i * this.total) / (4 * this.zoom),
+    );
     const bars = Array<number>(count).fill(0);
     let offset = 0,
       peak = 1;
@@ -67,11 +176,12 @@ export class AudioTimeline implements OnInit, OnDestroy {
     for (const clip of this.track.clips) {
       const from = Math.round(clip.start * this.rate),
         to = Math.round(clip.end * this.rate);
-      for (let i = from; i < to; i++) {
-        const k = Math.min(count - 1, Math.floor((offset + i - from) * scale));
-        bars[k] = Math.max(bars[k], Math.abs(data[i]));
-        peak = Math.max(peak, bars[k]);
-      }
+      if (!clip.silence)
+        for (let i = from; i < to; i++) {
+          const k = Math.min(count - 1, Math.floor((offset + i - from) * scale));
+          bars[k] = Math.max(bars[k], Math.abs(data[i]) * 10 ** ((clip.volume ?? 0) / 20));
+          peak = Math.max(peak, bars[k]);
+        }
       offset += to - from;
     }
     this.bars = bars.map((n) => Math.max(2, Math.sqrt(n / peak) * 94));
@@ -96,6 +206,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
     if (e.button !== 0 || this.locked()) return;
     this.stop();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    this.active = -1;
     this.anchor = this.start = this.end = this.point(e);
     this.cursor.set(this.start);
   }
@@ -116,6 +227,9 @@ export class AudioTimeline implements OnInit, OnDestroy {
   }
   select(i: number) {
     this.stop();
+    this.active = i;
+    if (this.current.silence)
+      this.pauseSeconds = Number((this.current.end - this.current.start).toFixed(3));
     this.start = lengthOf(this.track.clips.slice(0, i));
     this.end = this.start + (this.track.clips[i].end - this.track.clips[i].start);
     this.cursor.set(this.start);
@@ -123,12 +237,14 @@ export class AudioTimeline implements OnInit, OnDestroy {
   }
   setPoint(side: 'start' | 'end', value: number) {
     this.stop();
+    this.active = -1;
     this[side] = Math.min(this.total, Math.max(0, value));
     this.cursor.set(this[side]);
     this.center();
   }
   edit(action: 'split' | 'keep' | 'remove' | 'undo' | 'redo' | 'move', index = 0, by = 0) {
     this.stop();
+    this.active = -1;
     const at = action === 'remove' ? this.start : this.cursor();
     if (action === 'split') this.track.split(at);
     else if (action === 'undo' || action === 'redo') this.track[action]();
@@ -146,6 +262,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
   }
   key(e: KeyboardEvent) {
     if (
+      this.gesture ||
       e.repeat ||
       this.locked() ||
       !(e.target instanceof HTMLElement) ||
@@ -179,9 +296,16 @@ export class AudioTimeline implements OnInit, OnDestroy {
     const start = ctx.currentTime + 0.04;
     let when = start;
     for (const c of sliceClips(this.track.clips, from, to)) {
+      if (c.silence) {
+        when += c.end - c.start;
+        continue;
+      }
       const node = ctx.createBufferSource();
       node.buffer = this.audio;
-      node.connect(ctx.destination);
+      const gain = ctx.createGain();
+      gain.gain.value = 10 ** ((c.volume ?? 0) / 20);
+      node.connect(gain);
+      gain.connect(ctx.destination);
       node.start(when, c.start, c.end - c.start);
       this.nodes.push(node);
       when += c.end - c.start;

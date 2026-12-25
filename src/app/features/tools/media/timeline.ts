@@ -12,7 +12,7 @@ export function sliceClips(clips: Range[], from: number, to: number) {
     const next = offset + (c.end - c.start);
     const start = from <= offset ? c.start : c.start + from - offset;
     const end = to >= next ? c.end : c.start + to - offset;
-    if (end - start > 1e-6) result.push({ start, end });
+    if (end - start > 1e-6) result.push({ ...c, start, end });
     offset = next;
   }
   return result;
@@ -40,6 +40,41 @@ export class Timeline {
     if (this.previous.length > 100) this.previous.shift();
     this.future = [];
     this.clips = next;
+  }
+  insertPause(at: number, seconds: number) {
+    if (
+      !Number.isFinite(at) ||
+      at < 0 ||
+      at > this.duration ||
+      !Number.isFinite(seconds) ||
+      seconds < 0.01 ||
+      seconds > 600
+    )
+      return -1;
+    const before = sliceClips(this.clips, 0, at);
+    this.commit([
+      ...before,
+      { start: 0, end: seconds, silence: true },
+      ...sliceClips(this.clips, at, this.duration),
+    ]);
+    return before.length;
+  }
+  replaceClip(index: number, clip: Range) {
+    if (
+      !this.clips[index] ||
+      !(clip.start >= 0 && clip.end - clip.start >= 0.001 && Number.isFinite(clip.end))
+    )
+      return;
+    const next = this.clips.slice();
+    next[index] = clip;
+    this.commit(next);
+  }
+  duplicate(index: number) {
+    const c = this.clips[index];
+    if (!c) return;
+    const next = this.clips.slice();
+    next.splice(index + 1, 0, { ...c });
+    this.commit(next);
   }
   split(at: number) {
     if (at <= 0 || at >= this.duration) return;

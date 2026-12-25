@@ -77,3 +77,35 @@ test('montagem preserva as posições originais depois de mover, recortar e desf
   track.split(1);
   assert.equal(track.canRedo, false);
 });
+
+test('mantém pausas manuais durante cortes, reordenação e remoção automática', () => {
+  const t = new Timeline(4);
+  assert.equal(t.insertPause(1, 1.25), 1);
+  assert.equal(t.duration, 5.25);
+  const gap = t.clips[1];
+  assert.equal(gap.silence, true);
+  assert.deepEqual(audible(new Int16Array(64000), t.clips, -40, 0.6), [gap]);
+  t.split(1.5);
+  assert.equal(t.clips[2].silence, true);
+  t.move(2, 1);
+  t.duplicate(3);
+  assert.equal(t.duration, 6);
+  t.undo();
+  assert.equal(t.duration, 5.25);
+  t.trim(1, 1.5, true);
+  assert.deepEqual(t.clips, [{ start: 0, end: 0.5, silence: true }]);
+});
+test('insere pausas nas pontas e mantém o ganho ao dividir um trecho', () => {
+  const t = new Timeline(3);
+  t.replaceClip(0, { ...t.clips[0], volume: -6 });
+  t.insertPause(0, 1);
+  t.insertPause(t.duration, 2);
+  t.split(2);
+  assert.deepEqual(
+    t.clips.map((c) => c.volume),
+    [undefined, -6, -6, undefined],
+  );
+  assert.equal(t.insertPause(7, 1), -1);
+  assert.equal(t.insertPause(0, NaN), -1);
+  assert.equal(t.duration, 6);
+});
