@@ -1,0 +1,135 @@
+{
+  "data": {
+    "table": ["JSON → Tabela", "JSON → Table", "JSON → Tabla"],
+    "tree": ["JSON → Árvore", "JSON → Tree", "JSON → Árbol"],
+    "path": ["JSONPath"],
+    "csv": ["JSON → CSV"],
+    "json": ["CSV / TSV → JSON"],
+    "yaml": ["JSON → YAML"],
+    "fromyaml": ["YAML → JSON"],
+    "xml": ["JSON → XML"],
+    "fromxml": ["XML → JSON"]
+  },
+  "format": {
+    "sql": ["SQL"],
+    "js": ["JavaScript"],
+    "css": ["CSS"],
+    "html": ["HTML"],
+    "pretty": ["XML"]
+  },
+  "code": {
+    "ts": ["JSON → TypeScript"],
+    "cs": ["JSON → C#"],
+    "record": ["JSON → C# record"],
+    "schema": ["JSON → JSON Schema"],
+    "xcs": ["XML → C#"],
+    "scs": ["CREATE TABLE → C#"],
+    "jsx": ["SVG → JSX"],
+    "fetch": ["cURL → fetch"],
+    "net": ["cURL → C#"]
+  },
+  "db": {
+    "insert": ["JSON → INSERT"],
+    "update": ["JSON → UPDATE"],
+    "create": ["JSON → CREATE TABLE"],
+    "bulk": ["CSV → INSERT"],
+    "in": ["SQL IN (text / UUID)"],
+    "numbers": ["SQL IN (123)"],
+    "params": ["@SQL parameters"],
+    "columns": ["SQL → snake_case"]
+  },
+  "compare": {
+    "diff": ["Diff (text / SQL / schema)"],
+    "djson": ["Diff JSON"],
+    "dxml": ["Diff XML"],
+    "lists": ["A − B"],
+    "intersect": ["A ∩ B"],
+    "duplicates": ["CSV · Duplicados", "CSV · Duplicates", "CSV · Duplicados"]
+  },
+  "codec": {
+    "url": ["URL encode"],
+    "unurl": ["URL decode"],
+    "query": ["URL → JSON"],
+    "qs": ["JSON → Query string"],
+    "entities": ["HTML encode"],
+    "decode": ["HTML decode"],
+    "escape": ["Escape JSON"],
+    "unescape": ["Unescape JSON"],
+    "unicode": ["Unicode → U+"],
+    "invisible": ["Caracteres invisíveis", "Invisible characters", "Caracteres invisibles"],
+    "jwt": [
+      "JWT → JSON (sem verificar assinatura)",
+      "JWT → JSON (signature unchecked)",
+      "JWT → JSON (sin verificar firma)"
+    ]
+  },
+  "files": { "hash": ["SHA-256"], "sha": ["SHA-512"], "image": ["Data URL · Base64"] },
+  "time": {
+    "unix": ["Unix → ISO 8601"],
+    "iso": ["ISO 8601 → Unix"],
+    "cron": ["CRON → 10 datas locais", "CRON → 10 local dates", "CRON → 10 fechas locales"],
+    "schedule": ["HH:mm → CRON"],
+    "base": ["BIN / OCT / DEC / HEX"]
+  },
+  "text": {
+    "clean": ["Remover duplicadas", "Remove duplicates", "Eliminar duplicadas"],
+    "trim": [
+      "Remover espaços e linhas vazias",
+      "Trim and remove blank lines",
+      "Eliminar espacios y líneas vacías"
+    ],
+    "sort": ["Ordenar", "Sort", "Ordenar"],
+    "reverse": ["Inverter", "Reverse", "Invertir"],
+    "number": ["Numerar linhas", "Number lines", "Numerar líneas"],
+    "wrap": ["Prefixo e sufixo", "Prefix and suffix", "Prefijo y sufijo"],
+    "replace": ["Substituir texto", "Replace text", "Reemplazar texto"],
+    "quotes": ["\"a\", \"b\""],
+    "array": ["JSON array"],
+    "count": [
+      "Caracteres / palavras / linhas",
+      "Characters / words / lines",
+      "Caracteres / palabras / líneas"
+    ],
+    "camel": ["camelCase"],
+    "pascal": ["PascalCase"],
+    "snake": ["snake_case"],
+    "kebab": ["kebab-case"],
+    "constant": ["CONSTANT_CASE"],
+    "title": ["Title Case"],
+    "regex": ["Regex"]
+  },
+  "lookup": {
+    "cep": ["CEP → Endereço", "CEP → Address", "CEP → Dirección"],
+    "address": ["Endereço → CEP", "Address → CEP", "Dirección → CEP"],
+    "cities": ["UF → Municípios IBGE", "UF → IBGE cities", "UF → Municipios IBGE"]
+  },
+  "docs": {
+    "pis": ["PIS / PASEP"],
+    "cnh": ["CNH"],
+    "titleid": ["Título de eleitor"],
+    "renavam": ["RENAVAM"],
+    "plate": ["Placa Mercosul"],
+    "legacy": ["Placa ABC-1234"],
+    "phone": ["Celular (DDD)"],
+    "ie": ["Inscrição estadual"],
+    "gtin": ["EAN / GTIN"],
+    "masks": ["Máscaras CPF / CNPJ / CEP", "CPF / CNPJ / CEP masks", "Máscaras CPF / CNPJ / CEP"]
+  },
+  "mock": {
+    "person": ["Pessoas", "People", "Personas"],
+    "company": ["Empresas", "Companies", "Empresas"]
+  },
+  "fiscal": {
+    "55": ["NF-e"],
+    "57": ["CT-e"],
+    "58": ["MDF-e"],
+    "65": ["NFC-e"],
+    "key": [
+      "Validar e decodificar chave",
+      "Validate and decode key",
+      "Validar y decodificar clave"
+    ],
+    "invoice": ["XML → JSON"]
+  },
+  "tables": { "ncm": ["NCM"], "cnae": ["CNAE"] }
+}

@@ -1,3 +1,4 @@
+import dev from './dev-pages.json';
 import media from './media-pages.json';
 import pages from './image-pages.json';
 import voice from './teleprompter.json';
@@ -10,6 +11,38 @@ const labels = {
 export function toolNavigation(lang: SupportedLanguage) {
   return {
     ...labels[lang],
+    devGroups: [
+      {
+        label: { 'pt-BR': 'Desenvolvedores', en: 'Developers', es: 'Desarrolladores' }[lang],
+        items: [
+          dev.json,
+          dev.base64,
+          dev.uuid,
+          dev.data,
+          dev.format,
+          dev.code,
+          dev.db,
+          dev.compare,
+          dev.codec,
+          dev.files,
+          dev.time,
+          dev.text,
+        ].map((p) => p[lang]),
+      },
+      {
+        label: lang === 'en' ? 'Brazil' : 'Brasil',
+        items: [
+          dev.cpf,
+          dev.cnpj,
+          dev.cep,
+          dev.lookup,
+          dev.docs,
+          dev.mock,
+          dev.fiscal,
+          dev.tables,
+        ].map((p) => p[lang]),
+      },
+    ],
     catalog: pages.catalog[lang],
     tele: voice[lang],
     mediaTools: [media.screen, media.audio, media.video, media.convertVideo, media.subtitles].map(

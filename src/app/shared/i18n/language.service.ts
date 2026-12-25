@@ -1,3 +1,4 @@
+import dev from './dev-pages.json';
 import media from './media-pages.json';
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
@@ -6,7 +7,8 @@ import pages from './image-pages.json';
 import tools from './teleprompter.json';
 
 export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
-type Page = 'home' | 'notFound' | 'teleprompter' | keyof typeof pages | keyof typeof media;
+type Page =
+  'home' | 'notFound' | 'teleprompter' | keyof typeof pages | keyof typeof media | keyof typeof dev;
 
 const siteOrigin = 'https://britodev.com.br';
 const languagePaths: Record<SupportedLanguage, string> = {
@@ -701,7 +703,9 @@ export class LanguageService {
   private toolInfo(language: SupportedLanguage) {
     const page = this.currentPage();
     if (page === 'home' || page === 'notFound') return null;
-    return page === 'teleprompter' ? tools[language] : { ...pages, ...media }[page][language];
+    return page === 'teleprompter'
+      ? tools[language]
+      : { ...pages, ...media, ...dev }[page][language];
   }
 
   currentPath(): string {

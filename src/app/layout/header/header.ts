@@ -7,6 +7,7 @@ import { LanguageService, SupportedLanguage } from '../../shared/i18n/language.s
 @Component({
   imports: [LucideGlobe2, LucideMenu, LucideX],
   host: {
+    '(document:keydown.control.k)': 'search($event)',
     '(document:click)': 'dismiss($event)',
     '(document:focusin)': 'dismiss($event)',
     '(document:keydown.escape)': 'escape()',
@@ -21,6 +22,38 @@ export class Header {
   protected readonly isMenuOpen = signal(false);
 
   protected readonly tools = computed(() => toolNavigation(this.i18n.language()));
+  readonly query = signal('');
+  readonly category = signal('');
+  readonly groups = computed(() => {
+    const t = this.tools(),
+      q = this.fold(this.query().trim());
+    return [
+      ...t.devGroups,
+      {
+        label: t.media,
+        items: [{ label: 'Teleprompter', path: t.tele.path, description: '' }, ...t.mediaTools],
+      },
+      { label: t.images, items: [t.editor, ...t.actions] },
+    ].map((g) => ({
+      ...g,
+      items: g.items.filter((a) =>
+        this.fold(a.label + ' ' + a.description + ' ' + g.label).includes(q),
+      ),
+    }));
+  });
+  private fold(s: string) {
+    return s
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+  search(e: Event) {
+    e.preventDefault();
+    if (this.document.defaultView?.matchMedia('(max-width:66rem)').matches)
+      this.isMenuOpen.set(true);
+    this.expanded.set(true);
+    setTimeout(() => this.group().nativeElement.querySelector('input')?.focus());
+  }
   protected readonly expanded = signal(false);
   private readonly group = viewChild.required<ElementRef<HTMLElement>>('group');
   protected dismiss(event: Event) {
