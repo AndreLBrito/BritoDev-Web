@@ -2,6 +2,7 @@ import { Timeline } from '../src/app/features/tools/media/timeline.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  fades,
   captions,
   selection,
   audible,
@@ -108,4 +109,25 @@ test('insere pausas nas pontas e mantém o ganho ao dividir um trecho', () => {
   assert.equal(t.insertPause(7, 1), -1);
   assert.equal(t.insertPause(0, NaN), -1);
   assert.equal(t.duration, 6);
+});
+
+test('cola no cursor sem modificar os trechos de origem e permite desfazer', () => {
+  const timeline = new Timeline(4);
+  const copy = [
+    { start: 2, end: 3, volume: -3, fadeIn: 0.1 },
+    { start: 0, end: 0.5, silence: true },
+  ];
+  assert.equal(timeline.paste(1, copy), true);
+  assert.deepEqual(timeline.clips, [{ start: 0, end: 1 }, ...copy, { start: 1, end: 4 }]);
+  assert.equal(timeline.duration, 5.5);
+  timeline.undo();
+  assert.equal(timeline.duration, 4);
+  assert.equal(timeline.paste(1, [{ start: 0, end: 1800 }]), false);
+});
+test('limita os fades ao tamanho do trecho e mantém entrada e saída na exportação', () => {
+  const clip = { start: 2, end: 3, fadeIn: 1, fadeOut: 1 };
+  assert.deepEqual(fades(clip), { enter: 0.5, exit: 0.5 });
+  const args = command('wav', [clip], true, 0, false, 480, 10).join(' ');
+  assert.match(args, /afade=t=in:d=0.500000/);
+  assert.match(args, /afade=t=out:st=0.500000/);
 });

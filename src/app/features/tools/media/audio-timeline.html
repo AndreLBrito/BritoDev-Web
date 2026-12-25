@@ -1,10 +1,40 @@
 @let c = t();
+<details class="draft" [open]="existing">
+  <summary>
+    {{ c.project }}
+    @if (existing) {
+      · {{ c.resumeEdit }}
+    }
+    @if (draftStatus) {
+      · {{ draftStatus }}
+    }
+  </summary>
+  <small>{{ c.explain }}</small>
+  <div class="row">
+    @if (existing) {
+      <button (click)="restore()">{{ c.resumeEdit }}</button>
+    } @else {
+      <label
+        ><input type="checkbox" [checked]="autosave" (change)="toggleSave()" />{{ c.auto }}</label
+      >
+    }
+    <button (click)="exportProject()">{{ c.exportPlan }}</button>
+    <input hidden #project type="file" accept=".json" (change)="importProject(project)" />
+    <button (click)="project.click()">{{ c.importPlan }}</button>
+    @if (existing || autosave) {
+      <button (click)="forget()">{{ c.delete }}</button>
+    }
+  </div>
+</details>
 <div class="row">
   <button class="primary" (click)="toggle()">
     {{ playing() ? 'Ⅱ ' + c.pause : '▶ ' + c.listen }}
   </button>
   <button (click)="position(0)" [attr.aria-label]="c.rewind" [title]="c.rewind">|◀</button>
   <output>{{ stamp(cursor()) }} / {{ stamp(total) }}</output>
+  @if (canExpand) {
+    <button (click)="expand()">{{ fullscreen() ? c.exitFull : c.full }}</button>
+  }
   <div class="zoom">
     <button [disabled]="zoom === 1" (click)="magnify(0.5)" aria-label="Zoom −">−</button
     >{{ zoom }}×<button [disabled]="zoom >= 32" (click)="magnify(2)" aria-label="Zoom +">+</button>
@@ -58,6 +88,21 @@
   <small>{{ selecting ? c.touchTip : c.tip }}</small
   ><app-audio-shortcuts [t]="c" />
 </div>
+<div class="row">
+  <button (click)="marker()">⚑ {{ c.marker }} <kbd>M</kbd></button>
+  <label><input type="checkbox" [checked]="snap" (change)="snap = !snap" />{{ c.snap }}</label>
+  <label><input type="checkbox" [checked]="loop" (change)="loop = !loop" />{{ c.loop }}</label>
+</div>
+@if (markers.length) {
+  <div class="row marks">
+    @for (m of markers; track m) {
+      <div class="clip">
+        <button [disabled]="m > total" (click)="position(m)">⚑ {{ stamp(m) }}</button
+        ><button (click)="marker(m)" [attr.aria-label]="c.delete + ' ' + stamp(m)">×</button>
+      </div>
+    }
+  </div>
+}
 <div #viewport class="viewport">
   <div class="track" [style.width.%]="zoom * 100">
     <div
@@ -126,6 +171,11 @@
         ></div>
       }
     </div>
+    @for (m of markers; track m) {
+      @if (m <= total) {
+        <div class="flag" [style.left.%]="(100 * m) / total"></div>
+      }
+    }
     <div aria-hidden="true" class="needle" [style.left.%]="(100 * cursor()) / total"></div>
   </div>
 </div>
@@ -135,6 +185,14 @@
   </button>
   <button (click)="edit('remove')" [disabled]="!selected || whole">{{ c.remove }}</button>
   <button (click)="edit('keep')" [disabled]="!selected || whole">{{ c.keep }}</button>
+  <button [disabled]="!selected" (click)="copy()">{{ c.copyClip }}</button>
+  <button [disabled]="!selected || whole" (click)="copy(true)">{{ c.cutClip }}</button>
+  <button [disabled]="!clipboard.length || total + copied > 1800" (click)="paste()">
+    {{ c.pasteClip }}
+    @if (clipboard.length) {
+      · {{ copied.toFixed(2) }}s
+    }
+  </button>
   <button (click)="edit('undo')" [disabled]="!track.canUndo">↶ {{ c.undo }}</button>
   <button (click)="edit('redo')" [disabled]="!track.canRedo">↷ {{ c.redo }}</button>
 </div>
@@ -166,11 +224,24 @@
     <strong>{{ stamp(end - start) }}</strong>
   }
 </div>
-<small>{{ c.moveClip }}</small>
+<small>{{ c.moveClip }} {{ c.clipHint }}</small>
 @if (current) {
   <div class="row inspector">
     <strong>{{ current.silence ? c.gapLabel : c.block }} {{ active + 1 }}</strong>
     @if (!current.silence) {
+      @for (side of fadeSides; track side) {
+        <label
+          >{{ c[side] }}
+          <input
+            type="number"
+            #fade
+            min="0"
+            [max]="current.end - current.start"
+            step=".1"
+            [value]="current[side] ?? 0"
+            (change)="changeFade(side, +fade.value); fade.value = (current[side] ?? 0).toString()"
+        /></label>
+      }
       <label
         >{{ c.clipGain }}
         <input

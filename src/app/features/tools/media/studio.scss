@@ -169,3 +169,12 @@ textarea {
     width: 100%;
   }
 }
+fieldset:fullscreen {
+  display: block;
+  overflow: auto;
+  background: var(--color-surface);
+  padding: clamp(0.75rem, 3vw, 2rem);
+}
+fieldset:fullscreen > .row {
+  margin-top: 1rem;
+}

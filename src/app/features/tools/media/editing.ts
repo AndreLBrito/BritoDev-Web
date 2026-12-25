@@ -1,6 +1,8 @@
 export interface Range {
   silence?: boolean;
   volume?: number;
+  fadeIn?: number;
+  fadeOut?: number;
   start: number;
   end: number;
 }
@@ -63,6 +65,25 @@ export function audible(samples: Int16Array, ranges: Range[], db: number, pause:
   }
   return result;
 }
+export function fades(c: Range) {
+  const length = c.end - c.start;
+  const enter = c.fadeIn ?? 0,
+    exit = c.fadeOut ?? 0;
+  const scale = Math.min(1, length / (enter + exit || length));
+  return { enter: enter * scale, exit: exit * scale };
+}
+function fadeFilters(c: Range) {
+  const { enter, exit } = fades(c);
+  return (
+    (enter ? ',afade=t=in:d=' + enter.toFixed(6) : '') +
+    (exit
+      ? ',afade=t=out:st=' +
+        Math.max(0, c.end - c.start - exit).toFixed(6) +
+        ':d=' +
+        exit.toFixed(6)
+      : '')
+  );
+}
 export function command(
   format: string,
   ranges: Range[],
@@ -120,7 +141,14 @@ export function command(
     if (normalize) af.push('loudnorm=I=-16:TP=-1.5:LRA=11', 'aresample=48000');
     if (gain) af.push('volume=' + gain + 'dB', 'alimiter=level=false');
     // A select filter preserves source order. Concatenate trimmed branches for rearranged clips.
-    if (sound && ranges.length === 1 && !ranges[0].silence && !ranges[0].volume) {
+    if (
+      sound &&
+      ranges.length === 1 &&
+      !ranges[0].silence &&
+      !ranges[0].volume &&
+      !ranges[0].fadeIn &&
+      !ranges[0].fadeOut
+    ) {
       const { start, end } = ranges[0];
       args.push(
         '-map',
@@ -137,7 +165,7 @@ export function command(
     } else if (
       sound &&
       (ranges.length <= 32 ||
-        ranges.some((r) => r.silence || r.volume) ||
+        ranges.some((r) => r.silence || r.volume || r.fadeIn || r.fadeOut) ||
         ranges.some((r, i) => i > 0 && r.start < ranges[i - 1].end))
     ) {
       const count = ranges.filter((r) => !r.silence).length;
@@ -153,7 +181,7 @@ export function command(
             ':end=' +
             r.end.toFixed(6) +
             (r.volume ? ',volume=' + r.volume + 'dB' : '');
-        return filter + ',asetpts=PTS-STARTPTS[part' + i + ']';
+        return filter + ',asetpts=PTS-STARTPTS' + fadeFilters(r) + '[part' + i + ']';
       });
       const parts = ranges.map((_, i) => '[part' + i + ']').join('');
       const chain = [

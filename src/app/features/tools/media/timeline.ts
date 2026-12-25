@@ -76,6 +76,18 @@ export class Timeline {
     next.splice(index + 1, 0, { ...c });
     this.commit(next);
   }
+  paste(at: number, clips: Range[]) {
+    if (!clips.length || at < 0 || at > this.duration || this.duration + lengthOf(clips) > 1800)
+      return false;
+    const next = [
+      ...sliceClips(this.clips, 0, at),
+      ...clips,
+      ...sliceClips(this.clips, at, this.duration),
+    ];
+    if (next.length > 600) return false;
+    this.commit(next);
+    return true;
+  }
   split(at: number) {
     if (at <= 0 || at >= this.duration) return;
     const parts = [...sliceClips(this.clips, 0, at), ...sliceClips(this.clips, at, this.duration)];

@@ -9,7 +9,8 @@ import {
   OnInit,
   OnDestroy,
 } from '@angular/core';
-import { stamp } from './editing';
+import { draftKey, readDraft } from './audio-draft';
+import { stamp, fades, type Range } from './editing';
 import { Timeline, lengthOf, sliceClips } from './timeline';
 import type copy from './copy.json';
 
@@ -18,7 +19,7 @@ import type copy from './copy.json';
   selector: 'app-audio-timeline',
   templateUrl: './audio-timeline.html',
   styleUrls: ['./controls.scss', './audio-timeline.scss'],
-  host: { '(document:keydown)': 'key($event)' },
+  host: { '(document:fullscreenchange)': 'onFull()', '(document:keydown)': 'key($event)' },
 })
 export class AudioTimeline implements OnInit, OnDestroy {
   readonly t = input.required<typeof copy.en>();
@@ -74,7 +75,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
   private updated(index: number) {
     this.draw();
     this.select(index);
-    this.changed.emit();
+    this.commitEdit();
   }
   grab(e: PointerEvent, index: number, edge: number) {
     if (e.button !== 0 || this.locked()) return;
@@ -177,10 +178,163 @@ export class AudioTimeline implements OnInit, OnDestroy {
   get whole() {
     return this.start === 0 && this.end >= this.total - 0.000001;
   }
+  clipboard: Range[] = [];
+  markers: number[] = [];
+  readonly fadeSides = ['fadeIn', 'fadeOut'] as const;
+  snap = false;
+  loop = false;
+  fullscreen = signal(false);
+  canExpand = document.fullscreenEnabled;
+  autosave = false;
+  existing = false;
+  draftStatus = '';
+  private storageKey = '';
+  get copied() {
+    return lengthOf(this.clipboard);
+  }
+  copy(cut = false) {
+    if (!this.selected || (cut && this.whole)) return;
+    this.clipboard = sliceClips(this.track.clips, this.start, this.end);
+    if (cut) this.edit('remove');
+  }
+  paste() {
+    const at = this.cursor();
+    if (!this.track.paste(at, this.clipboard)) return;
+    this.stop();
+    this.active = -1;
+    this.start = at;
+    this.end = Math.min(this.total, at + this.copied);
+    this.cursor.set(this.end);
+    this.draw();
+    this.center();
+    this.commitEdit();
+  }
+  marker(at = this.cursor()) {
+    const found = this.markers.findIndex((m) => Math.abs(m - at) < 0.001);
+    if (found >= 0) this.markers.splice(found, 1);
+    else if (this.markers.length < 200) this.markers.push(at);
+    this.markers.sort((a, b) => a - b);
+    this.saveDraft();
+  }
+  changeFade(side: 'fadeIn' | 'fadeOut', value: number) {
+    if (!this.current || this.current.silence) return;
+    const other = side === 'fadeIn' ? 'fadeOut' : 'fadeIn';
+    const length = this.current.end - this.current.start;
+    const seconds = Math.min(length, Math.max(0, value));
+    this.track.replaceClip(this.active, {
+      ...this.current,
+      [side]: seconds,
+      [other]: Math.min(this.current[other] ?? 0, length - seconds),
+    });
+    this.updated(this.active);
+  }
+  onFull() {
+    this.fullscreen.set(!!document.fullscreenElement);
+  }
+  async expand() {
+    const panel = this.viewport().nativeElement.closest('fieldset');
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await panel?.requestFullscreen();
+    } catch {
+      this.canExpand = false;
+    }
+  }
+  private commitEdit() {
+    this.saveDraft();
+    this.changed.emit();
+  }
+  saveDraft() {
+    if (!this.autosave) return;
+    try {
+      localStorage.setItem(
+        this.storageKey,
+        JSON.stringify({ clips: this.track.clips, markers: this.markers }),
+      );
+      this.existing = false;
+      this.draftStatus = this.t().saved;
+    } catch {
+      this.draftStatus = this.t().draftError;
+    }
+  }
+  exportProject() {
+    const a = document.createElement('a');
+    const snapshot = { source: this.storageKey, clips: this.track.clips, markers: this.markers };
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(snapshot)], { type: 'application/json' }),
+    );
+    a.download = 'britodev-' + Date.now() + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  async importProject(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 250000) throw Error();
+      const raw = await file.text();
+      if (JSON.parse(raw).source !== this.storageKey) throw Error();
+      this.restore(raw);
+    } catch {
+      this.draftStatus = this.t().wrongSource;
+    }
+  }
+  toggleSave() {
+    this.autosave = !this.autosave;
+    if (this.autosave) this.saveDraft();
+    else {
+      this.existing = true;
+      this.draftStatus = '';
+    }
+  }
+  restore(raw?: string) {
+    if ((this.track.canUndo || this.markers.length || this.autosave) && !confirm(this.t().discard))
+      return;
+    try {
+      const draft = readDraft(
+        raw ?? localStorage.getItem(this.storageKey) ?? '',
+        this.samples().length / this.rate,
+      );
+      this.reset();
+      this.track.clips = draft.clips;
+      this.markers = draft.markers;
+      this.draw();
+      this.autosave = !raw;
+      this.draftStatus = '';
+      this.commitEdit();
+    } catch {
+      this.draftStatus = this.t().draftError;
+    }
+  }
+  forget() {
+    if (!confirm(this.t().discard)) return;
+    try {
+      localStorage.removeItem(this.storageKey);
+      this.autosave = false;
+      this.existing = false;
+      this.draftStatus = '';
+    } catch {
+      this.draftStatus = this.t().draftError;
+    }
+  }
   ngOnInit() {
+    this.storageKey = draftKey(this.samples());
+    try {
+      this.existing = !!localStorage.getItem(this.storageKey);
+    } catch {
+      this.draftStatus = this.t().draftError;
+    }
     this.reset();
   }
   reset() {
+    this.markers = [];
+    this.loop = false;
+    if (this.autosave) {
+      this.autosave = false;
+      this.existing = true;
+      this.draftStatus = '';
+    }
     this.clearSelection();
     this.pointer = undefined;
     this.stop();
@@ -226,10 +380,28 @@ export class AudioTimeline implements OnInit, OnDestroy {
   }
   private point(e: PointerEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return Math.min(
+    const time = Math.min(
       this.total,
       Math.max(0, Math.round(((e.clientX - r.left) / r.width) * this.total * 1000) / 1000),
     );
+    if (!this.snap || e.altKey) return time;
+    let nearest = time,
+      distance = (7 * this.total) / r.width;
+    const consider = (point: number) => {
+      const d = Math.abs(time - point);
+      if (d < distance && point <= this.total) {
+        nearest = point;
+        distance = d;
+      }
+    };
+    let edge = 0;
+    consider(edge);
+    for (const clip of this.track.clips) {
+      edge += clip.end - clip.start;
+      consider(edge);
+    }
+    this.markers.forEach(consider);
+    return nearest;
   }
   begin(e: PointerEvent, ruler = false) {
     if (e.button !== 0 || !e.isPrimary || this.locked() || this.pointer || this.gesture) return;
@@ -302,7 +474,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
     if (action === 'move') this.select(index + by);
     this.draw();
     this.center();
-    this.changed.emit();
+    this.commitEdit();
   }
   private locked() {
     return !!this.viewport().nativeElement.closest('fieldset:disabled');
@@ -318,7 +490,15 @@ export class AudioTimeline implements OnInit, OnDestroy {
       (e.code === 'Space' && e.target.closest('button,a'))
     )
       return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && ['KeyC', 'KeyX', 'KeyV'].includes(e.code)) {
+      if (e.code === 'KeyV') {
+        if (!this.clipboard.length) return;
+        this.paste();
+      } else {
+        if (!this.selected || window.getSelection()?.toString()) return;
+        this.copy(e.code === 'KeyX');
+      }
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')
       this.edit(e.shiftKey ? 'redo' : 'undo');
     else if (e.ctrlKey || e.metaKey || e.altKey) return;
     else if (e.key === 'Escape') this.clearSelection();
@@ -328,12 +508,14 @@ export class AudioTimeline implements OnInit, OnDestroy {
       this.position(this.cursor() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.01));
     else if (e.code === 'Space') this.toggle();
     else if (e.key === 'Delete' && this.selected && !this.whole) this.edit('remove');
+    else if (e.code === 'KeyM') this.marker();
     else if (e.code === 'KeyS') this.edit('split');
     else return;
     e.preventDefault();
   }
   toggle() {
     if (this.playing()) this.stop();
+    else if (this.loop && this.selected) this.play(this.start, this.end);
     else this.play(this.cursor() >= this.total ? 0 : this.cursor(), this.total);
   }
   play(from: number, to: number) {
@@ -348,7 +530,18 @@ export class AudioTimeline implements OnInit, OnDestroy {
     }
     const start = ctx.currentTime + 0.04;
     let when = start;
-    for (const c of sliceClips(this.track.clips, from, to)) {
+    let offset = 0;
+    for (const original of this.track.clips) {
+      const next = offset + original.end - original.start;
+      const skip = Math.max(0, from - offset);
+      const duration = Math.min(next, to) - Math.max(offset, from);
+      offset = next;
+      if (duration <= 0) continue;
+      const c = {
+        ...original,
+        start: original.start + skip,
+        end: original.start + skip + duration,
+      };
       if (c.silence) {
         when += c.end - c.start;
         continue;
@@ -356,7 +549,16 @@ export class AudioTimeline implements OnInit, OnDestroy {
       const node = ctx.createBufferSource();
       node.buffer = this.audio;
       const gain = ctx.createGain();
-      gain.gain.value = 10 ** ((c.volume ?? 0) / 20);
+      const level = 10 ** ((c.volume ?? 0) / 20);
+      const { enter, exit } = fades(original);
+      const length = original.end - original.start;
+      const amplitude = (t: number) =>
+        level * Math.max(0, Math.min(1, enter ? t / enter : 1, exit ? (length - t) / exit : 1));
+      gain.gain.setValueAtTime(amplitude(skip), when);
+      for (const t of [enter, length - exit, skip + duration]) {
+        if (t > skip && t <= skip + duration)
+          gain.gain.linearRampToValueAtTime(amplitude(t), when + t - skip);
+      }
       node.connect(gain);
       gain.connect(ctx.destination);
       node.start(when, c.start, c.end - c.start);
@@ -368,6 +570,10 @@ export class AudioTimeline implements OnInit, OnDestroy {
       const at = from + Math.max(0, ctx.currentTime - start);
       this.cursor.set(Math.min(to, at));
       if (at >= to) {
+        if (this.loop && this.selected && from === this.start && to === this.end) {
+          this.play(from, to);
+          return;
+        }
         this.stop();
         return;
       }
