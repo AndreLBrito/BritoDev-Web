@@ -48,7 +48,10 @@ export class Devtools {
         ).join('\n');
       } else {
         value = check(p, this.text, this.mask);
-        if (this.doc) this.status.set(this.t.valid);
+        if (this.doc) {
+          this.status.set(this.t.valid);
+          return;
+        }
       }
       if (!value) throw Error();
       this.results.set(value);
