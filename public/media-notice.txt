@@ -1,0 +1,7 @@
+Processamento local de áudio e vídeo
+FFmpeg.wasm — @ffmpeg/core 0.12.10, GPL-2.0-or-later.
+https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10
+Código e instruções de compilação: https://github.com/ffmpegwasm/ffmpeg.wasm
+O núcleo WebAssembly é distribuído sem alterações, compactado com gzip.
+Licença: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+Reconhecimento de fala: /voice/NOTICE.txt

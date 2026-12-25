@@ -4,19 +4,19 @@
       "path": "pt-br/ferramentas",
       "label": "Ferramentas online gratuitas",
       "title": "Ferramentas online gratuitas | BritoDev",
-      "description": "Edite imagens e leia roteiros com o teleprompter direto no navegador."
+      "description": "Grave a tela, edite áudio, vídeo e imagens, gere legendas e leia roteiros no navegador."
     },
     "en": {
       "path": "en/tools",
       "label": "Free online tools",
       "title": "Free online tools | BritoDev",
-      "description": "Edit images and read scripts with the teleprompter in your browser."
+      "description": "Record your screen, edit audio, video and images, create subtitles and read scripts in your browser."
     },
     "es": {
       "path": "es/herramientas",
       "label": "Herramientas gratuitas en línea",
       "title": "Herramientas gratuitas en línea | BritoDev",
-      "description": "Edita imágenes y lee guiones con el teleprompter desde el navegador."
+      "description": "Graba la pantalla, edita audio, vídeo e imágenes, genera subtítulos y lee guiones en el navegador."
     }
   },
   "editor": {

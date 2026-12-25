@@ -27,3 +27,63 @@
 /es/herramientas/teleprompter*
   ! Permissions-Policy
   Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/pt-br/ferramentas/gravar-tela*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), geolocation=(), microphone=(self)
+
+/en/tools/screen-recorder*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), geolocation=(), microphone=(self)
+
+/es/herramientas/grabar-pantalla*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(self), geolocation=(), microphone=(self)
+
+/pt-br/ferramentas/editar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/en/tools/audio-editor*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/es/herramientas/editar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/pt-br/ferramentas/gravar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/en/tools/record-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/es/herramientas/grabar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/pt-br/ferramentas/cortar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/en/tools/trim-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/es/herramientas/cortar-audio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/pt-br/ferramentas/remover-silencio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/en/tools/remove-silence*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+
+/es/herramientas/eliminar-silencio*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self)

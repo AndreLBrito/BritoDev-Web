@@ -1,0 +1,68 @@
+.row {
+  display: flex;
+  gap: 0.85rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+label {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+button,
+select,
+input,
+a.button {
+  font: inherit;
+  background: var(--color-surface-strong);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-text);
+  padding: 0.55rem 0.85rem;
+  min-height: 2.75rem;
+  max-width: 100%;
+  accent-color: var(--color-lime);
+}
+button,
+select,
+input[type='range'],
+input[type='checkbox'] {
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  min-height: auto;
+  margin-right: 0.45rem;
+}
+button,
+a.button {
+  font-size: 0.9rem;
+  font-weight: 700;
+  border-radius: 2rem;
+}
+.primary,
+a.primary {
+  background: var(--color-lime);
+  color: var(--color-background);
+}
+button:enabled:hover,
+a.button:hover {
+  border-color: var(--color-cyan);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+strong {
+  color: var(--color-lime);
+}
+video,
+audio {
+  display: block;
+  width: 100%;
+  max-height: 45vh;
+  border-radius: var(--radius-small);
+  background: #07080d;
+  margin: 0.75rem 0;
+}
+small {
+  color: var(--color-text-muted);
+}

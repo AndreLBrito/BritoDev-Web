@@ -7,6 +7,11 @@
         >Teleprompter <svg lucideArrowUpRight aria-hidden="true"></svg
       ></a>
       <p>{{ tools.tele.description }}</p>
+      <div class="actions">
+        @for (link of tools.mediaTools; track link.path) {
+          <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+        }
+      </div>
     </section>
     <section>
       <h2><svg lucideImage aria-hidden="true"></svg>{{ tools.images }}</h2>

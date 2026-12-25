@@ -192,4 +192,256 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/girar-imagen/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/girar-imagem/" />
   </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/gravar-tela/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/screen-recorder/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-pantalla/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/screen-recorder/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/screen-recorder/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-pantalla/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/grabar-pantalla/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/screen-recorder/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-pantalla/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-tela/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/gravar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/record-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/record-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/record-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/grabar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/record-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/grabar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gravar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/editar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/audio-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/audio-editor/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/audio-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/editar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/audio-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/cortar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/trim-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/cortar-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/remover-silencio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/remove-silence/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/eliminar-silencio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/remove-silence/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/remove-silence/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/eliminar-silencio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/eliminar-silencio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/remove-silence/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/eliminar-silencio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/remover-silencio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/editar-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/video-editor/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/editar-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-editor/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/editar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/editar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/cortar-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/trim-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/cortar-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/trim-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/cortar-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/cortar-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/converter-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/convert-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/convertir-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/converter-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/convert-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/convertir-video/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/convert-video/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/convertir-video/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/converter-video/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/extrair-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/extract-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/extraer-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/extract-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/extract-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/extraer-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/extraer-audio/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/extract-audio/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/extraer-audio/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/extrair-audio/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/video-para-gif/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-to-gif/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/video-a-gif/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/video-to-gif/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-to-gif/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/video-a-gif/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/video-a-gif/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/video-to-gif/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/video-a-gif/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/video-para-gif/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/pt-br/ferramentas/gerar-legendas/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-subtitles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-subtitulos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/en/tools/generate-subtitles/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-subtitles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-subtitulos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+  </url>
+  <url>
+    <loc>https://britodev.com.br/es/herramientas/generar-subtitulos/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://britodev.com.br/en/tools/generate-subtitles/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://britodev.com.br/es/herramientas/generar-subtitulos/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://britodev.com.br/pt-br/ferramentas/gerar-legendas/" />
+  </url>
 </urlset>

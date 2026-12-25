@@ -44,6 +44,9 @@
             <div>
               <strong>{{ tools().media }}</strong>
               <a [href]="'/' + tools().tele.path + '/'">Teleprompter</a>
+              @for (link of tools().mediaTools; track link.path) {
+                <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+              }
             </div>
             <div>
               <strong>{{ tools().images }}</strong>
