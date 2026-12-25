@@ -1,3 +1,4 @@
+import { AudioShortcuts } from './audio-shortcuts';
 import {
   Component,
   ElementRef,
@@ -13,6 +14,7 @@ import { Timeline, lengthOf, sliceClips } from './timeline';
 import type copy from './copy.json';
 
 @Component({
+  imports: [AudioShortcuts],
   selector: 'app-audio-timeline',
   templateUrl: './audio-timeline.html',
   styleUrls: ['./controls.scss', './audio-timeline.scss'],

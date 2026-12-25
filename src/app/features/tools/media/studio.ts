@@ -1,3 +1,4 @@
+import { AudioShortcuts } from './audio-shortcuts';
 import { AudioTimeline } from './audio-timeline';
 import { Component, OnDestroy, inject, signal, ElementRef, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
@@ -12,7 +13,7 @@ import copy from './copy.json';
 const maxBytes = 150000000;
 @Component({
   selector: 'app-studio',
-  imports: [Recorder, AudioTimeline],
+  imports: [Recorder, AudioTimeline, AudioShortcuts],
   templateUrl: './studio.html',
   styleUrls: ['./controls.scss', './studio.scss'],
 })

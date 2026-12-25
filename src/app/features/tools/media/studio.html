@@ -1,6 +1,11 @@
 <section class="container">
   <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
-  <h1>{{ info.label }}<span>.</span></h1>
+  <div class="row">
+    <h1>{{ info.label }}<span>.</span></h1>
+    @if (voice && !ready() && !recording()) {
+      <app-audio-shortcuts [t]="t" />
+    }
+  </div>
   <p>{{ info.description }}</p>
   <div class="panel">
     @if (screen && !file && !recording()) {

@@ -54,7 +54,10 @@
     {{ c.clearRange }} <kbd>Esc</kbd>
   </button>
 </div>
-<small>{{ c.tip }}</small>
+<div class="row">
+  <small>{{ selecting ? c.touchTip : c.tip }}</small
+  ><app-audio-shortcuts [t]="c" />
+</div>
 <div #viewport class="viewport">
   <div class="track" [style.width.%]="zoom * 100">
     <div
