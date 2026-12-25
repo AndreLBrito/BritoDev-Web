@@ -114,7 +114,11 @@
     "clipHint": "Clique em um bloco para ajustar volume e fades. Copiar e colar funcionam dentro desta edição.",
     "exportPlan": "Baixar edição JSON",
     "importPlan": "Abrir edição JSON",
-    "wrongSource": "Abra o áudio original e selecione a edição correspondente."
+    "wrongSource": "Abra o áudio original e selecione a edição correspondente.",
+    "cueEmpty": "A legenda {n} está vazia. Digite o texto ou remova a linha pelo ×.",
+    "cueStart": "Legenda {n} — informe um início igual ou superior a zero.",
+    "cueEnd": "Legenda {n} — o fim deve ser pelo menos 1 ms após o início.",
+    "cueOverlap": "A legenda {n} começa antes de terminar a anterior. Ajuste os tempos."
   },
   "en": {
     "open": "Open file",
@@ -231,7 +235,11 @@
     "clipHint": "Click a clip to adjust volume and fades. Copy and paste work within this edit.",
     "exportPlan": "Download edit JSON",
     "importPlan": "Open edit JSON",
-    "wrongSource": "Open the original audio and choose its matching edit."
+    "wrongSource": "Open the original audio and choose its matching edit.",
+    "cueEmpty": "Caption {n} is empty. Enter text or remove the row with ×.",
+    "cueStart": "Caption {n} — enter a nonnegative start time.",
+    "cueEnd": "Caption {n} — end at least 1 ms after the start.",
+    "cueOverlap": "Caption {n} overlaps the previous one. Adjust the times."
   },
   "es": {
     "open": "Abrir archivo",
@@ -348,6 +356,10 @@
     "clipHint": "Haz clic en un bloque para ajustar volumen y fundidos. Copia y pega dentro de esta edición.",
     "exportPlan": "Descargar edición JSON",
     "importPlan": "Abrir edición JSON",
-    "wrongSource": "Abre el audio original y selecciona su edición."
+    "wrongSource": "Abre el audio original y selecciona su edición.",
+    "cueEmpty": "El subtítulo {n} está vacío. Escribe el texto o elimina la fila con ×.",
+    "cueStart": "Subtítulo {n} — indica un inicio igual o mayor que cero.",
+    "cueEnd": "Subtítulo {n} — el fin debe ser al menos 1 ms posterior al inicio.",
+    "cueOverlap": "El subtítulo {n} se superpone al anterior. Ajusta los tiempos."
   }
 }

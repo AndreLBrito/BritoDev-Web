@@ -8,7 +8,18 @@ import { LanguageService, SupportedLanguage } from '../../../shared/i18n/languag
 import models from '../teleprompter/models.json';
 import { Recorder } from './recorder';
 import { transcribe } from './transcribe';
-import { Cue, audio, video, types, command, captions, selection, audible, stamp } from './editing';
+import {
+  Cue,
+  audio,
+  video,
+  types,
+  command,
+  captionIssue,
+  captions,
+  selection,
+  audible,
+  stamp,
+} from './editing';
 import copy from './copy.json';
 
 const maxBytes = 150000000;
@@ -408,21 +419,25 @@ export class Studio implements OnDestroy {
       },
     );
   }
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   add() {
+    this.error.set('');
     const start = this.cues().at(-1)?.end ?? 0;
     this.cues.update((items) => [...items, { start, end: start + 2, text: '' }]);
   }
   delete(index: number) {
+    this.error.set('');
     this.cues.update((items) => items.filter((_, i) => i !== index));
   }
   download(format: string) {
     const items = this.cues();
-    if (
-      items.some(
-        (c, i) => !c.text.trim() || c.start < (items[i - 1]?.end ?? 0) || !(c.end > c.start),
-      )
-    ) {
-      this.error.set(this.t.invalid);
+    const issue = captionIssue(items, format);
+    if (issue) {
+      this.error.set(this.t[issue.key].replace('{n}', String(issue.index + 1)));
+      this.host.nativeElement
+        .querySelectorAll('.cue')
+        [issue.index]?.querySelector<HTMLElement>(issue.field)
+        ?.focus();
       return;
     }
     this.error.set('');

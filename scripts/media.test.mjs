@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fades,
+  captionIssue,
   captions,
   selection,
   audible,
@@ -130,4 +131,20 @@ test('limita os fades ao tamanho do trecho e mantém entrada e saída na exporta
   const args = command('wav', [clip], true, 0, false, 480, 10).join(' ');
   assert.match(args, /afade=t=in:d=0.500000/);
   assert.match(args, /afade=t=out:st=0.500000/);
+});
+
+test('identifica a linha que impede a exportação das legendas', () => {
+  const items = Array.from({ length: 37 }, (_, start) => ({ start, end: start + 1, text: 'Olá' }));
+  items[36].text = ' ';
+  assert.equal(captionIssue(items, 'srt').index, 36);
+  assert.equal(captionIssue(items, 'srt').key, 'cueEmpty');
+  items.pop();
+  assert.equal(captionIssue(items, 'srt'), null);
+  items[1].start = 0.5;
+  assert.equal(captionIssue(items, 'vtt').key, 'cueOverlap');
+  assert.equal(captionIssue(items, 'txt'), null);
+  items[1].start = NaN;
+  assert.equal(captionIssue(items, 'srt').key, 'cueStart');
+  items[1].start = 1.99999;
+  assert.equal(captionIssue(items, 'srt').key, 'cueEnd');
 });
