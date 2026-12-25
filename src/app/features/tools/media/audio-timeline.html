@@ -45,68 +45,85 @@
     </button>
   }
 </div>
+<div class="row modes">
+  <button [attr.aria-pressed]="!selecting" (click)="selecting = false">{{ c.seekMode }}</button>
+  <button [attr.aria-pressed]="selecting" (click)="selecting = true">{{ c.selectMode }}</button>
+  <button (click)="mark('start')" aria-keyshortcuts="I">{{ c.markIn }} <kbd>I</kbd></button>
+  <button (click)="mark('end')" aria-keyshortcuts="O">{{ c.markOut }} <kbd>O</kbd></button>
+  <button (click)="clearSelection()" aria-keyshortcuts="Escape">
+    {{ c.clearRange }} <kbd>Esc</kbd>
+  </button>
+</div>
 <small>{{ c.tip }}</small>
 <div #viewport class="viewport">
-  <div class="ruler" aria-hidden="true" [style.width.%]="zoom * 100">
-    @for (tick of ticks; track $index) {
-      <span>{{ stamp(tick).slice(3, -1) }}</span>
-    }
-  </div>
-  <div
-    class="strip"
-    [style.width.%]="zoom * 100"
-    (pointermove)="slide($event)"
-    (pointerup)="release($event)"
-    (pointercancel)="abortGesture()"
-  >
-    @for (clip of track.clips; track $index; let i = $index) {
-      <div
-        class="block"
-        [class.gap]="clip.silence"
-        [class.chosen]="active === i"
-        [class.destination]="target === i"
-        [style.flex-grow]="clip.end - clip.start"
-      >
-        <span class="edge" [title]="c.trimLeft" (pointerdown)="grab($event, i, -1)"></span>
-        <button
-          [title]="(clip.silence ? c.gapLabel : c.block) + ' ' + (i + 1)"
-          (pointerdown)="grab($event, i, 0)"
-          (click)="$event.detail === 0 && select(i)"
-        >
-          {{ clip.silence ? 'Ⅱ ' + c.gapLabel : c.block + ' ' + (i + 1) }} ·
-          {{ (clip.end - clip.start).toFixed(2) }}s
-        </button>
-        <span class="edge" [title]="c.trimRight" (pointerdown)="grab($event, i, 1)"></span>
-      </div>
-    }
-  </div>
-  <div
-    class="waveform"
-    aria-hidden="true"
-    [style.width.%]="zoom * 100"
-    (pointerdown)="begin($event)"
-    (pointermove)="drag($event)"
-    (pointerup)="finish($event)"
-    (pointercancel)="cancelDrag()"
-  >
-    @for (h of bars; track $index) {
-      <i [style.height.%]="h"></i>
-    }
-    <div class="pieces">
-      @for (clip of track.clips; track $index) {
-        <span [class.gap]="clip.silence" [style.flex-grow]="clip.end - clip.start">{{
-          $index + 1
-        }}</span>
+  <div class="track" [style.width.%]="zoom * 100">
+    <div
+      class="ruler"
+      aria-hidden="true"
+      (pointerdown)="begin($event, true)"
+      (pointermove)="drag($event)"
+      (pointerup)="finish($event)"
+      (pointercancel)="cancelDrag()"
+    >
+      @for (tick of ticks; track $index) {
+        <span>{{ stamp(tick).slice(3, -1) }}</span>
       }
     </div>
-    @if (selected) {
-      <div
-        class="selection"
-        [style.left.%]="(100 * start) / total"
-        [style.width.%]="(100 * (end - start)) / total"
-      ></div>
-    }
-    <div class="needle" [style.left.%]="(100 * cursor()) / total"></div>
+    <div
+      class="strip"
+      (pointermove)="slide($event)"
+      (pointerup)="release($event)"
+      (pointercancel)="abortGesture()"
+    >
+      @for (clip of track.clips; track $index; let i = $index) {
+        <div
+          class="block"
+          [class.gap]="clip.silence"
+          [class.chosen]="active === i"
+          [class.destination]="target === i"
+          [style.flex-grow]="clip.end - clip.start"
+        >
+          <span class="edge" [title]="c.trimLeft" (pointerdown)="grab($event, i, -1)"></span>
+          <button
+            [title]="(clip.silence ? c.gapLabel : c.block) + ' ' + (i + 1)"
+            (pointerdown)="grab($event, i, 0)"
+            (click)="$event.detail === 0 && select(i)"
+          >
+            {{ clip.silence ? 'Ⅱ ' + c.gapLabel : c.block + ' ' + (i + 1) }} ·
+            {{ (clip.end - clip.start).toFixed(2) }}s
+          </button>
+          <span class="edge" [title]="c.trimRight" (pointerdown)="grab($event, i, 1)"></span>
+        </div>
+      }
+    </div>
+    <div
+      class="waveform"
+      [class.selecting]="selecting"
+      aria-hidden="true"
+      (pointerdown)="begin($event)"
+      (pointermove)="drag($event)"
+      (pointerup)="finish($event)"
+      (pointercancel)="cancelDrag()"
+    >
+      @for (h of bars; track $index) {
+        <i [style.height.%]="h"></i>
+      }
+      <div class="pieces">
+        @for (clip of track.clips; track $index) {
+          <span [class.gap]="clip.silence" [style.flex-grow]="clip.end - clip.start">{{
+            $index + 1
+          }}</span>
+        }
+      </div>
+      @if (selected) {
+        <div
+          class="selection"
+          [style.left.%]="(100 * start) / total"
+          [style.width.%]="(100 * (end - start)) / total"
+        ></div>
+      }
+    </div>
+    <div aria-hidden="true" class="needle" [style.left.%]="(100 * cursor()) / total"></div>
   </div>
 </div>
 <div class="row">

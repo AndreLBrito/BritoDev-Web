@@ -43,8 +43,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
   position(time: number) {
     this.stop();
     this.active = -1;
-    this.start = this.end = Math.min(this.total, Math.max(0, time));
-    this.cursor.set(this.start);
+    this.cursor.set(Math.min(this.total, Math.max(0, time)));
     this.center();
   }
   insert() {
@@ -135,7 +134,33 @@ export class AudioTimeline implements OnInit, OnDestroy {
 
   bars: number[] = [];
   ticks: number[] = [];
-  private anchor?: number;
+  selecting = false;
+  private pointer?: {
+    id: number;
+    at: number;
+    x: number;
+    select: boolean;
+    shift: boolean;
+    previous: number;
+    moved: boolean;
+    resume: boolean;
+  };
+  clearSelection() {
+    this.active = -1;
+    this.selecting = false;
+    this.start = this.end = 0;
+  }
+  mark(side: 'start' | 'end') {
+    this.active = -1;
+    const t = this.cursor();
+    if (side === 'start') {
+      this.start = t;
+      if (this.end <= t) this.end = t;
+    } else {
+      this.end = t;
+      if (this.start > t) this.start = t;
+    }
+  }
   private ctx?: AudioContext;
   private audio?: AudioBuffer;
   private nodes: AudioBufferSourceNode[] = [];
@@ -154,6 +179,8 @@ export class AudioTimeline implements OnInit, OnDestroy {
     this.reset();
   }
   reset() {
+    this.clearSelection();
+    this.pointer = undefined;
     this.stop();
     this.track = new Timeline(this.samples().length / this.rate);
     this.zoom = 1;
@@ -202,28 +229,46 @@ export class AudioTimeline implements OnInit, OnDestroy {
       Math.max(0, Math.round(((e.clientX - r.left) / r.width) * this.total * 1000) / 1000),
     );
   }
-  begin(e: PointerEvent) {
-    if (e.button !== 0 || this.locked()) return;
+  begin(e: PointerEvent, ruler = false) {
+    if (e.button !== 0 || !e.isPrimary || this.locked() || this.pointer || this.gesture) return;
+    const at = this.point(e);
+    const select = e.shiftKey || (!ruler && this.selecting);
+    this.pointer = {
+      id: e.pointerId,
+      at,
+      x: e.clientX,
+      select,
+      shift: e.shiftKey,
+      previous: this.cursor(),
+      moved: false,
+      resume: !select && this.playing(),
+    };
     this.stop();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     this.active = -1;
-    this.anchor = this.start = this.end = this.point(e);
-    this.cursor.set(this.start);
+    this.drag(e);
   }
   drag(e: PointerEvent) {
-    if (this.anchor === undefined) return;
-    const at = this.point(e);
-    this.start = Math.min(this.anchor, at);
-    this.end = Math.max(this.anchor, at);
+    const p = this.pointer;
+    if (!p || p.id !== e.pointerId) return;
+    if (Math.abs(e.clientX - p.x) > 3) p.moved = true;
+    const at = p.moved ? this.point(e) : p.at;
     this.cursor.set(at);
+    if (p.select) {
+      const anchor = p.shift && !p.moved ? p.previous : p.at;
+      this.start = Math.min(anchor, at);
+      this.end = Math.max(anchor, at);
+    }
   }
   finish(e: PointerEvent) {
+    const p = this.pointer;
+    if (!p || p.id !== e.pointerId) return;
     this.drag(e);
-    this.anchor = undefined;
-    if (this.selected) this.cursor.set(this.start);
+    this.pointer = undefined;
+    if (p.resume && this.cursor() < this.total) this.play(this.cursor(), this.total);
   }
   cancelDrag() {
-    this.anchor = undefined;
+    this.pointer = undefined;
   }
   select(i: number) {
     this.stop();
@@ -263,7 +308,8 @@ export class AudioTimeline implements OnInit, OnDestroy {
   key(e: KeyboardEvent) {
     if (
       this.gesture ||
-      e.repeat ||
+      this.pointer ||
+      (e.repeat && !['ArrowLeft', 'ArrowRight'].includes(e.key)) ||
       this.locked() ||
       !(e.target instanceof HTMLElement) ||
       e.target.closest('input,select,textarea,audio,video,dialog,[contenteditable]') ||
@@ -273,6 +319,11 @@ export class AudioTimeline implements OnInit, OnDestroy {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z')
       this.edit(e.shiftKey ? 'redo' : 'undo');
     else if (e.ctrlKey || e.metaKey || e.altKey) return;
+    else if (e.key === 'Escape') this.clearSelection();
+    else if (e.code === 'KeyI') this.mark('start');
+    else if (e.code === 'KeyO') this.mark('end');
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      this.position(this.cursor() + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.01));
     else if (e.code === 'Space') this.toggle();
     else if (e.key === 'Delete' && this.selected && !this.whole) this.edit('remove');
     else if (e.code === 'KeyS') this.edit('split');

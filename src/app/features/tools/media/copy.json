@@ -55,7 +55,7 @@
     "screenHint": "Ative o áudio compartilhado para gravar o som da aba ou do sistema. Use fones para evitar retorno pelo microfone.",
     "listen": "Ouvir montagem",
     "rewind": "Voltar ao início",
-    "tip": "Clique na onda para posicionar o cursor ou arraste para selecionar. Espaço reproduz, S divide e Delete exclui.",
+    "tip": "Clique ou arraste para mover a agulha. Shift + clique seleciona a partir da agulha. Shift + arraste marca um trecho. Use ← e → para ajustar 0,01 s.",
     "split": "Dividir aqui",
     "undo": "Desfazer",
     "redo": "Refazer",
@@ -73,7 +73,12 @@
     "trimLeft": "Aparar início",
     "trimRight": "Aparar fim",
     "clipGain": "Volume do trecho (dB)",
-    "position": "Cursor (s)"
+    "position": "Cursor (s)",
+    "seekMode": "Mover agulha",
+    "selectMode": "Selecionar",
+    "markIn": "Marcar início",
+    "markOut": "Marcar fim",
+    "clearRange": "Limpar seleção"
   },
   "en": {
     "open": "Open file",
@@ -131,7 +136,7 @@
     "screenHint": "Enable shared audio to record tab or system sound. Use headphones to prevent microphone feedback.",
     "listen": "Play mix",
     "rewind": "Rewind",
-    "tip": "Click the waveform to position the playhead or drag to select. Space plays, S splits, Delete removes.",
+    "tip": "Click or drag to seek. Shift + click selects from the playhead. Shift + drag selects a range. Use ← and → to move by 0.01 s.",
     "split": "Split here",
     "undo": "Undo",
     "redo": "Redo",
@@ -149,7 +154,12 @@
     "trimLeft": "Trim start",
     "trimRight": "Trim end",
     "clipGain": "Clip volume (dB)",
-    "position": "Playhead (s)"
+    "position": "Playhead (s)",
+    "seekMode": "Move playhead",
+    "selectMode": "Select range",
+    "markIn": "Mark in",
+    "markOut": "Mark out",
+    "clearRange": "Clear selection"
   },
   "es": {
     "open": "Abrir archivo",
@@ -207,7 +217,7 @@
     "screenHint": "Activa el audio compartido para grabar el sonido de la pestaña o del sistema. Usa auriculares para evitar el eco.",
     "listen": "Reproducir montaje",
     "rewind": "Volver al inicio",
-    "tip": "Haz clic en la onda para situar el cursor o arrastra para seleccionar. Espacio reproduce, S divide y Supr elimina.",
+    "tip": "Haz clic o arrastra para mover el cursor. Mayús + clic selecciona desde el cursor. Mayús + arrastre marca un tramo. Usa ← y → para ajustar 0,01 s.",
     "split": "Dividir aquí",
     "undo": "Deshacer",
     "redo": "Rehacer",
@@ -225,6 +235,11 @@
     "trimLeft": "Recortar inicio",
     "trimRight": "Recortar final",
     "clipGain": "Volumen del clip (dB)",
-    "position": "Cursor (s)"
+    "position": "Cursor (s)",
+    "seekMode": "Mover cursor",
+    "selectMode": "Seleccionar",
+    "markIn": "Marcar inicio",
+    "markOut": "Marcar fin",
+    "clearRange": "Borrar selección"
   }
 }

@@ -28,7 +28,7 @@ output {
   height: 9rem;
   display: flex;
   align-items: center;
-  cursor: crosshair;
+  cursor: ew-resize;
   touch-action: pan-y;
   background:
     repeating-linear-gradient(90deg, #ffffff12 0 1px, transparent 1px 5%), var(--color-background);
@@ -185,4 +185,43 @@ input {
   .ruler span:nth-child(even) {
     display: none;
   }
+}
+
+.track {
+  position: relative;
+  overflow: hidden;
+}
+.ruler {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.waveform.selecting {
+  cursor: crosshair;
+}
+.needle {
+  pointer-events: none;
+  z-index: 2;
+  transform: translateX(-1px);
+}
+.needle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -6px;
+  width: 14px;
+  height: 17px;
+  background: white;
+  clip-path: polygon(0 0, 100% 0, 100% 63%, 50% 100%, 0 63%);
+}
+.modes [aria-pressed='true'] {
+  background: var(--color-cyan);
+  color: var(--color-background);
+}
+kbd {
+  font: 0.75rem var(--font-mono);
+  padding: 0.12rem 0.28rem;
+  border-radius: 0.25rem;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
 }
