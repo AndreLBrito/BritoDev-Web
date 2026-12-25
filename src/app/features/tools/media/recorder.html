@@ -44,7 +44,7 @@
   </div>
 } @else {
   @if (preview()) {
-    <video autoplay muted playsinline [srcObject]="preview()"></video>
+    <video autoplay [muted]="true" playsinline [srcObject]="preview()"></video>
   }
   <div class="row">
     <strong>{{ clock() || c.loading }}</strong>

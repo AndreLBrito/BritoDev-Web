@@ -99,7 +99,16 @@ export class Studio implements OnDestroy {
       this.error.set(this.t.large);
       return;
     }
-    if (this.screen) return;
+    if (this.screen) {
+      // MediaRecorder writes a live stream. Rebuild the index without re-encoding.
+      this.run(['-map', '0', '-c', 'copy'], file.name, (bytes) => {
+        this.cancel();
+        URL.revokeObjectURL(this.url);
+        this.file = new File([bytes], file.name, { type: file.type });
+        this.url = URL.createObjectURL(this.file);
+      });
+      return;
+    }
     this.analyze();
   }
   analyze() {
@@ -155,7 +164,7 @@ export class Studio implements OnDestroy {
     analysis = false,
   ) {
     this.player()?.nativeElement.pause();
-    this.busy.set(analysis ? this.t.loading : this.t.export);
+    this.busy.set(this.screen ? this.t.indexing : analysis ? this.t.loading : this.t.export);
     this.error.set('');
     this.progress.set(-1);
     const worker = (this.worker ??= new Worker('/media-engine.js'));
@@ -163,7 +172,14 @@ export class Studio implements OnDestroy {
       if (this.worker !== worker) return;
       this.cancel();
       if (analysis && this.isVideo && !this.subtitles && this.duration > 0) this.videoOnly();
-      else this.error.set(analysis && this.isVideo ? this.t.audioOnly : this.t.error);
+      else
+        this.error.set(
+          this.screen
+            ? this.t.indexError
+            : analysis && this.isVideo
+              ? this.t.audioOnly
+              : this.t.error,
+        );
     };
     worker.onerror = fail;
     worker.onmessage = ({ data }) => {
@@ -358,6 +374,10 @@ export class Studio implements OnDestroy {
     link.download = this.base + '.' + format;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  }
+  cancelIndex() {
+    this.cancel();
+    if (this.screen) this.error.set(this.t.indexError);
   }
   cancel() {
     this.worker?.terminate();

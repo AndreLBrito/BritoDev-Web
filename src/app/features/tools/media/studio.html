@@ -3,6 +3,9 @@
   <h1>{{ info.label }}<span>.</span></h1>
   <p>{{ info.description }}</p>
   <div class="panel">
+    @if (screen && !file && !recording()) {
+      <small>{{ t.screenHint }}</small>
+    }
     @if (!file) {
       @if (screen || voice) {
         <app-media-recorder
@@ -33,7 +36,7 @@
     } @else {
       <div class="row">
         <b>{{ file.name }}</b>
-        @if (recorded) {
+        @if (recorded && (!screen || !busy())) {
           <a class="button primary" [href]="url" [download]="file.name">{{ t.original }}</a>
         }
         <button (click)="replace()">{{ t.replace }}</button>
@@ -41,7 +44,9 @@
       @if (recorded) {
         <small>{{ t.leave }}</small>
       }
-      @if (isVideo) {
+      @if (screen && busy()) {
+        <small>{{ t.leave }}</small>
+      } @else if (isVideo) {
         <video
           #player
           controls
@@ -339,7 +344,7 @@
         @if (progress() >= 0) {
           {{ progress() }}%
         }
-        <button (click)="cancel()">{{ t.cancel }}</button>
+        <button (click)="cancelIndex()">{{ t.cancel }}</button>
       </div>
     }
     @if (error()) {
@@ -350,7 +355,7 @@
       @if (!screen) {
         {{ t.limits }}
       } @else {
-        150 MB · 30 min
+        150 MB · 30 min · FFmpeg ~10 MB
       }
     </small>
   </div>

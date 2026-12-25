@@ -27,7 +27,7 @@ export class Capture {
     this.videos.push(v);
     v.muted = true;
     v.playsInline = true;
-    v.srcObject = stream;
+    v.srcObject = new MediaStream(stream.getVideoTracks());
     await v.play();
     return v;
   }

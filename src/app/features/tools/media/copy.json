@@ -49,7 +49,10 @@
     "audioOnly": "Este arquivo não tem áudio decodificável.",
     "limit": "A gravação foi encerrada no limite de edição. Baixe o original.",
     "camera": "Com webcam, mantenha esta aba visível durante a gravação.",
-    "discard": "Descartar a gravação ou edição atual?"
+    "discard": "Descartar a gravação ou edição atual?",
+    "indexing": "Finalizando vídeo",
+    "indexError": "Não foi possível criar o índice. Baixe o original, que pode estar sem duração.",
+    "screenHint": "Ative o áudio compartilhado para gravar o som da aba ou do sistema. Use fones para evitar retorno pelo microfone."
   },
   "en": {
     "open": "Open file",
@@ -101,7 +104,10 @@
     "audioOnly": "No decodable audio found.",
     "limit": "Recording stopped at the editing limit. Download the original.",
     "camera": "Keep this tab visible when recording with a webcam.",
-    "discard": "Discard the current recording or edits?"
+    "discard": "Discard the current recording or edits?",
+    "indexing": "Finalizing video",
+    "indexError": "Could not build the index. Download the original, which may lack duration metadata.",
+    "screenHint": "Enable shared audio to record tab or system sound. Use headphones to prevent microphone feedback."
   },
   "es": {
     "open": "Abrir archivo",
@@ -153,6 +159,9 @@
     "audioOnly": "No hay audio compatible.",
     "limit": "La grabación se detuvo en el límite de edición. Descarga el original.",
     "camera": "Mantén esta pestaña visible al grabar con cámara.",
-    "discard": "¿Descartar la grabación o los cambios actuales?"
+    "discard": "¿Descartar la grabación o los cambios actuales?",
+    "indexing": "Finalizando vídeo",
+    "indexError": "No se pudo crear el índice. Descarga el original, que podría no indicar la duración.",
+    "screenHint": "Activa el audio compartido para grabar el sonido de la pestaña o del sistema. Usa auriculares para evitar el eco."
   }
 }

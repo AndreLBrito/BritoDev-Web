@@ -17,7 +17,7 @@ export class Recorder implements OnDestroy {
   readonly preview = signal<MediaStream | null>(null);
   readonly clock = signal('');
   readonly notice = signal('');
-  options = { mic: true, camera: false, system: true, corner: 0, delay: false };
+  options = { mic: true, camera: false, system: false, corner: 0, delay: false };
   private capture?: Capture;
   private recorder?: MediaRecorder;
   private timer?: number;
@@ -35,7 +35,7 @@ export class Recorder implements OnDestroy {
       });
       if (this.capture !== capture) return;
       if (noSystem) this.notice.set(this.t().noSystem);
-      if (this.screen()) this.preview.set(output);
+      if (this.screen()) this.preview.set(new MediaStream(output.getVideoTracks()));
       trigger.onended = () => this.stop();
       if (this.options.delay) {
         for (let i = 3; i > 0; i--) {
