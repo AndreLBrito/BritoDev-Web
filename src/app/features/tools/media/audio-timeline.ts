@@ -1,3 +1,4 @@
+import { TimelinePointer, timeAt } from './timeline-pointer';
 import { AudioShortcuts } from './audio-shortcuts';
 import {
   Component,
@@ -138,16 +139,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
   bars: number[] = [];
   ticks: number[] = [];
   selecting = false;
-  private pointer?: {
-    id: number;
-    at: number;
-    x: number;
-    select: boolean;
-    shift: boolean;
-    previous: number;
-    moved: boolean;
-    resume: boolean;
-  };
+  private pointer?: TimelinePointer;
   clearSelection() {
     this.active = -1;
     this.selecting = false;
@@ -380,10 +372,7 @@ export class AudioTimeline implements OnInit, OnDestroy {
   }
   private point(e: PointerEvent) {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const time = Math.min(
-      this.total,
-      Math.max(0, Math.round(((e.clientX - r.left) / r.width) * this.total * 1000) / 1000),
-    );
+    const time = timeAt(e, this.total);
     if (!this.snap || e.altKey) return time;
     let nearest = time,
       distance = (7 * this.total) / r.width;
@@ -407,31 +396,19 @@ export class AudioTimeline implements OnInit, OnDestroy {
     if (e.button !== 0 || !e.isPrimary || this.locked() || this.pointer || this.gesture) return;
     const at = this.point(e);
     const select = e.shiftKey || (!ruler && this.selecting);
-    this.pointer = {
-      id: e.pointerId,
-      at,
-      x: e.clientX,
-      select,
-      shift: e.shiftKey,
-      previous: this.cursor(),
-      moved: false,
-      resume: !select && this.playing(),
-    };
+    this.pointer = new TimelinePointer(e, at, this.cursor(), select, this.playing());
     this.stop();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     this.active = -1;
     this.drag(e);
   }
   drag(e: PointerEvent) {
     const p = this.pointer;
     if (!p || p.id !== e.pointerId) return;
-    if (Math.abs(e.clientX - p.x) > 3) p.moved = true;
-    const at = p.moved ? this.point(e) : p.at;
+    const { at, range } = p.update(e, this.point(e));
     this.cursor.set(at);
-    if (p.select) {
-      const anchor = p.shift && !p.moved ? p.previous : p.at;
-      this.start = Math.min(anchor, at);
-      this.end = Math.max(anchor, at);
+    if (range) {
+      this.start = range.start;
+      this.end = range.end;
     }
   }
   finish(e: PointerEvent) {

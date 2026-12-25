@@ -1,3 +1,4 @@
+import { TimelinePointer, timeAt } from './timeline-pointer';
 import { AudioShortcuts } from './audio-shortcuts';
 import { AudioTimeline } from './audio-timeline';
 import { Component, OnDestroy, inject, signal, ElementRef, viewChild } from '@angular/core';
@@ -13,6 +14,7 @@ import copy from './copy.json';
 const maxBytes = 150000000;
 @Component({
   selector: 'app-studio',
+  host: { '(document:keydown)': 'key($event)' },
   imports: [Recorder, AudioTimeline, AudioShortcuts],
   templateUrl: './studio.html',
   styleUrls: ['./controls.scss', './studio.scss'],
@@ -212,6 +214,7 @@ export class Studio implements OnDestroy {
   }
   reset() {
     this.timeline()?.reset();
+    this.selecting = false;
     this.start = 0;
     this.end = this.duration;
     this.remove = false;
@@ -240,38 +243,83 @@ export class Studio implements OnDestroy {
     this.invalidate();
   }
   playhead = 0;
-  private anchor?: number;
-  private position(e: PointerEvent) {
-    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    return Math.min(
-      this.duration,
-      Math.max(0, Math.round(((e.clientX - r.left) / r.width) * this.duration * 1000) / 1000),
+  selecting = false;
+  private pointer?: TimelinePointer;
+  begin(e: PointerEvent, ruler = false) {
+    if (this.busy() || e.button !== 0 || !e.isPrimary || this.pointer) return;
+    const player = this.player()?.nativeElement;
+    if (!player) return;
+    this.pointer = new TimelinePointer(
+      e,
+      timeAt(e, this.duration),
+      player.currentTime,
+      e.shiftKey || (!ruler && this.selecting),
+      !player.paused,
     );
-  }
-  begin(e: PointerEvent) {
-    if (this.busy() || e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    this.anchor = this.position(e);
+    player.pause();
+    this.drag(e);
   }
   drag(e: PointerEvent) {
-    if (this.anchor === undefined) return;
-    const time = this.position(e);
-    if (Math.abs(time - this.anchor) < 0.01) return;
-    this.start = Math.min(this.anchor, time);
-    this.end = Math.max(this.anchor, time);
-    this.invalidate();
+    if (!this.pointer || this.pointer.id !== e.pointerId) return;
+    const { at, range } = this.pointer.update(e, timeAt(e, this.duration));
+    if (range) {
+      this.start = range.start;
+      this.end = range.end;
+      this.invalidate();
+    }
+    this.seek(at);
   }
   finish(e: PointerEvent) {
-    if (this.anchor === undefined) return;
-    this.drag(e);
-    this.seek(Math.abs(this.position(e) - this.anchor) < 0.01 ? this.anchor : this.start);
-    this.anchor = undefined;
+    if (!this.pointer || this.pointer.id !== e.pointerId) return;
+    if (e.type === 'pointerup') this.drag(e);
+    const resume = this.pointer.resume;
+    this.pointer = undefined;
+    if (resume && this.playhead < this.duration)
+      void this.player()
+        ?.nativeElement.play()
+        .catch(() => this.error.set(this.t.preview));
+  }
+  clearSelection() {
+    this.selecting = false;
+    this.start = 0;
+    this.end = this.duration;
+    this.remove = false;
+    this.invalidate();
+  }
+  key(e: KeyboardEvent) {
+    const player = this.player()?.nativeElement;
+    if (
+      !player ||
+      !this.ready() ||
+      this.voice ||
+      this.subtitles ||
+      this.busy() ||
+      this.pointer ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      !(e.target instanceof HTMLElement) ||
+      e.target.closest('input,textarea,select,dialog,video,audio,[contenteditable]')
+    )
+      return;
+    if (e.key === 'Escape') this.clearSelection();
+    else if (e.code === 'KeyI') this.mark(true);
+    else if (e.code === 'KeyO') this.mark(false);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      player.pause();
+      this.seek(player.currentTime + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.01));
+    } else if (e.code === 'Space' && !e.target.closest('button,a') && !e.repeat) {
+      if (player.paused) void player.play().catch(() => this.error.set(this.t.preview));
+      else player.pause();
+    } else return;
+    e.preventDefault();
   }
   seek(start: number, end = 0) {
     const player = this.player()?.nativeElement;
     if (!player) return;
     this.until = end;
-    player.currentTime = start;
+    this.playhead = Math.min(this.duration || start, Math.max(0, start));
+    player.currentTime = this.playhead;
     if (end) void player.play().catch(() => this.error.set(this.t.preview));
   }
   tick(player: HTMLMediaElement) {
@@ -283,8 +331,13 @@ export class Studio implements OnDestroy {
   }
   mark(start: boolean) {
     const time = this.player()?.nativeElement.currentTime ?? 0;
-    if (start) this.start = time;
-    else this.end = time;
+    if (start) {
+      this.start = time;
+      if (this.end <= time) this.end = this.duration;
+    } else {
+      this.end = time;
+      if (this.start >= time) this.start = 0;
+    }
     this.invalidate();
   }
   export() {
@@ -403,7 +456,7 @@ export class Studio implements OnDestroy {
     this.samples = undefined;
     this.duration = 0;
     this.playhead = 0;
-    this.anchor = undefined;
+    this.pointer = undefined;
     this.until = 0;
     this.previewError = false;
     this.ready.set(false);

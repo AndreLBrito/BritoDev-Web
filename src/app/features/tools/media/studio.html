@@ -157,8 +157,39 @@
           @if (voice && samples) {
             <app-audio-timeline [samples]="samples" [t]="t" (changed)="invalidate()" />
           } @else {
+            <div class="row modes">
+              <button [attr.aria-pressed]="!selecting" (click)="selecting = false">
+                {{ t.seekMode }}
+              </button>
+              <button [attr.aria-pressed]="selecting" (click)="selecting = true">
+                {{ t.selectMode }}
+              </button>
+              <button (click)="mark(true)" aria-keyshortcuts="I">
+                {{ t.markIn }} <kbd>I</kbd>
+              </button>
+              <button (click)="mark(false)" aria-keyshortcuts="O">
+                {{ t.markOut }} <kbd>O</kbd>
+              </button>
+              <button (click)="clearSelection()" aria-keyshortcuts="Escape">
+                {{ t.clearRange }} <kbd>Esc</kbd>
+              </button>
+            </div>
+            <small>{{ selecting ? t.touchTip : t.tip }}</small>
+            <div
+              class="ruler"
+              aria-hidden="true"
+              (pointerdown)="begin($event, true)"
+              (pointermove)="drag($event)"
+              (pointerup)="finish($event)"
+              (pointercancel)="finish($event)"
+            >
+              @for (fraction of [0, 0.25, 0.5, 0.75, 1]; track fraction) {
+                <span>{{ stamp(duration * fraction).slice(3, -1) }}</span>
+              }
+            </div>
             <div
               class="wave"
+              [class.selecting]="selecting"
               aria-hidden="true"
               (pointerdown)="begin($event)"
               (pointermove)="drag($event)"
@@ -171,24 +202,24 @@
               }
               <div
                 class="range"
+                [class.excluded]="remove"
                 [style.left.%]="(start / duration) * 100"
                 [style.width.%]="((end - start) / duration) * 100"
               ></div>
             </div>
             <div class="row">
-              <button (click)="seek(start, end)" [disabled]="end <= start">▶ {{ t.play }}</button>
+              <button class="primary" (click)="seek(start, end)" [disabled]="end <= start">
+                ▶ {{ t.play }}</button
+              ><output>{{ stamp(playhead) }} / {{ stamp(duration) }}</output>
+            </div>
+            <div class="row modes">
               <strong>{{ stamp(start) }} — {{ stamp(end) }}</strong>
-              <label
-                ><select
-                  #action
-                  [attr.aria-label]="t.remove"
-                  [value]="remove ? 'remove' : 'keep'"
-                  (change)="remove = action.value === 'remove'; invalidate()"
-                >
-                  <option value="keep">{{ t.keep }}</option>
-                  <option value="remove">{{ t.remove }}</option>
-                </select></label
-              >
+              <button [attr.aria-pressed]="!remove" (click)="remove = false; invalidate()">
+                {{ t.keep }}
+              </button>
+              <button [attr.aria-pressed]="remove" (click)="remove = true; invalidate()">
+                {{ t.remove }}
+              </button>
             </div>
             <div class="times">
               <label
@@ -202,17 +233,7 @@
                   [value]="start"
                   (input)="start = +a.value"
               /></label>
-              <input
-                #ar
-                type="range"
-                min="0"
-                [max]="duration"
-                step=".001"
-                [attr.aria-label]="t.start"
-                [value]="start"
-                (input)="start = Math.min(end, +ar.value); seek(start)"
-              />
-              <button (click)="mark(true)">{{ t.mark }}</button>
+
               <label
                 >{{ t.end
                 }}<input
@@ -224,17 +245,6 @@
                   [value]="end"
                   (input)="end = +b.value"
               /></label>
-              <input
-                #br
-                type="range"
-                min="0"
-                [max]="duration"
-                step=".001"
-                [attr.aria-label]="t.end"
-                [value]="end"
-                (input)="end = Math.max(start, +br.value); seek(end)"
-              />
-              <button (click)="mark(false)">{{ t.mark }}</button>
             </div>
           }
           <div class="row">
