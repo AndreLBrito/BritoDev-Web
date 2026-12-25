@@ -101,10 +101,19 @@
             {{ t.transcribe }}
           </button>
         </div>
+        <div class="row">
+          <button (click)="add()">+ {{ t.add }}</button>
+          @if (cues().length) {
+            @for (f of ['srt', 'vtt', 'txt']; track f) {
+              <button (click)="download(f)">{{ t.download }} {{ f.toUpperCase() }}</button>
+            }
+          }
+        </div>
         @if (cues().length) {
           <div class="list" (input)="error.set('')">
-            @for (cue of cues(); track cue; let i = $index) {
-              <div class="cue">
+            @for (cue of newestFirst(); track cue) {
+              @let i = $count - 1 - $index;
+              <div class="cue" [attr.data-index]="i">
                 <button
                   [attr.aria-label]="t.play + ' ' + (i + 1)"
                   (click)="seek(cue.start, cue.end)"
@@ -143,14 +152,6 @@
             }
           </div>
         }
-        <div class="row">
-          <button (click)="add()">+ {{ t.add }}</button>
-          @if (cues().length) {
-            @for (f of ['srt', 'vtt', 'txt']; track f) {
-              <button (click)="download(f)">{{ t.download }} {{ f.toUpperCase() }}</button>
-            }
-          }
-        </div>
       }
       @if (ready() && !subtitles) {
         <fieldset [disabled]="!!busy()" (input)="invalidate()">

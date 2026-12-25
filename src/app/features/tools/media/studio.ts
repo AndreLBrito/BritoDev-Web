@@ -1,7 +1,17 @@
 import { TimelinePointer, timeAt } from './timeline-pointer';
 import { AudioShortcuts } from './audio-shortcuts';
 import { AudioTimeline } from './audio-timeline';
-import { Component, OnDestroy, inject, signal, ElementRef, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  afterNextRender,
+  Injector,
+  OnDestroy,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import pages from '../../../shared/i18n/media-pages.json';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
@@ -58,6 +68,7 @@ export class Studio implements OnDestroy {
   readonly result = signal('');
   readonly size = signal('');
   readonly cues = signal<Cue[]>([]);
+  readonly newestFirst = computed(() => [...this.cues()].reverse());
   readonly peaks = signal<number[]>([]);
   readonly recording = signal(false);
   readonly ready = signal(false);
@@ -411,7 +422,10 @@ export class Studio implements OnDestroy {
       (cues) => {
         this.cancel();
         if (!cues.length) this.error.set(this.t.empty);
-        else this.cues.set(cues);
+        else {
+          this.cues.set(cues);
+          this.showLatest(false);
+        }
       },
       () => {
         this.cancel();
@@ -420,10 +434,23 @@ export class Studio implements OnDestroy {
     );
   }
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
+  private showLatest(edit: boolean) {
+    afterNextRender(
+      () => {
+        const list = this.host.nativeElement.querySelector('.list');
+        if (!list) return;
+        list.scrollTop = 0;
+        if (edit) list.querySelector('textarea')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
   add() {
     this.error.set('');
     const start = this.cues().at(-1)?.end ?? 0;
     this.cues.update((items) => [...items, { start, end: start + 2, text: '' }]);
+    this.showLatest(true);
   }
   delete(index: number) {
     this.error.set('');
@@ -435,8 +462,8 @@ export class Studio implements OnDestroy {
     if (issue) {
       this.error.set(this.t[issue.key].replace('{n}', String(issue.index + 1)));
       this.host.nativeElement
-        .querySelectorAll('.cue')
-        [issue.index]?.querySelector<HTMLElement>(issue.field)
+        .querySelector('.cue[data-index="' + issue.index + '"]')
+        ?.querySelector<HTMLElement>(issue.field)
         ?.focus();
       return;
     }
