@@ -29,6 +29,7 @@ export class Header {
       q = this.fold(this.query().trim());
     return [
       ...t.devGroups,
+      { label: t.creators, items: [t.publisher] },
       {
         label: t.media,
         items: [{ label: 'Teleprompter', path: t.tele.path, description: '' }, ...t.mediaTools],

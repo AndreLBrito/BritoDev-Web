@@ -1,3 +1,4 @@
+import creator from '../src/app/shared/i18n/creator-pages.json' with { type: 'json' };
 import dev from '../src/app/shared/i18n/dev-pages.json' with { type: 'json' };
 import media from '../src/app/shared/i18n/media-pages.json' with { type: 'json' };
 import pages from '../src/app/shared/i18n/image-pages.json' with { type: 'json' };
@@ -62,10 +63,17 @@ for (const home of locales) {
     ...Object.values(pages),
     ...Object.values(media),
     ...Object.values(dev),
+    creator.publisher,
   ]) {
     const tool = translations[home.lang];
     await generate(
-      { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
+      {
+        ...home,
+        ...tool,
+        title: tool.title ?? tool.label + ' | BritoDev',
+        directory: tool.path,
+        socialDescription: tool.description,
+      },
       translations,
     );
   }

@@ -25,6 +25,13 @@
         }
       </div>
     </section>
+    <section>
+      <h2><svg lucideCalendarDays aria-hidden="true"></svg>{{ tools.creators }}</h2>
+      <a class="main-link" [href]="'/' + tools.publisher.path + '/'"
+        >{{ tools.publisher.label }} <svg lucideArrowUpRight aria-hidden="true"></svg
+      ></a>
+      <p>{{ tools.publisher.description }}</p>
+    </section>
     @for (group of tools.devGroups; track group.label) {
       <section>
         <h2>

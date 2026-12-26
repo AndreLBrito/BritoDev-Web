@@ -1,3 +1,4 @@
+import creator from './creator-pages.json';
 import dev from './dev-pages.json';
 import media from './media-pages.json';
 import pages from './image-pages.json';
@@ -11,6 +12,8 @@ const labels = {
 export function toolNavigation(lang: SupportedLanguage) {
   return {
     ...labels[lang],
+    creators: { 'pt-BR': 'Criadores', en: 'Creators', es: 'Creadores' }[lang],
+    publisher: creator.publisher[lang],
     devGroups: [
       {
         label: { 'pt-BR': 'Desenvolvedores', en: 'Developers', es: 'Desarrolladores' }[lang],

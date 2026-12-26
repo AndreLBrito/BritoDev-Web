@@ -1,0 +1,206 @@
+<section class="container" (input)="status.set('')">
+  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
+  <h1>{{ info.label }}<span>.</span></h1>
+  <p>{{ info.description }}</p>
+  <div class="panel">
+    <div class="row">
+      <input type="file" hidden #picker accept=".yaml,.yml,.json,.txt" (change)="open(picker)" />
+      <button class="button button-primary" (click)="picker.click()">
+        {{ t('Importar arquivo', 'Import file', 'Importar archivo') }}
+      </button>
+      <button class="button button-secondary" (click)="save('yaml')">
+        {{ t('Salvar', 'Save', 'Guardar') }} YAML
+      </button>
+      <button class="button button-secondary" (click)="save('json')">
+        {{ t('Salvar', 'Save', 'Guardar') }} JSON
+      </button>
+    </div>
+    <a class="back" href="/post.yaml" download
+      >{{ t('Baixar modelo YAML', 'Download YAML template', 'Descargar plantilla YAML') }} ↓</a
+    >
+    <details>
+      <summary>
+        {{
+          t('Ver modelo ou colar texto', 'View template or paste text', 'Ver modelo o pegar texto')
+        }}
+      </summary>
+      <textarea
+        aria-label="YAML / JSON"
+        rows="10"
+        maxlength="100000"
+        #source
+        [value]="editor"
+        (input)="editor = source.value"
+      ></textarea>
+      <div class="row">
+        <button class="button button-secondary" (click)="template()">
+          {{ t('Ver exemplo', 'View example', 'Ver ejemplo') }}
+        </button>
+        <button class="button button-primary" (click)="apply(editor)">
+          {{ t('Aplicar', 'Apply', 'Aplicar') }}
+        </button>
+      </div>
+    </details>
+    <small>{{
+      t(
+        'Salve o arquivo antes de sair. O vídeo e a capa ficam no dispositivo e são escolhidos separadamente.',
+        'Save before leaving. Video and cover stay on your device and are selected separately.',
+        'Guarda antes de salir. El vídeo y la portada quedan en tu dispositivo y se eligen por separado.'
+      )
+    }}</small>
+  </div>
+  <div class="workspace">
+    <div class="panel">
+      <h2>{{ t('Publicação', 'Post', 'Publicación') }}</h2>
+      <div class="row">
+        @for (n of networks; track n) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="!!plan.redes[n]"
+              [disabled]="selected.length === 1 && !!plan.redes[n]"
+              (change)="toggle(n)"
+            />
+            {{ n }}</label
+          >
+        }
+      </div>
+      @for (k of keys; track k) {
+        <label [for]="'base-' + k"
+          >{{ labels[k] }}
+          @if (k === 'descricao') {
+            <textarea
+              [id]="'base-' + k"
+              #desc
+              rows="6"
+              [value]="plan[k]"
+              (input)="plan[k] = desc.value"
+            ></textarea>
+          } @else {
+            <input
+              [id]="'base-' + k"
+              #field
+              [type]="k === 'data' ? 'datetime-local' : 'text'"
+              [value]="plan[k]"
+              (input)="plan[k] = field.value"
+            />
+          }
+        </label>
+      }
+      <small
+        >{{ zone }} ·
+        {{
+          t(
+            'O calendário cria lembretes. A publicação e o agendamento são feitos no painel da rede.',
+            'Calendar export creates reminders. Publish or schedule in the network dashboard.',
+            'El calendario crea recordatorios. Publica o programa desde el panel de la red.'
+          )
+        }}</small
+      >
+      <button class="button button-secondary" (click)="save('ics')">
+        {{ t('Baixar calendário', 'Download calendar', 'Descargar calendario') }} (.ics)
+      </button>
+      <label
+        >{{ t('Vídeo', 'Video', 'Vídeo')
+        }}<input type="file" accept="video/*" #clip (change)="media(clip, 'video')"
+      /></label>
+      <label
+        >{{ t('Capa', 'Cover', 'Portada')
+        }}<input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          #thumb
+          (change)="media(thumb, 'cover')"
+      /></label>
+    </div>
+    <div class="panel">
+      <h2>{{ t('Prévia por rede', 'Network preview', 'Vista previa por red') }}</h2>
+      <div class="row">
+        @for (n of selected; track n) {
+          <button
+            class="tab"
+            [attr.aria-pressed]="active === n"
+            (click)="active = n; status.set('')"
+          >
+            {{ n }}
+          </button>
+        }
+      </div>
+      <details>
+        <summary>
+          {{ t('Personalizar para', 'Customize for', 'Personalizar para') }} {{ active }}
+        </summary>
+        <small>{{
+          t(
+            'Deixe em branco para usar o valor geral.',
+            'Leave blank to inherit the shared value.',
+            'Deja en blanco para usar el valor general.'
+          )
+        }}</small>
+        @for (k of keys; track k) {
+          <label [for]="'override-' + k"
+            >{{ labels[k] }}
+            @if (k === 'descricao') {
+              <textarea
+                rows="4"
+                [id]="'override-' + k"
+                #d
+                [placeholder]="plan[k]"
+                [value]="plan.redes[active]?.[k] ?? ''"
+                (input)="setOverride(k, d.value)"
+              ></textarea>
+            } @else {
+              <input
+                [id]="'override-' + k"
+                #o
+                [type]="k === 'data' ? 'datetime-local' : 'text'"
+                [placeholder]="plan[k]"
+                [value]="plan.redes[active]?.[k] ?? ''"
+                (input)="setOverride(k, o.value)"
+              />
+            }
+          </label>
+        }
+      </details>
+      @if (video) {
+        <video controls preload="metadata" [src]="video" [poster]="cover"></video>
+      }
+      @if (cover) {
+        <img [src]="cover" [alt]="t('Capa', 'Cover', 'Portada')" />
+      }
+      @if (preview.date) {
+        <small>{{ preview.date.replace('T', ' ') }} · {{ zone }}</small>
+      }
+      @if (active === 'YouTube') {
+        <strong>{{ preview.title }}</strong>
+        <button class="tab" [disabled]="!preview.title" (click)="copy(preview.title)">
+          {{ t('Copiar título', 'Copy title', 'Copiar título') }}
+        </button>
+      }
+      <div class="caption">{{ preview.caption }}</div>
+      <button
+        class="button button-secondary"
+        [disabled]="!preview.caption"
+        (click)="copy(preview.caption)"
+      >
+        {{ t('Copiar texto', 'Copy text', 'Copiar texto') }} · {{ preview.caption.length }}
+      </button>
+      <a
+        class="button button-primary"
+        [href]="links[active]"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ t('Abrir', 'Open', 'Abrir') }}
+        {{
+          active === 'YouTube'
+            ? 'YouTube Studio'
+            : active === 'TikTok'
+              ? 'TikTok Studio'
+              : 'Meta Business Suite'
+        }}
+        ↗</a
+      >
+    </div>
+  </div>
+  <div role="status">{{ status() }}</div>
+</section>

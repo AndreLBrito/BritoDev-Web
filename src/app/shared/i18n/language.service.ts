@@ -1,3 +1,4 @@
+import creator from './creator-pages.json';
 import dev from './dev-pages.json';
 import media from './media-pages.json';
 import { DOCUMENT } from '@angular/common';
@@ -8,7 +9,13 @@ import tools from './teleprompter.json';
 
 export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
 type Page =
-  'home' | 'notFound' | 'teleprompter' | keyof typeof pages | keyof typeof media | keyof typeof dev;
+  | 'home'
+  | 'notFound'
+  | 'teleprompter'
+  | keyof typeof pages
+  | keyof typeof media
+  | keyof typeof dev
+  | keyof typeof creator;
 
 const siteOrigin = 'https://britodev.com.br';
 const languagePaths: Record<SupportedLanguage, string> = {
@@ -705,7 +712,7 @@ export class LanguageService {
     if (page === 'home' || page === 'notFound') return null;
     return page === 'teleprompter'
       ? tools[language]
-      : { ...pages, ...media, ...dev }[page][language];
+      : { ...pages, ...media, ...creator, ...dev }[page][language];
   }
 
   currentPath(): string {
@@ -767,7 +774,11 @@ export class LanguageService {
     this.document.documentElement.lang = language;
     const tool = this.toolInfo(language);
     this.title.setTitle(
-      tool ? tool.title : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
+      tool
+        ? 'title' in tool && typeof tool.title === 'string'
+          ? tool.title
+          : tool.label + ' | BritoDev'
+        : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
     );
 
     const description = tool

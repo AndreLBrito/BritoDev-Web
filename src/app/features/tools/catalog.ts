@@ -5,13 +5,21 @@ import {
   LucideMapPin,
   LucideImage,
   LucideMic,
+  LucideCalendarDays,
   LucideArrowUpRight,
 } from '@lucide/angular';
 import { LanguageService, SupportedLanguage } from '../../shared/i18n/language.service';
 import { toolNavigation } from '../../shared/i18n/tool-navigation';
 @Component({
   selector: 'app-catalog',
-  imports: [LucideCode2, LucideMapPin, LucideImage, LucideMic, LucideArrowUpRight],
+  imports: [
+    LucideCode2,
+    LucideMapPin,
+    LucideImage,
+    LucideMic,
+    LucideCalendarDays,
+    LucideArrowUpRight,
+  ],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
 })

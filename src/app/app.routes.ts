@@ -1,3 +1,4 @@
+import creator from './shared/i18n/creator-pages.json';
 import dev from './shared/i18n/dev-pages.json';
 import media from './shared/i18n/media-pages.json';
 import pages from './shared/i18n/image-pages.json';
@@ -28,6 +29,11 @@ export const routes: Routes = [
     data: { language: 'en' },
     loadComponent: () => import('./features/home/home').then(({ Home }) => Home),
   },
+  ...Object.entries(creator.publisher).map(([language, { path }]) => ({
+    path,
+    data: { language, page: 'publisher' },
+    loadComponent: () => import('./features/tools/creator/publisher').then((m) => m.Publisher),
+  })),
   ...Object.entries(dev).flatMap(([page, translations]) =>
     Object.entries(translations).map(([language, { path }]) => ({
       path,
