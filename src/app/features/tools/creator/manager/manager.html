@@ -54,9 +54,9 @@
     <header>
       <div>
         <small>{{ t.local }} · {{ zone }}</small>
-        <h1>{{ t[view] }}<span>.</span></h1>
+        <h1>{{ view === 'youtube' ? 'YouTube Analytics' : t[view] }}<span>.</span></h1>
       </div>
-      @if (view !== 'edit' && view !== 'profiles') {
+      @if (view !== 'edit' && view !== 'profiles' && view !== 'youtube') {
         <label
           >{{ view === 'library' ? t.profile : t.active
           }}<select [ngModel]="db.active" (ngModelChange)="switchProfile($event)">
@@ -67,7 +67,9 @@
           </select></label
         >
       }
-      <small>{{ warning() ? t.storage : saved() }}</small>
+      @if (view !== 'youtube' || warning()) {
+        <small>{{ warning() ? t.storage : saved() }}</small>
+      }
     </header>
     @if (message()) {
       <div class="notice" role="status">
@@ -161,16 +163,6 @@
             {{ t.clear }}
           </button>
         </div>
-      }
-      @defer (when view==='youtube') {
-        <app-youtube
-          [visible]="view === 'youtube'"
-          [activeProfile]="db.active"
-          [lang]="lang"
-          [db]="db"
-          [files]="files"
-          (save)="save()"
-        />
       }
       @switch (view) {
         @case ('queue') {
@@ -579,9 +571,7 @@
                   <div class="row">
                     <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
                   </div>
-                  @if (network === 'YouTube') {
-                    <button (click)="go('youtube')">YouTube ↗</button>
-                  } @else {
+                  @if (network !== 'YouTube') {
                     <small>{{ t.manual }}</small>
                   }
                   <select [attr.aria-label]="t.states" [(ngModel)]="stage">
@@ -774,6 +764,28 @@
             }
           </section>
         }
+      }
+      @defer (
+        when view==='youtube'||(view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube)
+      ) {
+        <app-youtube
+          [visible]="
+            view === 'youtube' ||
+            (view === 'edit' && network === 'YouTube' && !!post?.plan?.redes?.YouTube)
+          "
+          [editor]="view === 'edit'"
+          [draftContext]="
+            view === 'edit' && post
+              ? { post: post, updated: post.updated, channel: target?.id }
+              : undefined
+          "
+          (configure)="go('youtube')"
+          [activeProfile]="db.active"
+          [lang]="lang"
+          [db]="db"
+          [files]="files"
+          (save)="save()"
+        />
       }
     }
     <footer>

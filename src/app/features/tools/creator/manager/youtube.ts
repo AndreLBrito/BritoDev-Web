@@ -1,3 +1,8 @@
+import { OnChanges, LOCALE_ID, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import '@angular/common/locales/global/pt';
+import '@angular/common/locales/global/es';
+import { Trend, graph, type Metric } from './trend';
 import { breakdown, type Breakdown, type Audience } from './youtube-api';
 import { Component, Input, OnDestroy, signal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -95,18 +100,116 @@ function demo(n: number): Account {
 }
 @Component({
   selector: 'app-youtube',
+
+  providers: [
+    {
+      provide: LOCALE_ID,
+      useFactory: () => inject(ActivatedRoute).snapshot.data['language'] || 'pt-BR',
+    },
+  ],
   host: { '[hidden]': '!visible' },
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [Trend, FormsModule, DatePipe, DecimalPipe],
   templateUrl: './youtube.html',
   styleUrl: './youtube.scss',
 })
-export class Youtube implements OnDestroy {
+export class Youtube implements OnDestroy, OnChanges {
   @Input({ required: true }) db!: Workspace;
   @Input({ required: true }) files!: Map<string, Partial<Record<Kind, string>>>;
   @Input() visible = false;
   @Input() activeProfile = '';
   @Input() lang = 'pt-br';
   save = output<void>();
+  @Input() draftContext?: { post: Post; updated: string; channel?: string };
+  get draft() {
+    return this.draftContext?.post;
+  }
+  @Input() editor = false;
+  configure = output<void>();
+  tab: 'home' | 'content' | 'audience' | 'compare' | 'settings' = 'home';
+  metric: Metric = 'views';
+  filter = '';
+  get tabs() {
+    return {
+      home: this.l('Visão geral', 'Overview', 'Resumen'),
+      content: this.l('Conteúdo', 'Content', 'Contenido'),
+      audience: this.l('Público', 'Audience', 'Audiencia'),
+      compare: this.l('Comparar canais', 'Compare channels', 'Comparar canales'),
+      settings: this.l('Configurações', 'Settings', 'Configuración'),
+    };
+  }
+  readonly keys = ['home', 'content', 'audience', 'compare', 'settings'] as const;
+  readonly metrics = ['views', 'hours', 'net', 'likes'] as const;
+  get labels() {
+    return {
+      views: this.l('Visualizações', 'Views', 'Visualizaciones'),
+      hours: this.l('Horas assistidas', 'Watch hours', 'Horas vistas'),
+      net: this.l('Saldo de inscritos', 'Net subscribers', 'Saldo de suscriptores'),
+      likes: 'Likes',
+    };
+  }
+  ngOnChanges() {
+    if (this.visible && this.editor && this.draft) {
+      const p = this.draft;
+      const c = destination(p, this.profile, 'YouTube');
+      if (this.postId !== p.id || this.channelId !== c?.id) {
+        this.channelId = c?.id;
+        this.pick(p.id);
+        if (c) {
+          const a = this.accounts.find((a) => this.matches(p, a));
+          if (a && a !== this.selected) this.choose(a);
+        }
+      }
+    }
+  }
+  channelId?: string;
+  go(tab: typeof this.tab) {
+    this.tab = tab;
+    this.error.set('');
+    if (tab === 'content' || tab === 'compare' || tab === 'home') {
+      this.video = undefined;
+      this.dimension = undefined;
+    }
+  }
+  change(n: number) {
+    this.period = n;
+    this.dimension = undefined;
+  }
+  get chart() {
+    const compare = this.tab === 'compare';
+    const s = compare ? this.summary(this.selected!) : this.stats;
+    if (!s) return;
+    const series = compare
+      ? this.accounts.map((a) => ({ title: a.info.title, items: a.days }))
+      : [{ title: this.labels[this.metric], items: s.items }];
+    return graph(series, s.start, this.period, this.metric);
+  }
+  trend(k: Metric) {
+    const prev = this.previous,
+      current = this.stats;
+    if (
+      !prev ||
+      !current ||
+      prev.items.length !== this.period ||
+      current.items.length !== this.period ||
+      prev[k] <= 0
+    )
+      return;
+    return ((current[k] - prev[k]) / prev[k]) * 100;
+  }
+  async begin() {
+    if (!this.client) {
+      this.tab = 'settings';
+      return;
+    }
+    if (!this.ready()) {
+      await this.setup();
+      if (!this.ready()) {
+        this.tab = 'settings';
+        return;
+      }
+    }
+    await this.connect();
+  }
   get t() {
     return words(this.lang);
   }
@@ -232,6 +335,7 @@ export class Youtube implements OnDestroy {
   get sorted() {
     return (
       this.selected?.list
+        .filter((v) => !this.filter || v.privacy === this.filter)
         .filter((v) => v.title.toLowerCase().includes(this.search.toLowerCase()))
         .sort((a, b) =>
           this.order === 'date'
@@ -267,13 +371,15 @@ export class Youtube implements OnDestroy {
     this.selected = a;
     this.video = undefined;
     this.videoDays = [];
-    this.postId = '';
+    this.pick(this.editor ? this.draft?.id || '' : '');
+    this.filter = '';
     this.search = '';
     this.error.set('');
   }
   examples() {
     this.accounts = [demo(1), demo(2)];
     this.choose(this.accounts[0]);
+    this.tab = 'home';
   }
   connect() {
     return this.run(async () => {
@@ -283,6 +389,7 @@ export class Youtube implements OnDestroy {
       const a: Account = { auth, info, days: [], list: [], issue: '' };
       this.accounts = [...this.accounts.filter((x) => x.info.id !== info.id), a];
       this.choose(a);
+      this.tab = 'home';
       await this.sync(a, true);
     });
   }
@@ -297,6 +404,7 @@ export class Youtube implements OnDestroy {
     if (this.accounts.length) this.choose(this.accounts[0]);
     else {
       this.selected = undefined;
+      this.tab = 'home';
       this.video = undefined;
       this.postId = '';
     }
@@ -352,7 +460,8 @@ export class Youtube implements OnDestroy {
     for (const v of result.items) this.remember(a, v);
   }
   open(v: Entity) {
-    document.getElementById('yt-metrics')?.scrollIntoView({ block: 'start' });
+    this.tab = 'home';
+    window.scrollTo(0, 0);
     return this.run(() => this.detail(v));
   }
   async detail(v: Entity) {
@@ -395,9 +504,9 @@ export class Youtube implements OnDestroy {
     const f = this.fields(p);
     return [f.descricao, f.hashtags].filter(Boolean).join('\n\n');
   }
-  matches(p: Post) {
+  matches(p: Post, account = this.selected!) {
     const name = this.target(p).name.trim(),
-      info = this.selected!.info;
+      info = account.info;
     return (
       name === info.id ||
       name.replace(/^@/, '').toLowerCase() === info.handle?.replace(/^@/, '').toLowerCase()
