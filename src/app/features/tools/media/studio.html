@@ -80,11 +80,23 @@
       }
       @if (ready() && subtitles) {
         <p>{{ t.model }}</p>
+        <label for="script">{{ t.script }}</label>
+        <textarea
+          id="script"
+          rows="4"
+          maxlength="60000"
+          [disabled]="!!busy()"
+          [value]="script"
+          (input)="script = $any($event.target).value"
+          [placeholder]="t.scriptHint"
+        ></textarea>
+        <small>{{ t.reviewHint }}</small>
         <div class="row">
           <label
             >{{ t.language }}
             <select
               #langInput
+              [disabled]="!!busy()"
               [value]="language"
               (change)="language = languages[langInput.selectedIndex]"
             >
@@ -101,15 +113,27 @@
             {{ t.transcribe }}
           </button>
         </div>
+        <div class="row">
+          <button (click)="add()">+ {{ t.add }}</button>
+          @if (cues().length) {
+            @for (f of ['srt', 'vtt', 'txt']; track f) {
+              <button (click)="download(f)">{{ t.download }} {{ f.toUpperCase() }}</button>
+            }
+          }
+        </div>
         @if (cues().length) {
-          <div class="list">
-            @for (cue of cues(); track cue; let i = $index) {
-              <div class="cue">
+          <div class="list" (input)="error.set('')">
+            @for (cue of newestFirst(); track cue) {
+              @let i = $count - 1 - $index;
+              <div class="cue" [class.review]="cue.review" [attr.data-index]="i">
                 <button
                   [attr.aria-label]="t.play + ' ' + (i + 1)"
                   (click)="seek(cue.start, cue.end)"
                 >
                   ▶ {{ i + 1 }}
+                  @if (cue.review) {
+                    <span>{{ t.review }}</span>
+                  }
                 </button>
                 <label
                   >{{ t.start
@@ -119,7 +143,7 @@
                     min="0"
                     step=".01"
                     [value]="cue.start"
-                    (input)="cue.start = +cs.value"
+                    (input)="cue.start = cs.valueAsNumber"
                 /></label>
                 <label
                   >{{ t.end
@@ -129,28 +153,20 @@
                     min="0"
                     step=".01"
                     [value]="cue.end"
-                    (input)="cue.end = +ce.value"
+                    (input)="cue.end = ce.valueAsNumber"
                 /></label>
                 <textarea
                   #text
                   rows="2"
-                  [attr.aria-label]="t.text + ' ' + (i + 1)"
+                  [attr.aria-label]="t.text + ' ' + (i + 1) + (cue.review ? ' ' + t.review : '')"
                   [value]="cue.text"
-                  (input)="cue.text = text.value"
+                  (input)="cue.text = text.value; cue.review = false"
                 ></textarea>
                 <button [attr.aria-label]="t.delete + ' ' + (i + 1)" (click)="delete(i)">×</button>
               </div>
             }
           </div>
         }
-        <div class="row">
-          <button (click)="add()">+ {{ t.add }}</button>
-          @if (cues().length) {
-            @for (f of ['srt', 'vtt', 'txt']; track f) {
-              <button (click)="download(f)">{{ t.download }} {{ f.toUpperCase() }}</button>
-            }
-          }
-        </div>
       }
       @if (ready() && !subtitles) {
         <fieldset [disabled]="!!busy()" (input)="invalidate()">

@@ -1,18 +1,14 @@
-import type { Cue } from './editing';
-interface Word {
-  word: string;
-  start: number;
-  end: number;
-}
+import { speechGain, type Word } from './alignment';
 export function transcribe(
   samples: Int16Array,
   model: string,
   progress: (n: number, loading: boolean) => void,
-  done: (c: Cue[]) => void,
+  done: (c: Word[]) => void,
   fail: () => void,
 ) {
   const worker = new Worker('/voice/recognition.js?model=' + model);
-  const cues: Cue[] = [];
+  const words: Word[] = [];
+  const gain = speechGain(samples);
   let offset = 0,
     final = false;
   const recognizerId = '1',
@@ -23,7 +19,7 @@ export function transcribe(
       worker.postMessage({ action: 'retrieveFinalResult', recognizerId });
       return;
     }
-    const data = Float32Array.from(samples.subarray(offset, offset + 8000));
+    const data = Float32Array.from(samples.subarray(offset, offset + 8000), (s) => s * gain);
     offset += data.length;
     worker.postMessage({ action: 'audioChunk', recognizerId, sampleRate, data }, [data.buffer]);
     progress(Math.floor((offset * 100) / samples.length), false);
@@ -40,23 +36,12 @@ export function transcribe(
       next();
     } else if (data.event === 'result' || data.event === 'partialresult') {
       if (data.event === 'result') {
-        let cue: Cue | undefined;
         for (const w of (data.result.result ?? []) as Word[]) {
-          if (
-            !cue ||
-            w.start - cue.end > 0.6 ||
-            w.end - cue.start > 5 ||
-            cue.text.length + w.word.length > 48
-          ) {
-            cue = { text: w.word, start: w.start, end: w.end };
-            cues.push(cue);
-          } else {
-            cue.text += ' ' + w.word;
-            cue.end = w.end;
-          }
+          const start = Math.max(w.start, words.at(-1)?.end ?? 0);
+          if (w.word.trim() && w.end > start) words.push({ ...w, start });
         }
       }
-      if (final) done(cues);
+      if (final) done(words);
       else next();
     }
   };

@@ -1,14 +1,36 @@
+import { buildCues, type Word } from './alignment';
 import { TimelinePointer, timeAt } from './timeline-pointer';
 import { AudioShortcuts } from './audio-shortcuts';
 import { AudioTimeline } from './audio-timeline';
-import { Component, OnDestroy, inject, signal, ElementRef, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  afterNextRender,
+  Injector,
+  OnDestroy,
+  inject,
+  signal,
+  ElementRef,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import pages from '../../../shared/i18n/media-pages.json';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
 import models from '../teleprompter/models.json';
 import { Recorder } from './recorder';
 import { transcribe } from './transcribe';
-import { Cue, audio, video, types, command, captions, selection, audible, stamp } from './editing';
+import {
+  Cue,
+  audio,
+  video,
+  types,
+  command,
+  captionIssue,
+  captions,
+  selection,
+  audible,
+  stamp,
+} from './editing';
 import copy from './copy.json';
 
 const maxBytes = 150000000;
@@ -47,6 +69,7 @@ export class Studio implements OnDestroy {
   readonly result = signal('');
   readonly size = signal('');
   readonly cues = signal<Cue[]>([]);
+  readonly newestFirst = computed(() => [...this.cues()].reverse());
   readonly peaks = signal<number[]>([]);
   readonly recording = signal(false);
   readonly ready = signal(false);
@@ -385,11 +408,23 @@ export class Studio implements OnDestroy {
       this.result.set(URL.createObjectURL(new Blob([bytes], { type: types[this.format] })));
     });
   }
+  script = '';
+  private recognized?: { language: string; words: Word[] };
+  private applyWords(words: Word[]) {
+    this.cues.set(buildCues(words, this.script));
+    this.showLatest(false);
+  }
   recognize() {
     if (!this.samples || (this.cues().length && !confirm(this.t.discard))) return;
     this.cancel();
     this.busy.set(this.t.loading);
     this.error.set('');
+    if (this.recognized?.language === this.language) {
+      this.cancel();
+      this.applyWords(this.recognized.words);
+      return;
+    }
+    const language = this.language;
     this.speech = transcribe(
       this.samples,
       models[this.language],
@@ -397,10 +432,13 @@ export class Studio implements OnDestroy {
         this.progress.set(percent);
         this.busy.set(loading ? this.t.loading : this.t.transcribe);
       },
-      (cues) => {
+      (words) => {
         this.cancel();
-        if (!cues.length) this.error.set(this.t.empty);
-        else this.cues.set(cues);
+        if (!words.length) this.error.set(this.t.empty);
+        else {
+          this.recognized = { language, words };
+          this.applyWords(words);
+        }
       },
       () => {
         this.cancel();
@@ -408,21 +446,38 @@ export class Studio implements OnDestroy {
       },
     );
   }
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
+  private showLatest(edit: boolean) {
+    afterNextRender(
+      () => {
+        const list = this.host.nativeElement.querySelector('.list');
+        if (!list) return;
+        list.scrollTop = 0;
+        if (edit) list.querySelector('textarea')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
   add() {
+    this.error.set('');
     const start = this.cues().at(-1)?.end ?? 0;
     this.cues.update((items) => [...items, { start, end: start + 2, text: '' }]);
+    this.showLatest(true);
   }
   delete(index: number) {
+    this.error.set('');
     this.cues.update((items) => items.filter((_, i) => i !== index));
   }
   download(format: string) {
     const items = this.cues();
-    if (
-      items.some(
-        (c, i) => !c.text.trim() || c.start < (items[i - 1]?.end ?? 0) || !(c.end > c.start),
-      )
-    ) {
-      this.error.set(this.t.invalid);
+    const issue = captionIssue(items, format);
+    if (issue) {
+      this.error.set(this.t[issue.key].replace('{n}', String(issue.index + 1)));
+      this.host.nativeElement
+        .querySelector('.cue[data-index="' + issue.index + '"]')
+        ?.querySelector<HTMLElement>(issue.field)
+        ?.focus();
       return;
     }
     this.error.set('');
@@ -462,6 +517,8 @@ export class Studio implements OnDestroy {
     this.ready.set(false);
     this.peaks.set([]);
     this.cues.set([]);
+    this.recognized = undefined;
+    this.script = '';
   }
   replace() {
     if (

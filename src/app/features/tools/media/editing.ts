@@ -7,6 +7,7 @@ export interface Range {
   end: number;
 }
 export interface Cue extends Range {
+  review?: boolean;
   text: string;
 }
 export const audio = ['mp3', 'wav', 'ogg', 'aac', 'flac'];
@@ -231,6 +232,22 @@ export function stamp(time: number, vtt = true) {
     (vtt ? '.' : ',') +
     String(n % 1000).padStart(3, '0')
   );
+}
+export function captionIssue(items: Cue[], format: string) {
+  let previous = 0;
+  for (const [index, c] of items.entries()) {
+    if (!c.text.trim()) return { index, key: 'cueEmpty', field: 'textarea' } as const;
+    if (format === 'txt') continue;
+    const start = Math.round(c.start * 1000),
+      end = Math.round(c.end * 1000);
+    if (!Number.isSafeInteger(start) || c.start < 0)
+      return { index, key: 'cueStart', field: 'input' } as const;
+    if (!Number.isSafeInteger(end) || end <= start)
+      return { index, key: 'cueEnd', field: 'label:last-of-type input' } as const;
+    if (start < previous) return { index, key: 'cueOverlap', field: 'input' } as const;
+    previous = end;
+  }
+  return null;
 }
 export function captions(cues: Cue[], format: string) {
   if (format === 'txt') return cues.map((c) => c.text.trim()).join('\n');

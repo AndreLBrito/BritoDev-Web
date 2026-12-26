@@ -229,3 +229,16 @@ kbd {
     display: none;
   }
 }
+
+#script {
+  width: 100%;
+  resize: vertical;
+}
+.review textarea {
+  border-color: #efc65d;
+}
+.review span {
+  display: block;
+  font-size: 0.75rem;
+  color: #efc65d;
+}
