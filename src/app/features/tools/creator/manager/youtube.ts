@@ -216,10 +216,9 @@ export class Youtube implements OnDestroy, OnChanges {
   l(pt: string, en: string, es: string) {
     return this.lang === 'en' ? en : this.lang === 'es' ? es : pt;
   }
-  client =
-    document.querySelector<HTMLMetaElement>('meta[name=youtube-client-id]')?.content ||
-    localStorage.getItem(prefix + 'client') ||
-    '';
+  readonly appClient = document.querySelector<HTMLMetaElement>('meta[name=youtube-client-id]')
+    ?.content;
+  client = this.appClient || localStorage.getItem(prefix + 'client') || '';
   origin = location.origin;
   ready = signal(false);
   busy = signal(false);
@@ -362,7 +361,7 @@ export class Youtube implements OnDestroy, OnChanges {
         throw Error('Client ID');
       this.client = this.client.trim();
       await loadGoogle();
-      localStorage.setItem(prefix + 'client', this.client);
+      if (!this.appClient) localStorage.setItem(prefix + 'client', this.client);
       this.ready.set(true);
     });
   }

@@ -159,11 +159,11 @@
         <section>
           <div class="row">
             <h2>{{ l('Conexão com o Google', 'Google connection', 'Conexión con Google') }}</h2>
-            @if (ready()) {
-              <button class="primary" (click)="connect()">{{ connectLabel }} · Google</button>
+            @if (ready() || appClient) {
+              <button class="primary" (click)="begin()">{{ connectLabel }} · Google</button>
             }
           </div>
-          @if (!ready()) {
+          @if (!ready() && !appClient) {
             <p>
               {{
                 l(
@@ -258,7 +258,7 @@
               </button>
             </div>
           }
-          @if (ready() && !accounts.length) {
+          @if (!appClient && ready() && !accounts.length) {
             <button (click)="ready.set(false)">{{ l('Editar ID', 'Edit ID', 'Editar ID') }}</button>
           }
           @if (!sample) {

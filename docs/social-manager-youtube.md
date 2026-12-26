@@ -5,8 +5,8 @@
 1. Crie ou selecione um [projeto Google Cloud](https://console.cloud.google.com/projectcreate). Ative [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e [YouTube Analytics API](https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com).
 2. Em [Google Auth Platform](https://console.cloud.google.com/auth/overview), configure o nome do aplicativo, os contatos, o público externo e a conta Google que vai testar. Mantenha em teste enquanto valida. Em Data Access, declare os escopos utilizados.
 3. Em [Clientes](https://console.cloud.google.com/auth/clients), crie um cliente OAuth do tipo Aplicativo Web. Adicione a origem JavaScript exata `http://127.0.0.1:4282`, sem caminho. Para outro endereço, use o valor indicado na tela.
-4. Cole apenas o ID público em **Social Manager → YouTube → Configurações → Preparar conexão**. Não use o segredo. Para distribuir uma configuração comum, forneça o ID público na meta `youtube-client-id` do HTML e registre a origem correspondente.
-5. Clique em **Conectar canal** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O token fica em memória até fechar, recarregar ou desconectar. Revogação no Google é separada.
+4. O ID público do SchizoSync já está configurado na meta `youtube-client-id` de `src/index.html`. Para usar outro projeto, troque esse valor ou remova a meta para habilitar a configuração manual. Nunca inclua o segredo.
+5. Clique em **Conectar YouTube** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O token fica em memória até fechar, recarregar ou desconectar. Revogação no Google é separada.
 
 ## Uso do painel
 
