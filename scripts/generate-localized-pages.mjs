@@ -63,7 +63,7 @@ for (const home of locales) {
     ...Object.values(pages),
     ...Object.values(media),
     ...Object.values(dev),
-    creator.publisher,
+    ...Object.values(creator),
   ]) {
     const tool = translations[home.lang];
     await generate(

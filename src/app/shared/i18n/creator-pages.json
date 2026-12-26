@@ -18,5 +18,25 @@
       "title": "Central de publicaciones | BritoDev",
       "description": "Prepara vídeo, portada y textos para YouTube, TikTok, Instagram y Facebook con YAML o JSON."
     }
+  },
+  "manager": {
+    "pt-BR": {
+      "label": "Social Manager",
+      "path": "pt-br/social-manager",
+      "title": "Social Manager | BritoDev",
+      "description": "Organize canais, perfis, rascunhos e o calendário editorial neste navegador."
+    },
+    "en": {
+      "label": "Social Manager",
+      "path": "en/social-manager",
+      "title": "Social Manager | BritoDev",
+      "description": "Manage profiles, channels, drafts and your editorial calendar locally."
+    },
+    "es": {
+      "label": "Social Manager",
+      "path": "es/social-manager",
+      "title": "Social Manager | BritoDev",
+      "description": "Organiza perfiles, canales, borradores y el calendario editorial en este navegador."
+    }
   }
 }

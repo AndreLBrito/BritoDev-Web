@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readPlan, serialize, blank, calendar } from '../src/app/features/tools/creator/plan.ts';
+import {
+  groupFiles,
+  empty,
+  restore,
+  resolveProfile,
+  createProfile,
+  createChannel,
+  createPost,
+  effective,
+  record,
+  destination,
+  dates,
+  localDay,
+} from '../src/app/features/tools/creator/manager/workspace.ts';
+function fixture() {
+  const w = empty(),
+    p = createProfile('Kryven'),
+    b = createProfile('BritoDev');
+  w.profiles.push(p, b);
+  w.active = p.id;
+  const y = createChannel('YouTube', '@kryven'),
+    t = createChannel('TikTok', '@kryven');
+  y.time = '09:10';
+  p.channels.push(y, t, createChannel('YouTube', '@outro'));
+  b.channels.push(createChannel('YouTube', '@britodev'));
+  const plan = readPlan(
+    'perfil: kryven\ntitulo: Teste\nredes:\n  YouTube:\n    destino: "@Kryven"\n  TikTok:\n    destino: "@Kryven"\n    descricao: Extra',
+  );
+  const post = createPost(plan, resolveProfile(w, plan.perfil));
+  w.posts.push(post);
+  return { w, p, b, post, y, t };
+}
+test('vínculos sobrevivem a renomeação e restauração, sem entrar em outro perfil', () => {
+  const { p, w, y, b, post } = fixture();
+  p.name = 'Outro nome';
+  y.name = '@novo';
+  const copy = restore(JSON.parse(JSON.stringify(w)));
+  assert.equal(destination(copy.posts[0], copy.profiles[0], 'YouTube').id, y.id);
+  assert.equal(destination(post, b, 'YouTube'), undefined);
+  assert.deepEqual(readPlan(serialize(post.plan)), post.plan);
+  y.archived = true;
+  assert.equal(destination(post, p, 'YouTube'), undefined);
+});
+test('arquivos antigos e destinos inexistentes não adotam o canal ativo', () => {
+  const { w, p } = fixture();
+  assert.equal(resolveProfile(w, 'inexistente'), undefined);
+  assert.equal(resolveProfile(w, undefined), undefined);
+  const old = createPost(readPlan('titulo: Sem destino'), p);
+  assert.equal(destination(old, p, 'YouTube'), undefined);
+  assert.equal(record(w, old, 'YouTube', 'sent', ''), false);
+});
+test('aplica perfil, canal, dados gerais e ajustes da rede nesta ordem', () => {
+  const { p, post, y } = fixture();
+  p.description = 'Perfil';
+  p.links = 'https://example.com';
+  assert.equal(effective(post, p, 'YouTube').descricao, 'Perfil\n\nhttps://example.com');
+  y.description = 'Canal';
+  assert.match(effective(post, p, 'YouTube').descricao, /Canal/);
+  post.plan.descricao = 'Geral';
+  assert.equal(effective(post, p, 'YouTube').descricao, 'Geral');
+  assert.equal(effective(post, p, 'TikTok').descricao, 'Extra');
+});
+test('estados são manuais e isolados, inclusive em caso de falha e nova tentativa', () => {
+  const { w, post } = fixture();
+  assert.equal(record(w, post, 'YouTube', 'scheduled', ''), false);
+  post.plan.data = '2027-03-31T09:10';
+  assert.equal(record(w, post, 'YouTube', 'scheduled', 'ok'), true);
+  assert.equal(record(w, post, 'TikTok', 'failed', 'falha'), true);
+  assert.equal(record(w, post, 'TikTok', 'sent', '123'), true);
+  assert.equal(record(w, post, 'TikTok', 'sent', '123'), false);
+  assert.equal(post.states.YouTube, 'scheduled');
+  assert.equal(w.events.length, 3);
+  assert.equal(restore(w).posts[0].states.TikTok, 'sent');
+  assert.equal(calendar(post.plan).match(/BEGIN:VEVENT/g).length, 2);
+});
+test('backup inválido é rejeitado sem alterar os dados', () => {
+  const { w } = fixture();
+  assert.throws(() => restore({ ...w, version: 0 }));
+  assert.throws(() => restore({ ...w, secret: 'x' }));
+  assert.throws(() => restore({ ...w, profiles: [] }));
+  assert.throws(() => restore({ ...w, posts: [...w.posts, ...w.posts] }));
+  assert.equal(w.posts.length, 1);
+});
+test('dias locais cruzam mês e ano', () => {
+  const start = new Date(2027, 0, 1);
+  const week = dates(start, true);
+  assert.equal(localDay(week[0]), '2026-12-28');
+  assert.equal(localDay(week[6]), '2027-01-03');
+  assert.equal(dates(start, false).length, 42);
+  assert.equal(calendar(blank()), '');
+});
+test('associa mídias por nome, independente da ordem dos arquivos', () => {
+  const files = ['A.srt', 'B.mp4', 'a.mp4', 'B.yaml', 'a.webp'].map((name) => new File([], name));
+  const [a, b] = groupFiles(files);
+  assert.equal(a.video.name, 'a.mp4');
+  assert.equal(a.srt.name, 'A.srt');
+  assert.equal(a.cover.name, 'a.webp');
+  assert.equal(b.plan.name, 'B.yaml');
+  assert.throws(() => groupFiles(files.slice(0, 2)));
+  assert.throws(() => groupFiles([...files, files[1]]));
+});
+test('exporta vários horários no mesmo calendário sem duplicar cabeçalhos', () => {
+  const p = { ...blank(), data: '2027-02-03T19:00', redes: { TikTok: {} } };
+  const text = calendar([p, p]);
+  assert.equal(text.match(/BEGIN:VCALENDAR/g).length, 1);
+  assert.equal(text.match(/BEGIN:VEVENT/g).length, 2);
+});

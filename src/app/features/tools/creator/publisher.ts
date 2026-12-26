@@ -23,6 +23,7 @@ import {
 export class Publisher implements OnDestroy {
   readonly i18n = inject(LanguageService);
   readonly lang = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
+  readonly manager = pages.manager[this.lang];
   readonly info = pages.publisher[this.lang];
   readonly keys = keys;
   readonly networks = networks;

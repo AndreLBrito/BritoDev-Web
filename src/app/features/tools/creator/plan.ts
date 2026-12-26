@@ -3,7 +3,10 @@ export const networks = ['YouTube', 'TikTok', 'Instagram', 'Facebook'] as const;
 export type Network = (typeof networks)[number];
 export const keys = ['titulo', 'descricao', 'hashtags', 'data'] as const;
 export type Fields = Record<(typeof keys)[number], string>;
-export type Plan = Fields & { redes: Partial<Record<Network, Partial<Fields>>> };
+export type Plan = Fields & {
+  perfil?: string;
+  redes: Partial<Record<Network, Partial<Fields> & { destino?: string }>>;
+};
 export function blank(): Plan {
   return {
     titulo: '',
@@ -29,6 +32,11 @@ function fields(source: Record<string, unknown>, root = false) {
   const result: Partial<Fields> = {};
   for (const [k, v] of Object.entries(source)) {
     if (root && k === 'redes') continue;
+    if (k === (root ? 'perfil' : 'destino')) {
+      if (typeof v !== 'string' || !v.trim()) throw Error();
+      Object.assign(result, { [k]: v.trim() });
+      continue;
+    }
     const key = k as keyof Fields;
     if (!keys.includes(key) || typeof v !== 'string') throw Error();
     if (
@@ -93,29 +101,31 @@ const utc = (d: Date) =>
     .toISOString()
     .replace(/[-:]/g, '')
     .replace(/\.\d+Z$/, 'Z');
-export function calendar(plan: Plan) {
-  const events = networks.flatMap((n) => {
-    const { title, date } = content(plan, n);
-    if (!plan.redes[n] || !date) return [];
-    const summary = (n + ' · ' + title)
-      .replaceAll('\\', '\\\\')
-      .replace(/[,;]/g, '\\$&')
-      .replace(/[\r\n]+/g, '\\n');
-    return [
-      'BEGIN:VEVENT',
-      'UID:' + crypto.randomUUID() + '@britodev.com.br',
-      'DTSTAMP:' + utc(new Date()),
-      'DTSTART:' + utc(new Date(date)),
-      'DURATION:PT15M',
-      'SUMMARY:' + summary,
-      'BEGIN:VALARM',
-      'ACTION:DISPLAY',
-      'DESCRIPTION:' + summary,
-      'TRIGGER:-PT10M',
-      'END:VALARM',
-      'END:VEVENT',
-    ];
-  });
+export function calendar(input: Plan | Plan[]) {
+  const events = (Array.isArray(input) ? input : [input]).flatMap((plan) =>
+    networks.flatMap((n) => {
+      const { title, date } = content(plan, n);
+      if (!plan.redes[n] || !date) return [];
+      const summary = (n + ' · ' + title)
+        .replaceAll('\\', '\\\\')
+        .replace(/[,;]/g, '\\$&')
+        .replace(/[\r\n]+/g, '\\n');
+      return [
+        'BEGIN:VEVENT',
+        'UID:' + crypto.randomUUID() + '@britodev.com.br',
+        'DTSTAMP:' + utc(new Date()),
+        'DTSTART:' + utc(new Date(date)),
+        'DURATION:PT15M',
+        'SUMMARY:' + summary,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + summary,
+        'TRIGGER:-PT10M',
+        'END:VALARM',
+        'END:VEVENT',
+      ];
+    }),
+  );
   if (!events.length) return '';
   return [
     'BEGIN:VCALENDAR',

@@ -29,6 +29,11 @@ export const routes: Routes = [
     data: { language: 'en' },
     loadComponent: () => import('./features/home/home').then(({ Home }) => Home),
   },
+  ...Object.entries(creator.manager).map(([language, { path }]) => ({
+    path,
+    data: { language, page: 'manager' },
+    loadComponent: () => import('./features/tools/creator/manager/manager').then((m) => m.Manager),
+  })),
   ...Object.entries(creator.publisher).map(([language, { path }]) => ({
     path,
     data: { language, page: 'publisher' },

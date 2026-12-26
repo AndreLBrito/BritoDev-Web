@@ -1,0 +1,663 @@
+<div class="shell">
+  <aside>
+    <a class="brand" [href]="i18n.currentPath()"><b>B</b> Brito<span>Dev</span></a>
+    <small>Social Manager</small>
+    <button class="primary" (click)="newPost()"><svg lucideArrowRight></svg>{{ t.new }}</button>
+    <nav>
+      @for (tab of tabs; track tab) {
+        <button [class.active]="view === tab" (click)="go(tab)">
+          @switch (tab) {
+            @case ('queue') {
+              <svg lucideLayers></svg>
+            }
+            @case ('profiles') {
+              <svg lucideBriefcaseBusiness></svg>
+            }
+            @case ('edit') {
+              <svg lucideSquarePen></svg>
+            }
+            @case ('calendar') {
+              <svg lucideCalendarDays></svg>
+            }
+            @case ('history') {
+              <svg lucideClock3></svg>
+            }
+            @case ('library') {
+              <svg lucideListChecks></svg>
+            }
+            @case ('backup') {
+              <svg lucideDownload></svg>
+            }
+          }
+          {{ t[tab] }}
+        </button>
+      }
+    </nav>
+    <a [href]="i18n.toolPath()"><svg lucideArrowUpRight></svg> {{ t.tools }}</a>
+  </aside>
+  <div class="main">
+    <header>
+      <div>
+        <small>{{ t.local }} · {{ zone }}</small>
+        <h1>{{ t[view] }}<span>.</span></h1>
+      </div>
+      @if (view !== 'edit') {
+        <label
+          >{{ view === 'profiles' || view === 'library' ? t.profile : t.active
+          }}<select [ngModel]="db.active" (ngModelChange)="switchProfile($event)">
+            <option value="">{{ t.noProfile }}</option>
+            @for (p of profiles; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select></label
+        >
+      }
+      <small>{{ warning() ? t.storage : saved() }}</small>
+    </header>
+    @if (message()) {
+      <div class="notice" role="status">
+        {{ message() }}<button [attr.aria-label]="t.close" (click)="message.set('')">×</button>
+      </div>
+    }
+    @if (ready()) {
+      @if (view === 'queue') {
+        @if (!profiles.length) {
+          <section class="welcome">
+            <h2>{{ t.start }}</h2>
+            <p>{{ t.guide }}</p>
+            <button class="primary" (click)="go('profiles')">{{ t.create }} →</button>
+          </section>
+        }
+        <div class="stats">
+          @for (
+            s of [
+              [t.queue, db.posts.length],
+              [t.profiles, profiles.length],
+              [t.failed, pending],
+            ];
+            track $index
+          ) {
+            <section>
+              <small>{{ s[0] }}</small
+              ><strong>{{ s[1] }}</strong>
+            </section>
+          }
+        </div>
+        <section>
+          <div class="row">
+            <input
+              hidden
+              type="file"
+              #batchFiles
+              multiple
+              accept="video/*,image/jpeg,image/webp,image/png,.srt,.yaml,.yml,.json"
+              (change)="batch(batchFiles)"
+            />
+            <button (click)="batchFiles.click()">{{ t.batch }}</button>
+            <input
+              hidden
+              type="file"
+              #imported
+              multiple
+              accept=".yaml,.yml,.json,.txt"
+              (change)="importFiles(imported)"
+            />
+            <button (click)="imported.click()">{{ t.import }}</button>
+            <a href="/social-manager.yaml" download>{{ t.sample }} ↓</a>
+          </div>
+          <small>{{ t.batchHelp }}</small>
+          <details>
+            <summary>{{ t.paste }}</summary>
+            <textarea rows="6" [(ngModel)]="yaml" aria-label="YAML / JSON"></textarea>
+            <button (click)="importFiles()">{{ t.import }}</button>
+          </details>
+        </section>
+      }
+      @if (view === 'queue' || view === 'calendar' || view === 'history') {
+        <div class="row filters">
+          <input
+            type="search"
+            [attr.aria-label]="t.search"
+            [placeholder]="t.search"
+            [(ngModel)]="query"
+          />
+          <select [attr.aria-label]="t.all" [(ngModel)]="filterProfile">
+            <option value="">{{ t.all }}</option>
+            @for (p of db.profiles; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+          <select [attr.aria-label]="t.networks" [(ngModel)]="filter">
+            <option value="">{{ t.networks }}</option>
+            @for (n of networks; track n) {
+              <option>{{ n }}</option>
+            }
+          </select>
+          <select [attr.aria-label]="t.states" [(ngModel)]="filterStage">
+            <option value="">{{ t.states }}</option>
+            @for (s of stages; track s) {
+              <option [value]="s">{{ t[s] }}</option>
+            }
+          </select>
+          @if (view !== 'calendar') {
+            <input type="date" [attr.aria-label]="t.data" [(ngModel)]="filterDate" />
+          }
+          <button (click)="filterDate = filter = filterProfile = filterStage = query = ''">
+            {{ t.clear }}
+          </button>
+        </div>
+      }
+      @switch (view) {
+        @case ('queue') {
+          <section class="stack">
+            @for (r of rows; track r.post.id + r.n) {
+              <div class="entry">
+                <div class="grow">
+                  <strong>{{ r.title || r.post.files.video || t.draft }}</strong
+                  ><small
+                    >{{ name(r.post.profile) }} · {{ r.n }} · {{ r.channel || t.missing }}</small
+                  >
+                </div>
+                <small>{{ r.date.replace('T', ' ') }}</small>
+                <span class="badge" [class.fail]="r.state === 'failed'">{{ t[r.state] }}</span>
+                <button (click)="edit(r.post, r.n)">
+                  {{ r.state === 'failed' ? t.retry : t.open }} →
+                </button>
+              </div>
+            } @empty {
+              <p>{{ t.empty }}</p>
+            }
+          </section>
+        }
+        @case ('profiles') {
+          <div class="split">
+            <section>
+              <h2>{{ t.profiles }}</h2>
+              <label
+                >{{ t.name
+                }}<input
+                  placeholder="Kryven"
+                  [(ngModel)]="profileName"
+                  (keydown.enter)="addProfile()" /></label
+              ><button class="primary" (click)="addProfile()">{{ t.create }}</button>
+              @for (p of db.profiles; track p.id) {
+                <div class="block">
+                  <button
+                    [class.active]="p === active"
+                    [disabled]="p.archived"
+                    (click)="switchProfile(p.id)"
+                  >
+                    {{ p.name }} · {{ p.channels.length }}
+                  </button>
+                  <div class="row">
+                    <button (click)="rename(p)">{{ t.rename }}</button
+                    ><button (click)="archive(p)">{{ p.archived ? t.restore : t.archive }}</button>
+                  </div>
+                </div>
+              }
+            </section>
+            @if (active; as p) {
+              <section>
+                <h2>{{ p.name }}</h2>
+                <small>{{ t.manual }}</small>
+                <div class="row">
+                  <select [(ngModel)]="channelNetwork" [attr.aria-label]="t.networks">
+                    @for (n of networks; track n) {
+                      <option>{{ n }}</option>
+                    }
+                  </select>
+                  <label class="grow"
+                    >{{ t.channel
+                    }}<input
+                      [(ngModel)]="channelName"
+                      placeholder="@canal"
+                      (keydown.enter)="addChannel(p)"
+                  /></label>
+                  <button (click)="addChannel(p)">{{ t.add }}</button>
+                </div>
+                @for (c of p.channels; track c.id) {
+                  <div class="block">
+                    <strong>{{ c.network }} · {{ c.name }}</strong>
+                    <div class="row">
+                      <button
+                        [class.active]="editingChannel === c"
+                        (click)="editingChannel = editingChannel === c ? undefined : c"
+                      >
+                        {{ t.settings }}
+                      </button>
+                      <button (click)="renameChannel(p, c)">{{ t.rename }}</button>
+                      <button (click)="c.archived = !c.archived; save()">
+                        {{ c.archived ? t.restore : t.archive }}
+                      </button>
+                    </div>
+                    @if (editingChannel === c) {
+                      <div class="row">
+                        <label
+                          >{{ t.time
+                          }}<input type="time" [(ngModel)]="c.time" (ngModelChange)="save()"
+                        /></label>
+                        <label
+                          >{{ t.language
+                          }}<input
+                            [(ngModel)]="c.language"
+                            placeholder="pt-BR"
+                            (ngModelChange)="save()"
+                        /></label>
+                        <label
+                          >{{ t.visibility
+                          }}<input [(ngModel)]="c.visibility" (ngModelChange)="save()"
+                        /></label>
+                      </div>
+                      <label
+                        >{{ t.descricao
+                        }}<textarea [(ngModel)]="c.description" (ngModelChange)="save()"></textarea>
+                      </label>
+                      <label
+                        >{{ t.hashtags }}<input [(ngModel)]="c.tags" (ngModelChange)="save()"
+                      /></label>
+                    }
+                  </div>
+                }
+                <button (click)="go('library')">{{ t.library }} →</button>
+              </section>
+            } @else {
+              <p>{{ t.noProfile }}</p>
+            }
+          </div>
+        }
+        @case ('library') {
+          @if (active; as p) {
+            <div class="split">
+              <section>
+                <h2>{{ t.defaults }} · {{ p.name }}</h2>
+                <label
+                  >{{ t.descricao
+                  }}<textarea
+                    rows="5"
+                    [(ngModel)]="p.description"
+                    (ngModelChange)="save()"
+                  ></textarea>
+                </label>
+                <label
+                  >{{ t.hashtags }}<input [(ngModel)]="p.hashtags" (ngModelChange)="save()"
+                /></label>
+                <label
+                  >Links<textarea [(ngModel)]="p.links" (ngModelChange)="save()"></textarea>
+                </label>
+                <div class="row">
+                  <label
+                    >{{ t.time }}<input type="time" [(ngModel)]="p.time" (ngModelChange)="save()"
+                  /></label>
+                  <label
+                    >{{ t.language
+                    }}<input [(ngModel)]="p.language" placeholder="pt-BR" (ngModelChange)="save()"
+                  /></label>
+                  <label
+                    >{{ t.visibility }}<input [(ngModel)]="p.visibility" (ngModelChange)="save()"
+                  /></label>
+                </div>
+                <h2>{{ t.hashtags }}</h2>
+                <div class="row">
+                  <input
+                    class="grow"
+                    [attr.aria-label]="t.add"
+                    placeholder="#shorts #video"
+                    [(ngModel)]="tag"
+                    (keydown.enter)="addTag(p)"
+                  /><button (click)="addTag(p)">{{ t.add }}</button>
+                </div>
+                <div class="row">
+                  @for (h of p.tags; track $index) {
+                    <button (click)="p.tags.splice($index, 1); save()">{{ h }} ×</button>
+                  }
+                </div>
+              </section>
+              <section>
+                <h2>{{ t.templates }}</h2>
+                <label>{{ t.name }}<input [(ngModel)]="templateName" /></label
+                ><label
+                  >{{ t.descricao }}<textarea rows="4" [(ngModel)]="templateBody"></textarea>
+                </label>
+                <button (click)="addTemplate(p)">{{ t.add }}</button>
+                @for (x of p.templates; track $index) {
+                  <details>
+                    <summary>{{ x.name }}</summary>
+                    <textarea
+                      [attr.aria-label]="x.name"
+                      [(ngModel)]="x.body"
+                      (ngModelChange)="save()"
+                    ></textarea>
+                    <button (click)="p.description = x.body; save()">{{ t.apply }}</button>
+                    <button (click)="p.templates.splice($index, 1); save()">{{ t.remove }}</button>
+                  </details>
+                }
+              </section>
+            </div>
+          } @else {
+            <button (click)="go('profiles')">{{ t.noProfile }} →</button>
+          }
+        }
+        @case ('edit') {
+          @if (post; as p) {
+            <div class="row">
+              <button (click)="go('queue')">← {{ t.queue }}</button>
+              <button (click)="duplicate(p)">{{ t.duplicate }}</button>
+              <button (click)="remove(p)">{{ t.remove }}</button>
+              @for (ext of ['yaml', 'json', 'ics']; track ext) {
+                <button (click)="exportPost(ext)">{{ ext.toUpperCase() }} ↓</button>
+              }
+            </div>
+            <div class="split">
+              <div class="column">
+                <section>
+                  <label
+                    >{{ t.profile
+                    }}<select
+                      [ngModel]="p.profile"
+                      #profilePicker
+                      (ngModelChange)="assign($event, profilePicker)"
+                    >
+                      <option value="" disabled>{{ t.noProfile }}</option>
+                      @for (profile of profiles; track profile.id) {
+                        <option [value]="profile.id">{{ profile.name }}</option>
+                      }
+                    </select></label
+                  >
+                  @if (!owner || owner.archived) {
+                    <small class="fail">{{ t.resolve }} {{ p.plan.perfil }}</small
+                    ><button (click)="go('profiles')">{{ t.profiles }} →</button>
+                  }
+                  <div class="row">
+                    @for (n of networks; track n) {
+                      <button
+                        [class.active]="p.plan.redes[n]"
+                        [attr.aria-pressed]="!!p.plan.redes[n]"
+                        (click)="toggle(n)"
+                      >
+                        {{ p.plan.redes[n] ? '✓ ' : '+ ' }}{{ n }}
+                      </button>
+                    }
+                  </div>
+                  <label
+                    >{{ t.titulo }}<input [(ngModel)]="p.plan.titulo" (ngModelChange)="touch()"
+                  /></label>
+                  <label
+                    >{{ t.descricao
+                    }}<textarea
+                      rows="5"
+                      [placeholder]="owner?.description || ''"
+                      [(ngModel)]="p.plan.descricao"
+                      (ngModelChange)="touch()"
+                    ></textarea>
+                  </label>
+                  @if (owner; as profile) {
+                    <div class="row">
+                      @for (x of profile.templates; track $index) {
+                        <button (click)="p.plan.descricao = x.body; touch()">{{ x.name }}</button>
+                      }
+                    </div>
+                  }
+                  <label
+                    >{{ t.hashtags
+                    }}<input
+                      [placeholder]="owner?.hashtags || ''"
+                      [(ngModel)]="p.plan.hashtags"
+                      (ngModelChange)="touch()"
+                  /></label>
+                  <div class="row">
+                    @for (h of owner?.tags; track $index) {
+                      <button (click)="append(h)">{{ h }}</button>
+                    }
+                  </div>
+                  <label
+                    >{{ t.data }} · {{ zone
+                    }}<input
+                      type="datetime-local"
+                      [(ngModel)]="p.plan.data"
+                      (ngModelChange)="touch()"
+                  /></label>
+                  <small>{{ t.note }}</small>
+                </section>
+                <section>
+                  <h2>{{ t.files }}</h2>
+                  <small>{{ t.privacy }}</small>
+                  @for (k of kinds; track k) {
+                    <div class="row">
+                      <input
+                        hidden
+                        type="file"
+                        #pick
+                        [accept]="
+                          k === 'srt'
+                            ? '.srt'
+                            : k === 'cover'
+                              ? 'image/png,image/jpeg,image/webp'
+                              : 'video/*'
+                        "
+                        (change)="attach(k, pick)"
+                      />
+                      <button (click)="pick.click()">+ {{ t[k] }}</button>
+                      @if (p.files[k]) {
+                        <small class="grow" [class.fail]="!urls[k]"
+                          >{{ !urls[k] ? t.reselect + ' · ' : '' }}{{ p.files[k] }}</small
+                        ><button (click)="attach(k)" [attr.aria-label]="t.remove + ' ' + t[k]">
+                          ×
+                        </button>
+                      }
+                    </div>
+                  }
+                  <div class="row">
+                    <a [href]="'/' + media + '/'" target="_blank" rel="noopener"
+                      >{{ t.subtitles }} ↗</a
+                    ><a [href]="'/' + images + '/'" target="_blank" rel="noopener"
+                      >{{ t.image }} ↗</a
+                    >
+                  </div>
+                </section>
+              </div>
+              <div class="column">
+                <section>
+                  <h2>{{ t.override }}</h2>
+                  <div class="row">
+                    @for (n of selected; track n) {
+                      <button [class.active]="network === n" (click)="network = n; resetStatus()">
+                        {{ n }}
+                      </button>
+                    }
+                  </div>
+                  <label
+                    >{{ t.channel }} · {{ network }}
+                    <select [ngModel]="target?.id || ''" (ngModelChange)="selectChannel($event)">
+                      <option value="">{{ t.choose }}</option>
+                      @for (c of channels; track c.id) {
+                        <option [value]="c.id">{{ c.name }}</option>
+                      }
+                    </select></label
+                  >
+                  @if (target; as c) {
+                    <small
+                      >{{ c.language || owner?.language }}
+                      {{ c.visibility || owner?.visibility }}</small
+                    >
+                    @if (c.time || owner?.time; as preferred) {
+                      <button
+                        (click)="
+                          override('data', (preview.date.slice(0, 10) || today) + 'T' + preferred)
+                        "
+                      >
+                        {{ t.useTime }} · {{ preferred }}
+                      </button>
+                    }
+                  } @else {
+                    <small class="fail">{{ t.missing }} {{ p.plan.redes[network]?.destino }}</small>
+                    <button (click)="go('profiles')">{{ t.profiles }} →</button>
+                  }
+                  <details>
+                    <summary>{{ t.override }} · {{ network }}</summary>
+                    <small>{{ t.inherit }}</small>
+                    @for (k of keys; track k) {
+                      <label [for]="'override-' + k">{{ t[k] }}</label>
+                      @if (k === 'descricao') {
+                        <textarea
+                          [id]="'override-' + k"
+                          [ngModel]="p.plan.redes[network]?.[k] || ''"
+                          (ngModelChange)="override(k, $event)"
+                        ></textarea>
+                      } @else {
+                        <input
+                          [id]="'override-' + k"
+                          [type]="k === 'data' ? 'datetime-local' : 'text'"
+                          [ngModel]="p.plan.redes[network]?.[k] || ''"
+                          (ngModelChange)="override(k, $event)"
+                        />
+                      }
+                    }
+                  </details>
+                  <h2>{{ t.preview }} · {{ target?.name || network }}</h2>
+                  @if (urls.video) {
+                    <video
+                      controls
+                      preload="metadata"
+                      [src]="urls.video"
+                      [poster]="urls.cover || ''"
+                    ></video>
+                  }
+                  @if (urls.cover) {
+                    <img [src]="urls.cover" [alt]="t.cover" />
+                  }
+                  @if (urls.srt) {
+                    <a [href]="urls.srt" [download]="p.files.srt">{{ p.files.srt }} ↓</a>
+                  }
+                  <small>{{ preview.date.replace('T', ' ') }}</small>
+                  @if (network === 'YouTube') {
+                    <strong>{{ preview.title }}</strong
+                    ><button (click)="copy(preview.title)">{{ t.copy }} · {{ t.titulo }}</button>
+                  }
+                  <div class="caption">{{ preview.caption }}</div>
+                  <div class="row">
+                    <button (click)="copy(preview.caption)">
+                      {{ t.copy }} · {{ preview.caption.length }}
+                    </button>
+                    @if (target) {
+                      <a [href]="links[network]" target="_blank" rel="noopener"
+                        >{{ t.open }} {{ network }} ↗</a
+                      >
+                    }
+                  </div>
+                </section>
+                <section>
+                  <div class="row">
+                    <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
+                  </div>
+                  <small>{{ t.manual }}</small>
+                  <select [attr.aria-label]="t.states" [(ngModel)]="stage">
+                    @for (s of stages; track s) {
+                      <option [value]="s">{{ t[s] }}</option>
+                    }
+                  </select>
+                  <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
+                  <button class="primary" [disabled]="!target" (click)="updateStatus()">
+                    {{ t.update }}
+                  </button>
+                </section>
+              </div>
+            </div>
+          }
+        }
+        @case ('calendar') {
+          <section>
+            <div class="row">
+              <button [attr.aria-label]="t.prev" (click)="move(-1)">‹</button>
+              <h2 class="grow">{{ monthLabel }}</h2>
+              <input
+                type="date"
+                [attr.aria-label]="t.data"
+                [ngModel]="day(anchor)"
+                (ngModelChange)="setDate($event)"
+              />
+              <button [attr.aria-label]="t.next" (click)="move(1)">›</button>
+              <button (click)="move(0)">{{ t.today }}</button>
+              <button [class.active]="week" (click)="week = true">{{ t.week }}</button
+              ><button [class.active]="!week" (click)="week = false">{{ t.month }}</button>
+            </div>
+            <small>{{ t.note }} · {{ zone }}</small>
+            <button (click)="exportRange()">ICS ↓</button>
+            @let events = grouped;
+            <div class="grid">
+              @for (d of days; track day(d)) {
+                <div
+                  class="day"
+                  [class.current]="day(d) === today"
+                  [class.other]="!week && d.getMonth() !== anchor.getMonth()"
+                >
+                  <button
+                    class="dayNum"
+                    [attr.aria-label]="t.new + ' ' + day(d)"
+                    (click)="newPost(day(d))"
+                  >
+                    {{ d.toLocaleDateString(lang, { weekday: 'short', day: 'numeric' }) }} +
+                  </button>
+                  @for (e of events.get(day(d)); track e.post.id + e.n) {
+                    <button
+                      class="event"
+                      [class.fail]="e.state === 'failed'"
+                      (click)="edit(e.post, e.n)"
+                    >
+                      {{ e.date.slice(11) }} · {{ e.n }}<strong>{{ e.title || t.draft }}</strong
+                      ><small>{{ name(e.post.profile) }} · {{ t[e.state] }}</small>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+        @case ('history') {
+          <section>
+            @for (e of history; track $index) {
+              <div class="entry">
+                <div class="grow">
+                  <strong>{{ e.title }}</strong
+                  ><small>{{ name(e.profile) }} · {{ e.network }} · {{ e.target }}</small>
+                  <div>{{ e.note }}</div>
+                </div>
+                <small>{{ formatDate(e.at) }}</small
+                ><span class="badge" [class.fail]="e.stage === 'failed'">{{ t[e.stage] }}</span>
+              </div>
+            } @empty {
+              <p>{{ t.empty }}</p>
+            }
+          </section>
+        }
+        @case ('backup') {
+          <section>
+            <h2>{{ t.backup }} · v1</h2>
+            <p>{{ t.backupInfo }}</p>
+            <div class="row">
+              <button class="primary" (click)="exportBackup()">{{ t.download }}</button>
+              <input
+                type="file"
+                #restoreInput
+                hidden
+                accept=".json"
+                (change)="inspect(restoreInput)"
+              /><button (click)="restoreInput.click()">{{ t.inspect }}</button>
+            </div>
+            <p>
+              {{ t.current }} · {{ db.profiles.length }} {{ t.profiles }} · {{ db.posts.length }}
+              {{ t.queue }}
+            </p>
+            @if (backup; as b) {
+              <p>
+                {{ t.imported }} · {{ b.profiles.length }} {{ t.profiles }} · {{ b.posts.length }}
+                {{ t.queue }}
+              </p>
+              <p>{{ t.conflicts }} · {{ conflicts || '—' }}</p>
+              <button class="fail" (click)="replace()">{{ t.replaceButton }}</button>
+            }
+          </section>
+        }
+      }
+    }
+  </div>
+</div>

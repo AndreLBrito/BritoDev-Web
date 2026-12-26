@@ -1,0 +1,601 @@
+import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import {
+  LucideCalendarDays,
+  LucideBriefcaseBusiness,
+  LucideClock3,
+  LucideDownload,
+  LucideListChecks,
+  LucideLayers,
+  LucideArrowRight,
+  LucideSquarePen,
+  LucideArrowUpRight,
+} from '@lucide/angular';
+import { LanguageService, type SupportedLanguage } from '../../../../shared/i18n/language.service';
+import media from '../../../../shared/i18n/media-pages.json';
+import images from '../../../../shared/i18n/image-pages.json';
+import {
+  blank,
+  content,
+  networks,
+  keys,
+  readPlan,
+  serialize,
+  calendar,
+  type Network,
+} from '../plan';
+import { BrowserRepository, type WorkspaceRepository } from './storage';
+import {
+  groupFiles,
+  empty,
+  createProfile,
+  createChannel,
+  createPost,
+  destination,
+  effective,
+  localDay,
+  dates,
+  normalized,
+  restore,
+  resolveProfile,
+  record,
+  stages,
+  kinds,
+  type Post,
+  type Profile,
+  type Channel,
+  type Kind,
+  type Stage,
+  type Workspace,
+} from './workspace';
+import { words } from './words';
+@Component({
+  selector: 'app-manager',
+  imports: [
+    FormsModule,
+    LucideCalendarDays,
+    LucideBriefcaseBusiness,
+    LucideClock3,
+    LucideDownload,
+    LucideListChecks,
+    LucideLayers,
+    LucideArrowRight,
+    LucideSquarePen,
+    LucideArrowUpRight,
+  ],
+  templateUrl: './manager.html',
+  styleUrls: ['./manager.scss', './calendar.scss'],
+})
+export class Manager implements OnDestroy {
+  readonly i18n = inject(LanguageService);
+  readonly lang = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
+  readonly t = words(this.lang);
+  readonly repository: WorkspaceRepository = new BrowserRepository();
+  readonly media = media.subtitles[this.lang].path;
+  readonly images = images.editor[this.lang].path;
+  readonly links = {
+    YouTube: 'https://studio.youtube.com/',
+    TikTok: 'https://www.tiktok.com/tiktokstudio/upload',
+    Instagram: 'https://business.facebook.com/latest/home',
+    Facebook: 'https://business.facebook.com/latest/home',
+  };
+  readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  readonly networks = networks;
+  readonly keys = keys;
+  readonly kinds = kinds;
+  readonly stages = stages;
+  readonly day = localDay;
+  readonly tabs = [
+    'queue',
+    'edit',
+    'profiles',
+    'library',
+    'calendar',
+    'history',
+    'backup',
+  ] as const;
+  view: (typeof this.tabs)[number] = 'queue';
+  db = empty();
+  ready = signal(false);
+  saved = signal('');
+  warning = signal(false);
+  message = signal('');
+  post?: Post;
+  network: Network = 'YouTube';
+  channelNetwork: Network = 'YouTube';
+  editingChannel?: Channel;
+  channelName = '';
+  profileName = '';
+  tag = '';
+  templateName = '';
+  templateBody = '';
+  yaml = '';
+  stage: Stage = 'planned';
+  note = '';
+  filterDate = '';
+  query = '';
+  filter = '';
+  filterProfile = '';
+  filterStage = '';
+  anchor = new Date();
+  week = false;
+  backup?: Workspace;
+  files = new Map<string, Partial<Record<Kind, string>>>();
+  constructor() {
+    this.i18n.setLanguage(this.lang);
+    this.i18n.setPage('manager');
+    this.repository
+      .load()
+      .then((data) => {
+        this.db = data;
+        this.saved.set(this.t.saved);
+      })
+      .catch(() => this.warning.set(true))
+      .finally(() => this.ready.set(true));
+  }
+  get active() {
+    return this.db.profiles.find((p) => p.id === this.db.active);
+  }
+  get profiles() {
+    return this.db.profiles.filter((p) => !p.archived);
+  }
+  get owner() {
+    return this.db.profiles.find((p) => p.id === this.post?.profile);
+  }
+  name(id: string) {
+    return this.db.profiles.find((p) => p.id === id)?.name || this.t.noProfile;
+  }
+  get channels() {
+    return this.owner?.channels.filter((c) => c.network === this.network && !c.archived) ?? [];
+  }
+  get selected() {
+    return networks.filter((n) => this.post?.plan.redes[n]);
+  }
+  get target() {
+    return this.post && destination(this.post, this.owner, this.network);
+  }
+  get preview() {
+    const post = this.post!;
+    const f = effective(post, this.owner, this.network);
+    return content({ ...post.plan, redes: { [this.network]: f } }, this.network);
+  }
+  get days() {
+    return dates(this.anchor, this.week);
+  }
+  formatDate(s: string) {
+    return new Date(s).toLocaleString(this.lang);
+  }
+  get today() {
+    return localDay(new Date());
+  }
+  get monthLabel() {
+    return this.anchor.toLocaleDateString(this.lang, { month: 'long', year: 'numeric' });
+  }
+  get rows() {
+    const result = [];
+    for (const post of this.db.posts) {
+      const p = this.db.profiles.find((x) => x.id === post.profile);
+      if (this.filterProfile && this.filterProfile !== post.profile) continue;
+      for (const n of networks) {
+        if (!post.plan.redes[n] || (this.filter && this.filter !== n)) continue;
+        const state = post.states[n] ?? 'draft';
+        if (this.filterStage && this.filterStage !== state) continue;
+        const f = effective(post, p, n);
+        if (this.view === 'queue' && this.filterDate && f.data.slice(0, 10) !== this.filterDate)
+          continue;
+        const channel = destination(post, p, n);
+        if (
+          this.query &&
+          !normalized([f.titulo, f.descricao, p?.name, n, channel?.name].join(' ')).includes(
+            normalized(this.query),
+          )
+        )
+          continue;
+        result.push({ post, n, state, title: f.titulo, date: f.data, channel: channel?.name });
+      }
+    }
+    return result;
+  }
+  get grouped() {
+    const map = new Map<string, typeof this.rows>();
+    for (const r of this.rows.sort((a, b) => a.date.localeCompare(b.date))) {
+      if (!r.date) continue;
+      const day = r.date.slice(0, 10);
+      if (!map.has(day)) map.set(day, []);
+      map.get(day)!.push(r);
+    }
+    return map;
+  }
+  get history() {
+    return this.db.events.filter(
+      (e) =>
+        (!this.filterDate || this.filterDate === localDay(new Date(e.at))) &&
+        (!this.filterProfile || this.filterProfile === e.profile) &&
+        (!this.filter || this.filter === e.network) &&
+        (!this.filterStage || this.filterStage === e.stage) &&
+        normalized(e.title + ' ' + e.target + ' ' + e.note).includes(normalized(this.query)),
+    );
+  }
+  get pending() {
+    return this.db.posts.filter((p) => Object.values(p.states).includes('failed')).length;
+  }
+  save() {
+    this.message.set('');
+    if (this.warning()) return;
+    this.saved.set(this.t.saving);
+    this.repository
+      .save(this.db)
+      .then(() => this.saved.set(this.t.saved))
+      .catch(() => this.warning.set(true));
+  }
+  touch() {
+    if (this.post) this.post.updated = new Date().toISOString();
+    this.save();
+  }
+  go(tab: typeof this.view) {
+    this.message.set('');
+    if (tab === 'edit' && !this.post) {
+      const recent = this.db.posts.find((x) => x.profile === this.db.active);
+      if (recent) this.edit(recent);
+      else this.newPost();
+      return;
+    }
+    this.view = tab;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+  switchProfile(id: string) {
+    if (this.post && this.post.profile !== id && this.view !== 'edit') this.post = undefined;
+    this.db.active = id;
+    this.editingChannel = undefined;
+    this.tag = this.templateName = this.templateBody = this.channelName = '';
+    this.save();
+  }
+  addProfile() {
+    const name = this.profileName.trim();
+    if (!name || this.db.profiles.some((p) => normalized(p.name) === normalized(name)))
+      return this.message.set(this.t.unique);
+    const p = createProfile(name);
+    this.db.profiles.push(p);
+    this.profileName = '';
+    this.switchProfile(p.id);
+  }
+  rename(p: Profile) {
+    const name = prompt(this.t.profile, p.name)?.trim();
+    if (!name) return;
+    if (this.db.profiles.some((x) => x !== p && normalized(x.name) === normalized(name)))
+      return this.message.set(this.t.unique);
+    p.name = name;
+    this.save();
+  }
+  archive(p: Profile) {
+    if (!p.archived && !confirm(this.t.archive + ' · ' + p.name + '?')) return;
+    p.archived = !p.archived;
+    this.switchProfile(p.archived ? (this.profiles[0]?.id ?? '') : p.id);
+  }
+  addChannel(p: Profile) {
+    const name = this.channelName.trim();
+    if (
+      !name ||
+      p.channels.some(
+        (c) => c.network === this.channelNetwork && normalized(c.name) === normalized(name),
+      )
+    )
+      return this.message.set(this.t.unique);
+    const c = createChannel(this.channelNetwork, name);
+    p.channels.push(c);
+    this.editingChannel = c;
+    this.channelName = '';
+    this.save();
+  }
+  renameChannel(p: Profile, c: Channel) {
+    const name = prompt(this.t.channel, c.name)?.trim();
+    if (!name) return;
+    if (
+      p.channels.some(
+        (x) => x !== c && x.network === c.network && normalized(x.name) === normalized(name),
+      )
+    )
+      return this.message.set(this.t.unique);
+    c.name = name;
+    this.save();
+  }
+  addTag(p: Profile) {
+    for (const part of this.tag.split(/[,\s]+/)) {
+      const name = part.replace(/^#+/, '');
+      if (name && !p.tags.includes('#' + name)) p.tags.push('#' + name);
+    }
+    this.tag = '';
+    this.save();
+  }
+  addTemplate(p: Profile) {
+    if (!this.templateName.trim() || !this.templateBody.trim()) return;
+    p.templates.push({ name: this.templateName, body: this.templateBody });
+    this.templateBody = this.templateName = '';
+    this.save();
+  }
+  append(tag: string) {
+    if (this.post) {
+      this.post.plan.hashtags = [
+        ...new Set((this.previewTags + ' ' + tag).trim().split(/\s+/)),
+      ].join(' ');
+      this.touch();
+    }
+  }
+  get previewTags() {
+    return this.post?.plan.hashtags || this.owner?.hashtags || '';
+  }
+  newPost(day = '') {
+    const plan = blank();
+    plan.redes = { YouTube: {} };
+    if (day) plan.data = day + 'T12:00';
+    const item = createPost(plan, this.active);
+    this.db.posts.unshift(item);
+    this.edit(item);
+    this.touch();
+  }
+  edit(item: Post, n?: Network) {
+    this.post = item;
+    this.network = n ?? this.selected[0];
+    this.resetStatus();
+    if (item.profile && !this.owner?.archived) this.switchProfile(item.profile);
+    this.go('edit');
+  }
+  resetStatus() {
+    this.stage = 'planned';
+    this.note = '';
+    this.message.set('');
+  }
+  assign(id: string, picker?: HTMLSelectElement) {
+    const post = this.post!;
+    if (id === post.profile) return;
+    if (Object.keys(post.states).length && !confirm(this.t.reset)) {
+      if (picker) picker.value = post.profile;
+      return;
+    }
+    post.profile = id;
+    post.plan.perfil = id;
+    post.states = {};
+    for (const settings of Object.values(post.plan.redes)) delete settings.destino;
+    this.switchProfile(id);
+    this.resetStatus();
+    this.touch();
+  }
+  selectChannel(id: string) {
+    const p = this.post!;
+    if (!id) delete p.plan.redes[this.network]!.destino;
+    else p.plan.redes[this.network]!.destino = id;
+    delete p.states[this.network];
+    this.resetStatus();
+    this.touch();
+  }
+  toggle(n: Network) {
+    const p = this.post!;
+    if (p.plan.redes[n]) {
+      if (this.selected.length === 1 || !confirm(this.t.remove + ' · ' + n + '?')) return;
+      delete p.plan.redes[n];
+      delete p.states[n];
+      if (n === this.network) this.network = this.selected[0];
+    } else {
+      p.plan.redes[n] = {};
+      this.network = n;
+    }
+    this.resetStatus();
+    this.touch();
+  }
+  override(k: (typeof keys)[number], v: string) {
+    const fields = this.post!.plan.redes[this.network]!;
+    if (v) fields[k] = v;
+    else delete fields[k];
+    this.touch();
+  }
+  updateStatus() {
+    if (!record(this.db, this.post!, this.network, this.stage, this.note))
+      return this.message.set(this.t.invalidState);
+    this.note = '';
+    this.touch();
+    this.message.set(this.t.recorded);
+  }
+  duplicate(p: Post) {
+    const post = createPost(
+      p.plan,
+      this.db.profiles.find((x) => x.id === p.profile),
+    );
+    this.db.posts.unshift(post);
+    this.edit(post);
+    this.touch();
+  }
+  remove(p: Post) {
+    if (!confirm(this.t.remove + ' · ' + (p.plan.titulo || this.t.draft) + '?')) return;
+    this.release(p.id);
+    this.db.posts = this.db.posts.filter((x) => x !== p);
+    if (this.post === p) this.post = undefined;
+    this.go('queue');
+    this.save();
+  }
+  setDate(s: string) {
+    if (s) this.anchor = new Date(s + 'T12:00');
+  }
+  move(delta: number) {
+    const d = this.anchor;
+    this.anchor = !delta
+      ? new Date()
+      : this.week
+        ? new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * delta)
+        : new Date(d.getFullYear(), d.getMonth() + delta, 1);
+  }
+  get urls() {
+    return this.files.get(this.post?.id ?? '') ?? {};
+  }
+  release(id: string) {
+    for (const url of Object.values(this.files.get(id) ?? {})) URL.revokeObjectURL(url);
+    this.files.delete(id);
+  }
+  attach(kind: Kind, input?: HTMLInputElement) {
+    const p = this.post!,
+      file = input?.files?.[0],
+      urls = this.urls;
+    if (input) input.value = '';
+    if (input && !file) return;
+    if (file && kind === 'srt' && !/\.srt$/i.test(file.name))
+      return this.message.set(this.t.invalid);
+    if (urls[kind]) URL.revokeObjectURL(urls[kind]!);
+    if (file) urls[kind] = URL.createObjectURL(file);
+    else delete urls[kind];
+    this.files.set(p.id, urls);
+    p.files[kind] = file?.name ?? '';
+    this.touch();
+  }
+  async batch(input: HTMLInputElement) {
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    const selectedProfile = this.active;
+    try {
+      const batches = groupFiles(files);
+      const entries = await Promise.all(
+        batches.map(async (group) => {
+          if (group.plan && group.plan.size > 400000) throw Error();
+          const plan = group.plan ? readPlan(await group.plan.text()) : blank();
+          if (!group.plan) {
+            plan.titulo = group.video.name.replace(/\.[^.]+$/, '');
+            plan.redes = { YouTube: {} };
+          }
+          return {
+            group,
+            post: createPost(
+              plan,
+              group.plan ? resolveProfile(this.db, plan.perfil) : selectedProfile,
+            ),
+          };
+        }),
+      );
+      for (const { group, post } of entries) {
+        const urls: Partial<Record<Kind, string>> = {};
+        for (const k of kinds) {
+          const file = group[k];
+          if (file) {
+            post.files[k] = file.name;
+            urls[k] = URL.createObjectURL(file);
+          }
+        }
+        this.files.set(post.id, urls);
+      }
+      this.db.posts.unshift(...entries.map((x) => x.post));
+      this.filter = this.filterDate = this.filterProfile = this.query = this.filterStage = '';
+    } catch {
+      this.message.set(this.t.badBatch);
+      return;
+    }
+    this.go('queue');
+    this.save();
+  }
+  async importFiles(input?: HTMLInputElement) {
+    const files = Array.from(input?.files ?? []);
+    if (input) input.value = '';
+    try {
+      const plans = input
+        ? await Promise.all(
+            files.map(async (f) => {
+              if (f.size > 400000) throw Error();
+              return readPlan(await f.text());
+            }),
+          )
+        : [readPlan(this.yaml)];
+      if (!plans.length) return;
+      const posts = plans.map((plan) => createPost(plan, resolveProfile(this.db, plan.perfil)));
+      this.db.posts.unshift(...posts);
+      this.yaml = '';
+      if (posts.length === 1) this.edit(posts[0]);
+      else this.go('queue');
+      this.save();
+      if (posts.some((p) => !p.profile)) this.message.set(this.t.resolve);
+    } catch {
+      this.message.set(this.t.invalid);
+    }
+  }
+  download(name: string, value: string) {
+    if (!value) return this.message.set(this.t.invalidState);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([value], {
+        type: name.endsWith('ics') ? 'text/calendar' : 'text/plain;charset=UTF-8',
+      }),
+    );
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  exportRange() {
+    const days = new Set(this.days.map((d) => localDay(d)));
+    const entries = this.rows
+      .filter((r) => days.has(r.date.slice(0, 10)))
+      .map((r) => ({
+        ...r.post.plan,
+        redes: { [r.n]: { titulo: this.name(r.post.profile) + ' · ' + r.title, data: r.date } },
+      }));
+    this.download('calendar.ics', calendar(entries));
+  }
+  exportPost(ext: string) {
+    const p = this.post!;
+    const plan = structuredClone(p.plan);
+    for (const n of this.selected) plan.redes[n] = effective(p, this.owner, n);
+    this.download('post.' + ext, ext === 'ics' ? calendar(plan) : serialize(plan, ext === 'json'));
+  }
+  async copy(value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      this.message.set(this.t.copied);
+    } catch {
+      this.message.set(this.t.invalid);
+    }
+  }
+  exportBackup() {
+    this.download('social-manager.json', JSON.stringify(this.db, null, 2));
+  }
+  async inspect(input: HTMLInputElement) {
+    this.backup = undefined;
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      const data = restore(JSON.parse(await f.text()));
+      this.backup = data;
+      this.message.set(this.t.checked);
+    } catch {
+      this.message.set(this.t.invalid);
+    }
+  }
+  get conflicts() {
+    return this.backup?.profiles
+      .filter((p) =>
+        this.db.profiles.some((x) => x.id === p.id || normalized(x.name) === normalized(p.name)),
+      )
+      .map((p) => p.name)
+      .join(', ');
+  }
+  async replace() {
+    if (!this.backup || !confirm(this.t.replace)) return;
+    const data = this.backup;
+    try {
+      await this.repository.save(data);
+      this.releaseFiles();
+      this.db = data;
+      this.post = undefined;
+      this.backup = undefined;
+      this.editingChannel = undefined;
+      this.warning.set(false);
+      this.filter = this.filterDate = this.filterProfile = this.query = this.filterStage = '';
+      this.go('queue');
+      this.message.set(this.t.restored);
+    } catch {
+      this.warning.set(true);
+    }
+  }
+  ngOnDestroy() {
+    this.releaseFiles();
+  }
+  private releaseFiles() {
+    for (const id of this.files.keys()) this.release(id);
+  }
+}

@@ -9,3 +9,10 @@ main {
   flex: 1;
   min-height: calc(100vh - 5rem);
 }
+
+.site-shell:has(app-manager) {
+  padding-top: 0;
+}
+.site-shell:has(app-manager) > :is(app-header, app-footer, app-back-to-top) {
+  display: none;
+}

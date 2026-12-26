@@ -13,6 +13,7 @@ export function toolNavigation(lang: SupportedLanguage) {
   return {
     ...labels[lang],
     creators: { 'pt-BR': 'Criadores', en: 'Creators', es: 'Creadores' }[lang],
+    manager: creator.manager[lang],
     publisher: creator.publisher[lang],
     devGroups: [
       {
