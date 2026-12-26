@@ -1,3 +1,4 @@
+import { Youtube } from './youtube';
 import { prepareProfile } from './workspace';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal, OnDestroy } from '@angular/core';
@@ -10,6 +11,7 @@ import {
   LucideDownload,
   LucideListChecks,
   LucideLayers,
+  LucideChartColumn,
   LucideBraces,
   LucideArrowRight,
   LucideSquarePen,
@@ -57,6 +59,7 @@ import { words } from './words';
   selector: 'app-manager',
   imports: [
     FormsModule,
+    Youtube,
     NgTemplateOutlet,
     LucideCalendarDays,
     LucideBriefcaseBusiness,
@@ -64,6 +67,7 @@ import { words } from './words';
     LucideDownload,
     LucideListChecks,
     LucideLayers,
+    LucideChartColumn,
     LucideBraces,
     LucideArrowRight,
     LucideSquarePen,
@@ -95,6 +99,7 @@ export class Manager implements OnDestroy {
     'queue',
     'edit',
     'profiles',
+    'youtube',
     'library',
     'calendar',
     'history',
@@ -202,6 +207,7 @@ export class Manager implements OnDestroy {
   constructor() {
     this.i18n.setLanguage(this.lang);
     this.i18n.setPage('manager');
+    if (location.hash === '#youtube') this.view = 'youtube';
     this.repository
       .load()
       .then((data) => {

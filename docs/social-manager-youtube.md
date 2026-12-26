@@ -1,0 +1,22 @@
+# YouTube no Social Manager
+
+## Preparar uma vez por aplicativo
+
+1. Crie ou selecione um [projeto Google Cloud](https://console.cloud.google.com/projectcreate). Ative [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e [YouTube Analytics API](https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com).
+2. Em [Google Auth Platform](https://console.cloud.google.com/auth/overview), configure o nome do aplicativo, os contatos, o público externo e a conta Google que vai testar. Mantenha em teste enquanto valida. Em Data Access, declare os escopos utilizados.
+3. Em [Clientes](https://console.cloud.google.com/auth/clients), crie um cliente OAuth do tipo Aplicativo Web. Adicione a origem JavaScript exata `http://127.0.0.1:4282`, sem caminho. Para outro endereço, use o valor indicado na tela.
+4. Cole apenas o ID público em **Social Manager → YouTube → Preparar conexão**. Não use o segredo. Para distribuir uma configuração comum, forneça o ID público na meta `youtube-client-id` do HTML e registre a origem correspondente.
+5. Clique em **Conectar canal** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O token fica em memória até fechar, recarregar ou desconectar. Revogação no Google é separada.
+
+## Validar antes de liberar
+
+- [ ] Conectar dois canais da mesma conta e outro de conta diferente. Conferir isolamento, comparação, expiração e revogação.
+- [ ] Conferir períodos de 7 e 30 dias com o Studio usando as datas apresentadas. Os relatórios diários usam o horário do Pacífico e podem ter atraso. Os dados por vídeo usam filtro de vídeo. Atribuição de inscritos por vídeo pode diferir do total do canal.
+- [ ] Conferir diferenças entre contadores em 12, 24, 48 horas, 7 e 30 dias. É preciso ter medições próximas dos dois extremos. Coleta automática a cada 15 minutos enquanto o painel estiver carregado com acesso válido. Suspensão da aba, expiração e limites de armazenamento podem produzir lacunas. A atualização automática cobre a primeira página de 50 vídeos. Páginas anteriores são medidas ao carregar mais. Contagem de inscritos pode ser arredondada. Desconectar limpa as medições desse canal.
+- [ ] No perfil local, use o identificador @ ou o ID do canal. No editor, selecione explicitamente o destino e anexe vídeo, capa JPG/PNG de até 2 MB e SRT opcional. Volte a YouTube, escolha o rascunho, o público e a privacidade. Primeiro teste em privado. Tente selecionar outro canal no consentimento e confira o bloqueio. Confira o resultado no Studio.
+- [ ] Use um vídeo inédito para testar agendamento. A data vem do editor no fuso local e é enviada em UTC com privacidade privada. Verifique se o YouTube devolveu o agendamento. O aplicativo não notifica inscritos no upload. Após processar, use o botão de verificação para concluir anexos pendentes antes de fechar a aba. Upload interrompido não é retomado automaticamente.
+- [ ] Verificar cotas, requisitos de auditoria e consentimento para distribuição, políticas de privacidade, retenção e permissões. Não habilitar publicação via IA sem uma autorização específica.
+
+Escopos de leitura: `youtube.readonly` e `yt-analytics.readonly`. No envio, `youtube.readonly` e `youtube.upload`, com `youtube.force-ssl` adicional para legendas. O aplicativo não solicita senha, refresh token ou segredo do cliente.
+
+Fontes oficiais do [OAuth no navegador](https://developers.google.com/identity/oauth2/web/guides/use-token-model), [Analytics](https://developers.google.com/youtube/analytics/channel_reports), [envio de vídeos](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) e [agendamento](https://developers.google.com/youtube/data/reference/rest/v3/videos).

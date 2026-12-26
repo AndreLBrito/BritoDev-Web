@@ -14,6 +14,9 @@
       @for (tab of tabs; track tab) {
         <button [class.active]="view === tab" (click)="go(tab)">
           @switch (tab) {
+            @case ('youtube') {
+              <svg lucideChartColumn></svg>
+            }
             @case ('queue') {
               <svg lucideLayers></svg>
             }
@@ -159,6 +162,16 @@
           </button>
         </div>
       }
+      @defer (when view==='youtube') {
+        <app-youtube
+          [visible]="view === 'youtube'"
+          [activeProfile]="db.active"
+          [lang]="lang"
+          [db]="db"
+          [files]="files"
+          (save)="save()"
+        />
+      }
       @switch (view) {
         @case ('queue') {
           <section class="stack">
@@ -216,7 +229,7 @@
                   <h2>{{ t.channels }} · {{ p.name }}</h2>
                   <button (click)="go('library')">{{ t.defaults }} →</button>
                 </div>
-                <small>{{ t.manual }}</small>
+                <button (click)="go('youtube')">YouTube ↗</button>
                 <div class="add-channel">
                   <label
                     >{{ t.network
@@ -566,7 +579,11 @@
                   <div class="row">
                     <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
                   </div>
-                  <small>{{ t.manual }}</small>
+                  @if (network === 'YouTube') {
+                    <button (click)="go('youtube')">YouTube ↗</button>
+                  } @else {
+                    <small>{{ t.manual }}</small>
+                  }
                   <select [attr.aria-label]="t.states" [(ngModel)]="stage">
                     @for (s of stages; track s) {
                       <option [value]="s">{{ t[s] }}</option>

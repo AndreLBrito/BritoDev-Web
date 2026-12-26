@@ -1,4 +1,5 @@
 const labels = {
+  youtube: ['YouTube', 'YouTube', 'YouTube'],
   directAI: ['Gravação direta', 'Direct saving', 'Guardado directo'],
   directHelp: [
     'Execute o comando e autorize esta sessão por até 1 hora. Agentes locais poderão criar e atualizar perfis, canais e bibliotecas sem revisão. Mantenha esta aba aberta.',

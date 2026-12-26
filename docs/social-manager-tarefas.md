@@ -51,6 +51,8 @@ Referência inicial em `29f00d7`. O lembrete não confirma postagem nem agendame
 
 ## 4. YouTube no navegador
 
+Implementação local disponível com demonstração. As caixas abaixo dependem de validação real. Consulte o [roteiro de configuração e testes](social-manager-youtube.md).
+
 - [ ] 4.1 Configurar um projeto de teste e OAuth com permissões de leitura. Validar seleção de dois canais na mesma conta e de canais em contas distintas. Não incluir segredos no frontend.
 - [ ] 4.2 Confirmar o ID autorizado, mostrar nome e avatar e permitir reconectar ou desconectar cada canal. Tratar expiração e revogação.
 - [ ] 4.3 Criar painel por canal e comparação explícita entre canais autorizados. Exibir período, atualização e dados indisponíveis. Começar por visualizações, inscritos e vídeos recentes.

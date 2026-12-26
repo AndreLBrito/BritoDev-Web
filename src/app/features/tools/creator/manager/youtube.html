@@ -1,0 +1,615 @@
+@let views = l('Visualizações', 'Views', 'Visualizaciones');
+@let subs = l('Inscritos', 'Subscribers', 'Suscriptores');
+@let comments = l('Comentários', 'Comments', 'Comentarios');
+@let hours = l('Horas assistidas', 'Watch hours', 'Horas vistas');
+@let gained = l('Inscritos ganhos', 'Subscribers gained', 'Suscriptores ganados');
+@let lost = l('Inscritos perdidos', 'Subscribers lost', 'Suscriptores perdidos');
+@let net = l('Saldo de inscritos', 'Net subscribers', 'Saldo de suscriptores');
+@let empty = l('Sem dados suficientes', 'Insufficient data', 'Datos insuficientes');
+@let refreshLabel = l('Atualizar', 'Refresh', 'Actualizar');
+@let connectLabel = l('Conectar canal', 'Connect channel', 'Conectar canal');
+@let detailTitle = l('Detalhes', 'Details', 'Detalles');
+@if (error()) {
+  <p role="alert">
+    {{ error() }} ·
+    {{
+      l(
+        'Em caso de 401, reconecte o canal.',
+        'Reconnect on 401.',
+        'Vuelve a conectar en caso de 401.'
+      )
+    }}
+  </p>
+}
+@if (busy()) {
+  <progress aria-label="YouTube"></progress>
+}
+<fieldset [disabled]="busy()">
+  <section>
+    <div class="row">
+      <h2>YouTube Analytics</h2>
+      @if (!accounts.length) {
+        <button (click)="examples()">
+          {{ l('Explorar demonstração', 'Explore demo', 'Explorar demo') }}
+        </button>
+      }
+      @if (ready()) {
+        <button class="primary" (click)="connect()">{{ connectLabel }} · Google</button>
+      }
+    </div>
+    @if (!ready()) {
+      <p>
+        {{
+          l(
+            'Conecte uma conta por vez para consultar os canais. A leitura não publica vídeos.',
+            'Connect one account at a time. Read access cannot upload videos.',
+            'Conecta una cuenta a la vez. La lectura no publica vídeos.'
+          )
+        }}
+      </p>
+      <details [open]="!client && !sample">
+        <summary>
+          {{
+            l('Configuração do aplicativo', 'Application setup', 'Configuración de la aplicación')
+          }}
+        </summary>
+        <ol>
+          <li>
+            <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener"
+              >Google Cloud</a
+            >
+            ·
+            {{
+              l(
+                'Crie ou escolha um projeto e ative as duas APIs.',
+                'Create or select a project and enable both APIs.',
+                'Crea o elige un proyecto y activa ambas APIs.'
+              )
+            }}
+            <a
+              href="https://console.cloud.google.com/apis/library/youtube.googleapis.com"
+              target="_blank"
+              rel="noopener"
+              >YouTube Data API v3</a
+            >
+            ·
+            <a
+              href="https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com"
+              target="_blank"
+              rel="noopener"
+              >YouTube Analytics API</a
+            >
+          </li>
+          <li>
+            <a href="https://console.cloud.google.com/auth/audience" target="_blank" rel="noopener"
+              >Google Auth Platform</a
+            >
+            ·
+            {{
+              l(
+                'Configure o consentimento, público externo e seu e-mail como usuário de teste.',
+                'Configure consent, external audience and your test email.',
+                'Configura consentimiento, público externo y tu correo de prueba.'
+              )
+            }}
+          </li>
+          <li>
+            <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener"
+              >OAuth Client ID</a
+            >
+            ·
+            {{
+              l(
+                'Aplicativo Web → Origens JavaScript autorizadas',
+                'Web application → Authorized JavaScript origins',
+                'Aplicación web → Orígenes de JavaScript autorizados'
+              )
+            }}
+            <code>{{ origin }}</code>
+          </li>
+        </ol>
+      </details>
+      <div class="row">
+        <label
+          >Client ID · {{ l('somente o ID público', 'public ID only', 'solo ID público')
+          }}<input [(ngModel)]="client" placeholder="…apps.googleusercontent.com"
+        /></label>
+        <button class="primary" [disabled]="!client" (click)="setup()">
+          {{ l('Preparar conexão', 'Prepare connection', 'Preparar conexión') }}
+        </button>
+      </div>
+    }
+    <small>{{
+      l(
+        'Acesso temporário em memória. Contagens locais por até 30 dias. Desconectar apaga as medições do canal.',
+        'Temporary access in memory. Local counts for up to 30 days. Disconnect clears measurements.',
+        'Acceso temporal en memoria. Conteos locales hasta 30 días. Desconectar borra las mediciones.'
+      )
+    }}</small>
+    <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener"
+      >{{ l('Revogar no Google', 'Revoke at Google', 'Revocar en Google') }} ↗</a
+    >
+  </section>
+  @if (selected; as a) {
+    @if (sample) {
+      <p class="demo">
+        {{
+          l(
+            'Demonstração · dados fictícios · envio desativado',
+            'Demo · simulated data · uploads disabled',
+            'Demo · datos ficticios · envíos desactivados'
+          )
+        }}
+        <button (click)="accounts = []; selected = undefined; video = undefined">×</button>
+      </p>
+    }
+    <section id="yt-metrics">
+      <div class="row">
+        @for (ac of accounts; track ac.info.id) {
+          <button [class.active]="a === ac" (click)="choose(ac)">{{ ac.info.title }}</button>
+        }
+        @if (!sample) {
+          <button (click)="refresh()">{{ refreshLabel }}</button
+          ><button (click)="disconnect(a)">{{ t.stopAI }}</button>
+        }
+      </div>
+      @if (expired(a)) {
+        <p role="alert">
+          {{
+            l(
+              'Sessão expirada. Reconecte para atualizar.',
+              'Session expired. Reconnect to refresh.',
+              'Sesión caducada. Vuelve a conectar.'
+            )
+          }}
+        </p>
+      }
+      @if (a.issue) {
+        <p role="alert">{{ a.issue }} · {{ connectLabel }}</p>
+      }
+      @if (current; as item) {
+        <div class="row">
+          @if (item.photo) {
+            <img [src]="item.photo" alt="" referrerpolicy="no-referrer" />
+          }
+          <div>
+            <small>{{ a.info.handle }} · {{ a.info.id }}</small>
+            <h2>{{ item.title }}</h2>
+            <small
+              >{{ item.counts.at | date: 'dd/MM/yyyy HH:mm' }} ·
+              {{
+                l(
+                  'Coleta a cada 15 min com a aba aberta e acesso válido',
+                  'Samples every 15 min with an open tab and valid access',
+                  'Muestreo cada 15 min con pestaña abierta y acceso válido'
+                )
+              }}</small
+            >
+          </div>
+          @if (video) {
+            <button (click)="video = undefined; dimension = undefined">← {{ t.channel }}</button>
+          }
+          @if (!sample) {
+            <a
+              [href]="
+                video
+                  ? 'https://www.youtube.com/watch?v=' + item.id
+                  : 'https://studio.youtube.com/channel/' + item.id
+              "
+              target="_blank"
+              rel="noopener"
+              >YouTube ↗</a
+            >
+          }
+        </div>
+        <div class="cards">
+          @for (
+            m of [
+              [views, item.counts.views],
+              [video ? 'Likes' : subs, video ? item.counts.likes : item.counts.subs],
+              [
+                video ? comments : l('Vídeos', 'Videos', 'Videos'),
+                video ? item.counts.comments : item.total,
+              ],
+            ];
+            track m[0]
+          ) {
+            <div>
+              <small>{{ m[0] }}</small
+              ><strong>{{ (m[1] | number) ?? '—' }}</strong>
+            </div>
+          }
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Δ</th>
+                <th>{{ views }}</th>
+                <th>{{ video ? 'Likes' : subs }}</th>
+                @if (video) {
+                  <th>{{ comments }}</th>
+                }
+                <th>{{ l('Medição inicial', 'Baseline', 'Medición inicial') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of deltas; track d.hours) {
+                <tr>
+                  <td>{{ d.hours < 168 ? d.hours + ' h' : d.hours / 24 + ' d' }}</td>
+                  <td>{{ (d.views | number) ?? '—' }}</td>
+                  <td>{{ ((video ? d.likes : d.subs) | number) ?? '—' }}</td>
+                  @if (video) {
+                    <td>{{ (d.comments | number) ?? '—' }}</td>
+                  }
+                  <td>{{ (d.at | date: 'dd/MM HH:mm') ?? empty }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <small>{{
+          l(
+            'Diferença entre contagens locais, não dados em tempo real. Inscritos podem ser arredondados.',
+            'Changes in local counts, not real-time data. Subscribers may be rounded.',
+            'Cambios en conteos locales, no en tiempo real. Suscriptores redondeados.'
+          )
+        }}</small>
+      }
+    </section>
+    <section>
+      <div class="row">
+        <h2>{{ l('Desempenho', 'Performance', 'Rendimiento') }}</h2>
+        @for (n of [7, 30]; track n) {
+          <button [class.active]="period === n" (click)="period = n; dimension = undefined">
+            {{ n }} {{ l('dias', 'days', 'días') }}
+          </button>
+        }
+      </div>
+      <small>{{
+        l(
+          'Dias do Pacífico com atraso do YouTube. Lacunas não contam como zero.',
+          'Pacific days with YouTube reporting delay. Missing days are not zero.',
+          'Días del Pacífico con retraso de YouTube. Días ausentes no equivalen a cero.'
+        )
+      }}</small>
+      @if (stats; as s) {
+        <p>
+          {{ s.start }} → {{ s.end }} · {{ s.items.length }}/{{ period }}
+          {{ l('dias disponíveis', 'days available', 'días disponibles') }}
+        </p>
+        <div class="chart">
+          @for (d of s.items; track d.day) {
+            <i [style.height.%]="(100 * d.views) / s.peak" [title]="d.day + ' · ' + d.views"></i>
+          }
+        </div>
+        <div class="cards">
+          @for (
+            m of [
+              [views, s.views],
+              [hours, s.hours],
+              [net, s.net],
+              [gained, s.gained],
+              [lost, s.lost],
+              ['Engaged views', s.engaged],
+              ['Likes', s.likes],
+              ['Dislikes', s.dislikes],
+              [comments, s.comments],
+              [l('Compartilhamentos', 'Shares', 'Compartidos'), s.shares],
+              ['Playlists +', s.added],
+              ['Playlists −', s.removed],
+            ];
+            track m[0]
+          ) {
+            <div>
+              <small>{{ m[0] }}</small
+              ><strong>{{ m[1] | number: '1.0-1' }}</strong>
+            </div>
+          }
+        </div>
+        @if (previous; as prev) {
+          <p>
+            {{ l('Período anterior', 'Previous period', 'Período anterior') }} · {{ prev.start }} →
+            {{ prev.end }} · {{ prev.items.length }}/{{ period }} d · {{ views }}
+            {{ prev.views | number }} · {{ hours }} {{ prev.hours | number: '1.0-1' }} · {{ net }}
+            {{ prev.net }}
+          </p>
+        }
+        <details>
+          <summary>{{ detailTitle }} · {{ s.items.length }} d</summary>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ l('Dia', 'Day', 'Día') }}</th>
+                  <th>{{ views }}</th>
+                  <th>{{ hours }}</th>
+                  <th>{{ gained }}</th>
+                  <th>{{ lost }}</th>
+                  <th>{{ l('Duração média', 'Avg. duration', 'Duración media') }}</th>
+                  <th>{{ l('Média assistida', 'Avg. viewed', 'Promedio visto') }}</th>
+                  <th>Likes</th>
+                  <th>{{ comments }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of s.items; track d.day) {
+                  <tr>
+                    <td>{{ d.day }}</td>
+                    <td>{{ d.views | number }}</td>
+                    <td>{{ d.estimatedMinutesWatched / 60 | number: '1.0-1' }}</td>
+                    <td>{{ d.subscribersGained }}</td>
+                    <td>{{ d.subscribersLost }}</td>
+                    <td>{{ d.averageViewDuration }} s</td>
+                    <td>{{ d.averageViewPercentage | number: '1.0-1' }}%</td>
+                    <td>{{ d.likes }}</td>
+                    <td>{{ d.comments }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <h3>
+          {{
+            l('Público · até 20 resultados', 'Audience · top 20', 'Audiencia · hasta 20 resultados')
+          }}
+        </h3>
+        <div class="row">
+          <button
+            [class.active]="dimension === 'insightTrafficSourceType'"
+            (click)="inspect('insightTrafficSourceType')"
+          >
+            {{ l('Origem do tráfego', 'Traffic sources', 'Fuentes de tráfico') }}
+          </button>
+          <button [class.active]="dimension === 'deviceType'" (click)="inspect('deviceType')">
+            {{ l('Dispositivos', 'Devices', 'Dispositivos') }}
+          </button>
+          <button [class.active]="dimension === 'country'" (click)="inspect('country')">
+            {{ l('Países', 'Countries', 'Países') }}
+          </button>
+        </div>
+        @if (dimension) {
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ dimension }}</th>
+                  <th>{{ views }}</th>
+                  <th>{{ hours }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of audience; track row.label) {
+                  <tr>
+                    <td>{{ row.label }}</td>
+                    <td>{{ row.views | number }}</td>
+                    <td>{{ row.minutes / 60 | number: '1.0-1' }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="3">{{ empty }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        <p>{{ empty }}</p>
+      }
+    </section>
+    @if (accounts.length > 1) {
+      <section>
+        <h2>{{ l('Comparar canais', 'Compare channels', 'Comparar canales') }} · {{ period }} d</h2>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>{{ t.channel }}</th>
+                <th>{{ views }} ∑</th>
+                <th>{{ subs }} ∑</th>
+                <th>{{ l('Período', 'Period', 'Período') }}</th>
+                <th>{{ views }}</th>
+                <th>{{ hours }}</th>
+                <th>{{ gained }}</th>
+                <th>{{ lost }}</th>
+                <th>{{ net }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ac of accounts; track ac.info.id) {
+                @let stat = summary(ac);
+                <tr>
+                  <td>{{ ac.info.title }}</td>
+                  <td>{{ (ac.info.counts.views | number) ?? '—' }}</td>
+                  <td>{{ (ac.info.counts.subs | number) ?? '—' }}</td>
+                  <td>{{ stat?.start }} → {{ stat?.end }} ({{ stat?.items?.length ?? 0 }} d)</td>
+                  <td>{{ (stat?.views | number) ?? '—' }}</td>
+                  <td>{{ (stat?.hours | number: '1.0-1') ?? '—' }}</td>
+                  <td>{{ stat?.gained ?? '—' }}</td>
+                  <td>{{ stat?.lost ?? '—' }}</td>
+                  <td>{{ stat?.net ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+    <section>
+      <div class="row">
+        <h2>{{ t.video }} · {{ a.list.length }}</h2>
+        <label>{{ t.video }}<input type="search" [(ngModel)]="search" /></label>
+        <label
+          >{{ l('Ordenar', 'Sort', 'Ordenar')
+          }}<select [(ngModel)]="order">
+            @for (key of sort; track key) {
+              <option [value]="key">
+                {{
+                  key === 'date'
+                    ? l('Data', 'Date', 'Fecha')
+                    : key === 'views'
+                      ? views
+                      : key === 'comments'
+                        ? comments
+                        : 'Likes'
+                }}
+              </option>
+            }
+          </select></label
+        >
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ t.video }}</th>
+              <th>{{ t.visibility }}</th>
+              <th>{{ views }}</th>
+              <th>Likes</th>
+              <th>{{ comments }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of sorted; track v.id) {
+              <tr>
+                <td>
+                  <button [class.active]="video?.id === v.id" (click)="open(v)">
+                    {{ v.title }} ↗</button
+                  ><small
+                    >{{ v.date | date: 'dd/MM/yyyy' }} · {{ v.duration.replace('PT', '') }}</small
+                  >
+                </td>
+                <td>{{ v.privacy }}</td>
+                <td>{{ (v.counts.views | number) ?? '—' }}</td>
+                <td>{{ (v.counts.likes | number) ?? '—' }}</td>
+                <td>{{ (v.counts.comments | number) ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (a.next) {
+        <button (click)="more()">+ 50</button>
+      }
+    </section>
+    @if (!sample) {
+      <section>
+        <h2>{{ l('Enviar ao YouTube', 'Upload to YouTube', 'Subir a YouTube') }}</h2>
+        <p>{{ profile?.name }} → {{ a.info.title }} · {{ a.info.handle }} · {{ a.info.id }}</p>
+        <small>{{
+          l(
+            'No editor, escolha o canal pelo @ ou ID e anexe os arquivos. O envio pede outra autorização.',
+            'Use the channel handle or ID in the editor and attach files. Upload needs separate authorization.',
+            'Selecciona el canal por @ o ID y adjunta los archivos. El envío pide otra autorización.'
+          )
+        }}</small>
+        @if (!posts.length) {
+          <small>{{
+            l(
+              'Nenhum rascunho com destino YouTube neste perfil.',
+              'No draft with a YouTube destination in this profile.',
+              'No hay borradores con destino YouTube en este perfil.'
+            )
+          }}</small>
+        }
+        <small>{{
+          l(
+            'Envio sem notificação aos inscritos. Selecione a privacidade e confira o destino antes de autorizar.',
+            'Subscribers will not be notified. Check visibility and destination before authorizing.',
+            'Envío sin notificar a suscriptores. Revisa privacidad y destino antes de autorizar.'
+          )
+        }}</small>
+        <label
+          >{{ t.queue
+          }}<select [ngModel]="postId" (ngModelChange)="pick($event)">
+            <option value="">—</option>
+            @for (p of posts; track p.id) {
+              <option [value]="p.id">{{ fields(p).titulo }} · {{ target(p).name }}</option>
+            }
+          </select></label
+        >
+        @if (post; as p) {
+          @if (!matches(p)) {
+            <p role="alert">{{ target(p).name }} ≠ {{ a.info.handle }} · {{ a.info.id }}</p>
+          }
+          <p>{{ fields(p).titulo }}</p>
+          <p class="description">{{ description(p) }}</p>
+          <p>{{ p.files.video }} · {{ p.files.cover }} · {{ p.files.srt }}</p>
+          <div class="row">
+            <label
+              >{{ t.visibility
+              }}<select [(ngModel)]="privacy">
+                <option value="private">{{ t.private }}</option>
+                <option value="unlisted">{{ t.unlisted }}</option>
+                <option value="public">{{ t.everyone }}</option>
+                <option value="schedule">{{ t.scheduled }}</option>
+              </select></label
+            >
+            <label
+              >{{ l('Feito para crianças?', 'Made for kids?', '¿Creado para niños?')
+              }}<select [(ngModel)]="kids">
+                <option value="">—</option>
+                <option value="yes">{{ l('Sim', 'Yes', 'Sí') }}</option>
+                <option value="no">{{ l('Não', 'No', 'No') }}</option>
+              </select></label
+            >
+            @if (p.files.srt) {
+              <label>SRT · {{ t.language }}<input [(ngModel)]="language" /></label>
+            }
+          </div>
+          @if (privacy === 'schedule') {
+            <p>
+              {{ fields(p).data || '—' }} · {{ zone }} ·
+              {{
+                l(
+                  'Defina uma data futura no editor.',
+                  'Set a future date in the editor.',
+                  'Elige una fecha futura en el editor.'
+                )
+              }}
+            </p>
+          }
+          <button
+            class="primary"
+            [disabled]="!kids || !matches(p) || !files.get(p.id)?.video || lastPost === p.id"
+            (click)="publish()"
+          >
+            {{ l('Revisar e enviar', 'Review and upload', 'Revisar y enviar') }}
+          </button>
+        }
+        @if (receipt && lastChannel === a.info.id) {
+          <p>{{ receipt }}</p>
+          @if (lastId) {
+            <a
+              [href]="'https://studio.youtube.com/video/' + lastId + '/edit'"
+              target="_blank"
+              rel="noopener"
+              >Studio ↗</a
+            >
+            @if (retry.cover || retry.srt) {
+              <small>{{
+                l(
+                  'Após o processamento, conclua os anexos antes de fechar esta aba.',
+                  'After processing, finish attachments before closing this tab.',
+                  'Después del procesamiento, completa los adjuntos antes de cerrar esta pestaña.'
+                )
+              }}</small>
+            }
+            <p>{{ retry.cover ? t.cover : '' }} {{ retry.srt ? 'SRT' : '' }}</p>
+            <button (click)="check()">
+              {{
+                l(
+                  'Verificar processamento e concluir anexos',
+                  'Check processing and finish attachments',
+                  'Verificar procesamiento y completar archivos'
+                )
+              }}
+            </button>
+          }
+        }
+      </section>
+    }
+  }
+</fieldset>

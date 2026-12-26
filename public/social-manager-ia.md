@@ -57,3 +57,7 @@ Apenas `versao` e `perfil` são obrigatórios na raiz. O perfil é identificado 
 Use YouTube, Instagram, TikTok ou Facebook. Privacidade aceita `public` e `decide` em todas, `unlisted` e `private` no YouTube e `restricted` nas demais.
 
 O processo oferece o JSON em memória por até cinco minutos em `127.0.0.1:4283/v1/profile` e encerra após uma leitura autorizada. Isso confirma apenas a transferência. O navegador mantém os dados no IndexedDB da origem escolhida. A origem padrão é `http://127.0.0.1:4282`. Para outro ambiente local, defina `$env:SOCIAL_ORIGIN` com a origem exata antes do comando. Use o mesmo navegador e endereço dos seus cadastros. Nenhuma rede social é acessada.
+
+## YouTube
+
+O painel interativo usa autorização Google separada. A API local v1 ainda não fornece métricas nem permite publicar. Não solicite credenciais ou tokens ao usuário.
