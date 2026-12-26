@@ -105,7 +105,7 @@ if (file) {
       return end(204);
     }
     if (job && req.url === '/failed/' + job.id) {
-      finish(409, 'Falha na validação ou gravação. Confira o Social Manager.');
+      finish(409, 'Falha na validação ou gravação. Confira o SchizoSync.');
       return end(204);
     }
     end(409);

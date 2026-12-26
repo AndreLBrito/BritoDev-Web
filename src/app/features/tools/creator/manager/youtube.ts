@@ -1,3 +1,11 @@
+import {
+  entry,
+  readDirectory,
+  upsert,
+  sameChannel,
+  matchesChannel,
+  type SavedChannel,
+} from './youtube-directory';
 import { OnChanges, LOCALE_ID, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import '@angular/common/locales/global/pt';
@@ -163,6 +171,7 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   channelId?: string;
   go(tab: typeof this.tab) {
+    this.newConnection = false;
     this.tab = tab;
     this.error.set('');
     if (tab === 'content' || tab === 'compare' || tab === 'home') {
@@ -241,19 +250,28 @@ export class Youtube implements OnDestroy, OnChanges {
   lastChannel = '';
   lastPost = '';
   retry: Partial<Record<Kind, Blob>> = {};
+  private clock = signal(Date.now());
+  private heartbeat = setInterval(() => this.clock.set(Date.now()), 30000);
   private timer = setInterval(() => {
-    if (!this.busy() && this.accounts.some((a) => a.auth && a.auth.until > Date.now()))
+    if (
+      !this.pending &&
+      !this.guide &&
+      !this.editing &&
+      !this.busy() &&
+      this.accounts.some((a) => a.auth && a.auth.until > Date.now())
+    )
       void this.run(async () => {
         for (const a of this.accounts)
           if (a.auth && a.auth.until > Date.now())
             try {
               await this.sync(a);
             } catch (e) {
-              a.issue = String(e);
+              a.issue = this.reason(e);
             }
       });
   }, 900000);
   constructor() {
+    this.storeChannels(this.savedChannels);
     for (const k of Object.keys(localStorage).filter(
       (k) => k.startsWith(prefix) && k.includes('/'),
     )) {
@@ -269,6 +287,7 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   ngOnDestroy() {
     clearInterval(this.timer);
+    clearInterval(this.heartbeat);
   }
   dimension?: Breakdown;
   audience: Audience[] = [];
@@ -292,7 +311,7 @@ export class Youtube implements OnDestroy, OnChanges {
     });
   }
   expired(a: Account) {
-    return !!a.auth && a.auth.until <= Date.now();
+    return !!a.auth && a.auth.until <= Math.max(this.clock(), Date.now());
   }
   get sample() {
     return !!this.selected && !this.selected.auth;
@@ -350,7 +369,7 @@ export class Youtube implements OnDestroy, OnChanges {
     try {
       await fn();
     } catch (e) {
-      this.error.set(String(e));
+      this.error.set(this.reason(e));
     } finally {
       this.busy.set(false);
     }
@@ -380,30 +399,200 @@ export class Youtube implements OnDestroy, OnChanges {
     this.choose(this.accounts[0]);
     this.tab = 'home';
   }
+  private readonly directoryKey = prefix + 'channels';
+  savedChannels = readDirectory(localStorage.getItem(this.directoryKey));
+  pending?: Account;
+  expected?: SavedChannel;
+  editing?: SavedChannel;
+  alias = '';
+  localId = '';
+  skipInfo = localStorage.getItem(prefix + 'skipInfo') === '1';
+  guide = false;
+  newConnection = false;
+  get localChannels() {
+    return this.db.profiles
+      .filter((p) => !p.archived)
+      .flatMap((p) =>
+        p.channels
+          .filter((c) => !c.archived && c.network === 'YouTube')
+          .map((c) => ({ id: c.id, name: c.name, label: p.name + ' · ' + c.name })),
+      );
+  }
+  account(id: string) {
+    return this.accounts.find((a) => a.info.id === id && a.auth);
+  }
+  saved(id: string) {
+    return this.savedChannels.find((c) => c.id === id);
+  }
+  private storeChannels(rows: SavedChannel[]) {
+    localStorage.setItem(this.directoryKey, JSON.stringify(rows));
+    this.savedChannels = rows;
+  }
+  private reason(e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes('youtubeSignupRequired') || msg === 'noChannel')
+      return this.l(
+        'O YouTube não encontrou um canal nesta identidade. Escolha outra conta de marca.',
+        'No channel for this identity. Choose another Brand Account.',
+        'No hay canal para esta identidad. Elige otra cuenta de marca.',
+      );
+    if (msg === 'linked')
+      return this.l(
+        'Esse canal local já tem um vínculo. Remova o vínculo anterior nas configurações.',
+        'This local channel is already linked. Unlink it first in settings.',
+        'Este canal ya está vinculado. Elimina el vínculo anterior en configuración.',
+      );
+    if (msg.startsWith('401'))
+      return this.l(
+        'Acesso expirado ou revogado. Reconecte o canal.',
+        'Access expired or revoked. Reconnect the channel.',
+        'Acceso caducado o revocado. Vuelve a conectar el canal.',
+      );
+    if (/popup_closed|access_denied|OAuth/.test(msg))
+      return this.l(
+        'Autorização cancelada ou recusada.',
+        'Authorization canceled or denied.',
+        'Autorización cancelada o rechazada.',
+      );
+    if (msg.includes('popup_failed'))
+      return this.l(
+        'Permita pop-ups para este site e tente novamente.',
+        'Allow pop-ups and try again.',
+        'Permite ventanas emergentes e inténtalo de nuevo.',
+      );
+    if (msg.includes('quotaExceeded'))
+      return this.l(
+        'Cota do YouTube atingida. Tente mais tarde.',
+        'YouTube quota exceeded. Try later.',
+        'Cuota agotada. Inténtalo más tarde.',
+      );
+    if (msg === 'channel / draft')
+      return this.l(
+        'Envio bloqueado. O canal ou o rascunho mudou. Confira o destino antes de tentar de novo.',
+        'Upload blocked. Channel or draft changed. Check the destination.',
+        'Envío bloqueado. El canal o borrador cambió. Revisa el destino.',
+      );
+    if (msg === 'channel')
+      return this.l(
+        'Confira se escolheu o canal correto.',
+        'Check the selected channel.',
+        'Verifica el canal elegido.',
+      );
+    return msg;
+  }
+  startConnection(row?: SavedChannel) {
+    this.error.set('');
+    this.newConnection = false;
+    const active = row && this.account(row.id);
+    if (active && !this.expired(active)) {
+      this.choose(active);
+      this.tab = 'home';
+      return;
+    }
+    this.expected = row;
+    if (!this.skipInfo || row) {
+      this.guide = true;
+      return;
+    }
+    return this.proceed();
+  }
+  async proceed() {
+    this.guide = false;
+    if (this.skipInfo) localStorage.setItem(prefix + 'skipInfo', '1');
+    else localStorage.removeItem(prefix + 'skipInfo');
+    await this.begin();
+  }
+  cancelConnection() {
+    this.pending = undefined;
+    this.editing = undefined;
+    this.expected = undefined;
+    this.guide = false;
+    this.error.set('');
+  }
+  configureRow(row: SavedChannel) {
+    this.editing = row;
+    this.alias = row.alias;
+    this.localId = row.localId;
+    this.error.set('');
+  }
+  confirmChannel() {
+    return this.run(async () => {
+      const a = this.pending;
+      if (!a && !this.editing) return;
+      if (a && this.expired(a)) throw Error('401');
+      const row = a
+        ? entry(a.info, this.alias, this.localId)
+        : { ...this.editing!, alias: this.alias.trim(), localId: this.localId };
+      if (
+        row.localId &&
+        !this.localChannels.some((c) => c.id === row.localId) &&
+        row.localId !== this.saved(row.id)?.localId
+      )
+        throw Error('channel');
+      this.storeChannels(upsert(this.savedChannels, row));
+      this.cancelConnection();
+      if (!a) return;
+      if (this.sample) this.accounts = [];
+      this.accounts = [...this.accounts.filter((x) => x.info.id !== a.info.id), a];
+      this.choose(a);
+      this.tab = 'home';
+      this.newConnection = true;
+      await this.sync(a, true);
+    });
+  }
   connect() {
     return this.run(async () => {
       const auth = await authorize(this.client);
       const info = await identity(auth);
-      if (this.sample) this.accounts = [];
-      const a: Account = { auth, info, days: [], list: [], issue: '' };
-      this.accounts = [...this.accounts.filter((x) => x.info.id !== info.id), a];
-      this.choose(a);
-      this.tab = 'home';
-      await this.sync(a, true);
+      if (this.expected && info.id !== this.expected.id) {
+        throw Error(
+          this.l('Você escolheu ', 'You chose ', 'Elegiste ') +
+            info.title +
+            this.l('. Esperado: ', '. Expected: ', '. Se esperaba: ') +
+            this.expected.title +
+            '.',
+        );
+      }
+      const saved = this.saved(info.id);
+      this.alias = saved?.alias || '';
+      const candidates = this.localChannels.filter(
+        (c) => sameChannel(c.name, info) && !this.savedChannels.some((r) => r.localId === c.id),
+      );
+      this.localId = saved?.localId ?? (candidates.length === 1 ? candidates[0].id : '');
+      this.pending = { auth, info, days: [], list: [], issue: '' };
     });
   }
-  disconnect(a: Account) {
+  forget(row: SavedChannel) {
+    if (
+      !confirm(
+        this.l(
+          'Esquecer neste navegador e apagar medições de ',
+          'Forget and clear local measurements for ',
+          'Olvidar y eliminar mediciones de ',
+        ) +
+          row.title +
+          '?',
+      )
+    )
+      return;
+    this.storeChannels(this.savedChannels.filter((c) => c.id !== row.id));
     for (const key of Object.keys(localStorage))
-      if (key.startsWith(historyKey(a.info.id))) localStorage.removeItem(key);
+      if (key.startsWith(historyKey(row.id))) localStorage.removeItem(key);
+    const a = this.account(row.id);
+    if (a) this.disconnect(a);
+  }
+  disconnect(a: Account) {
+    this.newConnection = false;
     this.accounts = this.accounts.filter((x) => x !== a);
     if (this.lastChannel === a.info.id) {
       this.lastId = this.receipt = '';
       this.retry = {};
     }
-    if (this.accounts.length) this.choose(this.accounts[0]);
-    else {
+    if (this.accounts.length) {
+      if (this.selected === a) this.choose(this.accounts[0]);
+    } else {
       this.selected = undefined;
-      this.tab = 'home';
+      this.tab = 'settings';
       this.video = undefined;
       this.postId = '';
     }
@@ -425,6 +614,9 @@ export class Youtube implements OnDestroy, OnChanges {
       const info = await identity(auth);
       if (info.id !== a.info.id) throw Error('channel');
       a.info = info;
+      const saved = this.saved(info.id);
+      if (saved)
+        this.storeChannels(upsert(this.savedChannels, entry(info, saved.alias, saved.localId)));
     }
     if (a === this.selected) this.dimension = undefined;
     a.issue = '';
@@ -432,13 +624,13 @@ export class Youtube implements OnDestroy, OnChanges {
     try {
       await this.page(a, false);
     } catch (e) {
-      a.issue = String(e);
+      a.issue = this.reason(e);
     }
     try {
       a.days = await daily(auth, a.info.id);
     } catch (e) {
       a.days = [];
-      a.issue += ' Analytics: ' + String(e);
+      a.issue += ' Analytics: ' + this.reason(e);
     }
     if (this.selected === a && this.video) {
       const updated = a.list.find((v) => v.id === this.video?.id);
@@ -504,12 +696,7 @@ export class Youtube implements OnDestroy, OnChanges {
     return [f.descricao, f.hashtags].filter(Boolean).join('\n\n');
   }
   matches(p: Post, account = this.selected!) {
-    const name = this.target(p).name.trim(),
-      info = account.info;
-    return (
-      name === info.id ||
-      name.replace(/^@/, '').toLowerCase() === info.handle?.replace(/^@/, '').toLowerCase()
-    );
+    return matchesChannel(this.savedChannels, this.target(p), account.info);
   }
   publish() {
     return this.run(async () => {

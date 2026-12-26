@@ -1,4 +1,4 @@
-# YouTube no Social Manager
+# YouTube no SchizoSync
 
 ## Preparar uma vez por aplicativo
 
@@ -8,6 +8,12 @@
 4. O ID público do SchizoSync já está configurado na meta `youtube-client-id` de `src/index.html`. Para usar outro projeto, troque esse valor ou remova a meta para habilitar a configuração manual. Nunca inclua o segredo.
 5. Clique em **Conectar YouTube** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O token fica em memória até fechar, recarregar ou desconectar. Revogação no Google é separada.
 
+## Reconexão e testes da versão local
+
+Ao autorizar, confira o avatar, o nome, o @ e o ID antes de confirmar. O apelido é uma anotação local sobre o nome exibido pelo Google. O seletor sugere um destino local somente quando há correspondência única. Confira o perfil antes de confirmar, pois o ID passa a definir o destino dos envios. Um canal real só pode ser vinculado a um canal local por vez.
+
+A lista fica neste navegador, separada do backup de roteiros. Os dados são descartados após 30 dias sem atualização, ao abrir o módulo. Os tokens ficam em memória. Ao reabrir, selecione Reconectar na linha do canal e escolha a identidade certa. Se o ID for diferente, o app recusa a troca. Desconectar preserva o apelido e o vínculo. Esquecer também remove o histórico local de contagens. Para revogar no Google, use o link em Configurações.
+
 ## Uso do painel
 
 Alterne os canais pelo seletor de avatar. Em Visão geral, selecione o indicador para alterar o gráfico. Passe o mouse sobre a curva ou use as setas do teclado. As porcentagens exigem dois períodos completos e base positiva. Em Conteúdo, filtre e abra um vídeo. A aba Público acompanha o vídeo aberto. Volte à visão geral para limpar a seleção. Em Comparar canais, as curvas terminam na última data comum de referência e os dias ausentes permanecem em branco.
@@ -16,7 +22,7 @@ Alterne os canais pelo seletor de avatar. Em Visão geral, selecione o indicador
 
 - [ ] Conectar dois canais da mesma conta e outro de conta diferente. Conferir isolamento, comparação, expiração e revogação.
 - [ ] Conferir períodos de 7 e 30 dias com o Studio usando as datas apresentadas. Os relatórios diários usam o horário do Pacífico e podem ter atraso. Os dados por vídeo usam filtro de vídeo. Atribuição de inscritos por vídeo pode diferir do total do canal.
-- [ ] Conferir diferenças entre contadores em 12, 24, 48 horas, 7 e 30 dias. É preciso ter medições próximas dos dois extremos. Coleta automática a cada 15 minutos enquanto o painel estiver carregado com acesso válido. Suspensão da aba, expiração e limites de armazenamento podem produzir lacunas. A atualização automática cobre a primeira página de 50 vídeos. Páginas anteriores são medidas ao carregar mais. Contagem de inscritos pode ser arredondada. Desconectar limpa as medições desse canal.
+- [ ] Conferir diferenças entre contadores em 12, 24, 48 horas, 7 e 30 dias. É preciso ter medições próximas dos dois extremos. Coleta automática a cada 15 minutos enquanto o painel estiver carregado com acesso válido. Suspensão da aba, expiração e limites de armazenamento podem produzir lacunas. A atualização automática cobre a primeira página de 50 vídeos. Páginas anteriores são medidas ao carregar mais. Contagem de inscritos pode ser arredondada. Desconectar encerra a sessão do canal. Esquecer remove as medições e o vínculo neste navegador.
 - [ ] No perfil local, use o identificador @ ou o ID do canal. No editor, selecione explicitamente o destino e anexe vídeo, capa JPG/PNG de até 2 MB e SRT opcional. Na seção YouTube do próprio editor, confira o canal e escolha o público e a privacidade. Primeiro teste em privado. Tente selecionar outro canal no consentimento e confira o bloqueio. Confira o resultado no Studio.
 - [ ] Use um vídeo inédito para testar agendamento. A data vem do editor no fuso local e é enviada em UTC com privacidade privada. Verifique se o YouTube devolveu o agendamento. O aplicativo não notifica inscritos no upload. Após processar, use o botão de verificação para concluir anexos pendentes antes de fechar a aba. Upload interrompido não é retomado automaticamente.
 - [ ] Verificar cotas, requisitos de auditoria e consentimento para distribuição, políticas de privacidade, retenção e permissões. Não habilitar publicação via IA sem uma autorização específica.

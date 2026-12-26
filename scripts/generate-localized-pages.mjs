@@ -133,6 +133,11 @@ async function generate(locale, tools) {
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${locale.title}</title>`)
     .replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/i, `$1${url}$2`);
 
+  if (locale.title.startsWith('SchizoSync'))
+    html = html.replace(
+      'type="image/svg+xml" href="icons/favicon.svg"',
+      'type="image/png" href="icons/schizosync.png"',
+    );
   html = replaceMeta(html, 'name', 'description', locale.description);
   html = replaceMeta(html, 'property', 'og:locale', locale.ogLocale);
   html = replaceMeta(html, 'property', 'og:url', url);

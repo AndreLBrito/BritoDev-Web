@@ -1,4 +1,4 @@
-# Social Manager — tarefas e testes
+# SchizoSync — tarefas e testes
 
 [Decisões de produto, extensão e preços provisórios](social-manager.md)
 
@@ -60,6 +60,22 @@ Implementação local disponível com demonstração. As caixas abaixo dependem 
 - [ ] 4.5 Testar agendamento nativo, validar data futura e fuso e consultar o estado devolvido pelo YouTube. Registrar cotas, aprovações e limitações encontradas.
 
 **Teste de aceite** — selecionar Kryven com autorização do BritoDev e confirmar o bloqueio. Com autorização correta, testar um vídeo privado descartável. Testar agendamento apenas com autorização específica e cancelar antes da publicação.
+
+### Rodada 4.1 a 4.3 — conexão, persistência e marca
+
+- [x] Aviso opcional sobre contas de marca, prévia, troca de identidade, erros específicos e convite para conectar outro canal.
+- [x] Diretório local por ID, apelidos, vínculo com perfis, estados de sessão, atualização de nome e avatar, prevenção de duplicação e reconexão individual.
+- [x] Aplicar SchizoSync, símbolo e favicon na área independente. Manter rotas e dados existentes, crédito BritoDev e três idiomas.
+- [ ] Teste pelo proprietário após atualizar a página. Reautorizar as identidades do mesmo Gmail, confirmar os nomes e conferir se a reconexão errada é bloqueada. Validar outra conta se disponível, sem publicar.
+- [ ] Validar expiração real, revogação e retorno do Google. Manter autorização interativa enquanto o aplicativo usa o fluxo por token no navegador.
+
+### Trabalho independente das credenciais nas próximas rodadas
+
+- [ ] 4.4 Implementar intervalos de 90 e 365 dias e personalizados, comparação e ranking de vídeos, sinalização de desempenho atípico, exportação CSV e JSON, acompanhamento das chamadas e revisão de disponibilidade das métricas.
+- [ ] 4.5 Implementar progresso, recuperação de uploads, prevenção de duplicidade e atualização do histórico usando respostas simuladas antes de validar envios reais.
+- [ ] 4.6 Preparar permissões granulares e novos contratos de IA para consultas, rascunhos, lote e calendário. O diretório de canais já é separado dos tokens. Não conceder acesso automático aos dados do YouTube.
+
+Testes com dados reais exigem comparação com o Studio pelo proprietário e autorização específica para upload privado e agendamento.
 
 ## 5. Extensão Chrome do YouTube
 

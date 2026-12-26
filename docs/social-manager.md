@@ -1,4 +1,4 @@
-# Social Manager — planejamento
+# SchizoSync — planejamento
 
 Nome provisório para uma área própria com identidade BritoDev. Manter as ferramentas avulsas gratuitas no site e o processamento de mídia local. Usar .NET no backend quando necessário.
 

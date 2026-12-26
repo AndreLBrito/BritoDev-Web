@@ -11,16 +11,7 @@
   @let connectLabel = l('Conectar canal', 'Connect channel', 'Conectar canal');
   @let detailTitle = l('Detalhes', 'Details', 'Detalles');
   @if (error()) {
-    <p role="alert">
-      {{ error() }} ·
-      {{
-        l(
-          'Em caso de 401, reconecte o canal.',
-          'Reconnect on 401.',
-          'Vuelve a conectar en caso de 401.'
-        )
-      }}
-    </p>
+    <p role="alert">{{ error() }}</p>
   }
   @if (busy()) {
     <progress aria-label="YouTube"></progress>
@@ -29,7 +20,98 @@
     @let settings = tabs.settings;
     @let link = l('Conectar YouTube', 'Connect YouTube', 'Conectar YouTube');
     @let connected = l('Conectado', 'Connected', 'Conectado');
-    @if (editor) {
+    @let reconnect = l('Reconectar', 'Reconnect', 'Reconectar');
+    @let aliasLabel =
+      l('Nome no Google (opcional)', 'Google label (optional)', 'Nombre en Google (opcional)');
+    @let cancel = l('Cancelar', 'Cancel', 'Cancelar');
+    @let next = l('Continuar com Google', 'Continue with Google', 'Continuar con Google');
+    @if (guide || pending || editing) {
+      <section class="pair" role="region" aria-live="polite">
+        @if (guide) {
+          <h2>{{ expected?.title || connectLabel }}</h2>
+          <p>
+            {{
+              l(
+                'O Google pode mostrar o nome antigo da conta de marca. Escolha uma identidade por vez e confira o canal antes de confirmar.',
+                'Google may show an older Brand Account name. Choose one identity at a time and check the channel before confirming.',
+                'Google puede mostrar el nombre anterior de la cuenta de marca. Elige una identidad y comprueba el canal antes de confirmar.'
+              )
+            }}
+          </p>
+          @if (expected?.alias) {
+            <strong>Google · {{ expected.alias }}</strong>
+          }
+          <label class="row"
+            ><input type="checkbox" style="width: auto" [(ngModel)]="skipInfo" />{{
+              l(
+                'Pular este aviso ao adicionar canais',
+                'Skip this tip when adding channels',
+                'Omitir al añadir canales'
+              )
+            }}</label
+          >
+          <div class="row">
+            <button class="primary" (click)="proceed()">{{ next }}</button
+            ><button (click)="cancelConnection()">{{ cancel }}</button>
+          </div>
+        } @else {
+          @let info = pending?.info ?? editing;
+          @if (info) {
+            <div class="row">
+              @if (info.photo) {
+                <img class="avatar" referrerpolicy="no-referrer" [src]="info.photo" alt="" />
+              }
+              <div>
+                <h2>{{ info.title }}</h2>
+                <small>{{ info.handle }} · {{ info.id }}</small>
+              </div>
+            </div>
+            @if (pending; as candidate) {
+              <p>{{ subs }} · {{ (candidate.info.counts.subs | number) ?? '—' }}</p>
+              @if (account(info.id)) {
+                <small>{{
+                  l(
+                    'Canal já conectado. A confirmação atualiza a sessão.',
+                    'Already connected. Confirm to refresh access.',
+                    'Canal ya conectado. Confirma para renovar el acceso.'
+                  )
+                }}</small>
+              }
+            }
+            <label
+              >{{ aliasLabel }}<input [(ngModel)]="alias" maxlength="80" autocomplete="off"
+            /></label>
+            <label
+              >{{ l('Vincular ao canal local', 'Link local channel', 'Vincular al canal local')
+              }}<select [(ngModel)]="localId">
+                <option value="">{{ l('Sem vínculo', 'Unlinked', 'Sin vínculo') }}</option>
+                @for (c of localChannels; track c.id) {
+                  <option [value]="c.id">{{ c.label }}</option>
+                }
+              </select></label
+            >
+            <small>{{
+              l(
+                'O vínculo fixa o destino de envio pelo ID do YouTube, mesmo após uma mudança de nome.',
+                'Linking fixes the upload destination by channel ID, even after a rename.',
+                'El vínculo fija el destino por ID, incluso tras cambiar el nombre.'
+              )
+            }}</small>
+            <div class="row">
+              <button class="primary" (click)="confirmChannel()">
+                {{ l('Confirmar', 'Confirm', 'Confirmar') }}
+              </button>
+              @if (pending) {
+                <button (click)="pending = undefined; proceed()">
+                  {{ l('Escolher outro canal', 'Choose another channel', 'Elegir otro canal') }}
+                </button>
+              }
+              <button (click)="cancelConnection()">{{ cancel }}</button>
+            </div>
+          }
+        }
+      </section>
+    } @else if (editor) {
       <section>
         <div class="row">
           <h2>YouTube</h2>
@@ -155,12 +237,58 @@
           </button>
         }
       </nav>
+      @if (tab === 'settings' || !selected) {
+        @if (savedChannels.length) {
+          <section>
+            <h2>
+              {{
+                l(
+                  'Canais salvos neste navegador',
+                  'Channels on this browser',
+                  'Canales en este navegador'
+                )
+              }}
+            </h2>
+            @for (row of savedChannels; track row.id) {
+              @let ac = account(row.id);
+              <div class="row">
+                @if (row.photo) {
+                  <img class="avatar" [src]="row.photo" alt="" referrerpolicy="no-referrer" />
+                }
+                <div class="identity">
+                  <b>{{ row.title }} {{ row.handle }}</b
+                  ><small
+                    >{{ row.alias }} ·
+                    {{
+                      ac
+                        ? expired(ac)
+                          ? l('Expirado', 'Expired', 'Caducado')
+                          : connected
+                        : l('Desconectado', 'Disconnected', 'Desconectado')
+                    }}</small
+                  >
+                </div>
+                @if (!ac || expired(ac)) {
+                  <button class="primary" (click)="startConnection(row)">{{ reconnect }}</button>
+                }
+                <button (click)="configureRow(row)">{{ l('Editar', 'Edit', 'Editar') }}</button>
+                @if (ac) {
+                  <button (click)="disconnect(ac)">{{ t.stopAI }}</button>
+                }
+                <button (click)="forget(row)">{{ l('Esquecer', 'Forget', 'Olvidar') }}</button>
+              </div>
+            }
+          </section>
+        }
+      }
       @if (tab === 'settings') {
         <section>
           <div class="row">
             <h2>{{ l('Conexão com o Google', 'Google connection', 'Conexión con Google') }}</h2>
             @if (ready() || appClient) {
-              <button class="primary" (click)="begin()">{{ connectLabel }} · Google</button>
+              <button class="primary" (click)="startConnection()">
+                {{ connectLabel }} · Google
+              </button>
             }
           </div>
           @if (!ready() && !appClient) {
@@ -261,20 +389,11 @@
           @if (!appClient && ready() && !accounts.length) {
             <button (click)="ready.set(false)">{{ l('Editar ID', 'Edit ID', 'Editar ID') }}</button>
           }
-          @if (!sample) {
-            @for (ac of accounts; track ac.info.id) {
-              <div class="row">
-                <strong>{{ ac.info.title }}</strong
-                ><small>{{ ac.info.id }}</small
-                ><button (click)="disconnect(ac)">{{ t.stopAI }}</button>
-              </div>
-            }
-          }
           <small>{{
             l(
-              'Acesso temporário em memória. Contagens locais por até 30 dias. Desconectar apaga as medições do canal.',
-              'Temporary access in memory. Local counts for up to 30 days. Disconnect clears measurements.',
-              'Acceso temporal en memoria. Conteos locales hasta 30 días. Desconectar borra las mediciones.'
+              'Acesso temporário em memória. Contagens locais por até 30 dias. Esquecer apaga as medições e o vínculo local.',
+              'Temporary access in memory. Local counts for up to 30 days. Forget clears local measurements and links.',
+              'Acceso temporal en memoria. Conteos locales hasta 30 días. Olvidar borra mediciones y vínculos locales.'
             )
           }}</small>
           <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener"
@@ -284,7 +403,7 @@
       } @else if (!selected) {
         <section class="intro">
           <div>
-            <span class="eyebrow">YouTube · Social Manager</span>
+            <span class="eyebrow">YouTube · SchizoSync</span>
             <h2>
               {{
                 l(
@@ -304,7 +423,7 @@
               }}
             </p>
             <div class="row">
-              <button class="primary" (click)="begin()">{{ link }} →</button>
+              <button class="primary" (click)="startConnection()">{{ link }} →</button>
               @if (!accounts.length) {
                 <button (click)="examples()">
                   {{ l('Explorar demonstração', 'Explore demo', 'Explorar demo') }}
@@ -378,7 +497,7 @@
                       'Demo · datos ficticios'
                     )
                   : expired(a)
-                    ? 'OAuth · 401'
+                    ? l('Expirado', 'Expired', 'Caducado')
                     : '● ' + connected
               }}
               · {{ a.info.counts.at | date: 'dd/MM HH:mm' }}</small
@@ -390,7 +509,7 @@
             </button>
           } @else {
             <button (click)="refresh()">↻ {{ refreshLabel }}</button>
-            <button class="primary" (click)="connect()">+ {{ connectLabel }}</button>
+            <button class="primary" (click)="startConnection()">+ {{ connectLabel }}</button>
           }
           @if (tab !== 'content') {
             <div class="period">
@@ -402,7 +521,20 @@
             </div>
           }
         </div>
+        @if (newConnection && !sample) {
+          <div class="row" role="status">
+            <small>{{ a.info.title }} · {{ connected }}</small
+            ><button (click)="startConnection()">
+              {{
+                l('Conectar outro canal', 'Connect another channel', 'Conectar otro canal')
+              }}</button
+            ><button (click)="newConnection = false">OK</button>
+          </div>
+        }
         @if (expired(a)) {
+          <button class="primary" (click)="startConnection(saved(a.info.id))">
+            {{ reconnect }}
+          </button>
           <p role="alert">
             {{
               l(
@@ -414,7 +546,7 @@
           </p>
         }
         @if (a.issue) {
-          <p role="alert">{{ a.issue }} · {{ connectLabel }}</p>
+          <p role="alert">{{ a.issue }}</p>
         }
         @if (video; as v) {
           <div class="row focus">

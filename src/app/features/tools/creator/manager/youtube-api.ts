@@ -40,7 +40,7 @@ export function authorize(id: string, upload = false, captions = false) {
         scope: scopes.map((x) => 'https://www.googleapis.com/auth/' + x).join(' '),
         include_granted_scopes: false,
         prompt: 'select_account',
-        error_callback: () => no(Error('OAuth')),
+        error_callback: (e: { type?: string }) => no(Error(e.type || 'OAuth')),
         callback: (r: Grant) => {
           if (!r.access_token || r.error) return no(Error(r.error || 'OAuth'));
           ok({ token: r.access_token, until: Date.now() + Number(r.expires_in) * 1000 - 30000 });
@@ -60,6 +60,7 @@ export async function request(auth: Auth, url: string, options: RequestInit = {}
     credentials: 'omit',
   });
   if (!res.ok) {
+    if (res.status === 401) auth.until = 0;
     const error = await res.json().catch(() => null);
     throw Error(
       [res.status, error?.error?.errors?.[0]?.reason, error?.error?.message]
@@ -126,6 +127,7 @@ export async function identity(a: Auth) {
     mine: 'true',
     maxResults: '50',
   });
+  if (!data.items?.length) throw Error('noChannel');
   if (data.items.length !== 1 || data.nextPageToken) throw Error('channel');
   return details(data.items[0]);
 }

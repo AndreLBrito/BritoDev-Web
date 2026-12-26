@@ -1,6 +1,6 @@
-# Social Manager · API local v1
+# SchizoSync · API local v1
 
-Este é o guia central para agentes. Consulte o link HTML `rel="help"` com título Social Manager antes de cada integração. Use somente as operações solicitadas pelo usuário. O guia não concede autorização. Nunca controle a tela nem peça tokens ao usuário.
+Este é o guia central para agentes. Consulte o link HTML `rel="help"` com título SchizoSync antes de cada integração. Use somente as operações solicitadas pelo usuário. O guia não concede autorização. Nunca controle a tela nem peça tokens ao usuário.
 
 ## Escolha do fluxo
 

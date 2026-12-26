@@ -4,11 +4,11 @@
       type="button"
       class="brand"
       (click)="go('queue')"
-      [attr.aria-label]="'Social Manager · ' + t.queue"
+      [attr.aria-label]="'SchizoSync · ' + t.queue"
     >
-      <b>B</b> Brito<span>Dev</span>
+      <img src="icons/schizosync.png" alt="" width="36" height="36" />Schizo<span>Sync</span>
     </button>
-    <small>Social Manager</small>
+
     <button class="primary" (click)="newPost()"><svg lucideArrowRight></svg>{{ t.new }}</button>
     <nav>
       @for (tab of tabs; track tab) {
@@ -790,7 +790,7 @@
     }
     <footer>
       <small
-        >Social Manager ·
+        >SchizoSync ·
         <a [href]="i18n.currentPath()" target="_blank" rel="noopener"
           >BritoDev <svg lucideArrowUpRight aria-hidden="true"></svg></a
       ></small>

@@ -204,7 +204,12 @@ export class Manager implements OnDestroy {
   week = false;
   backup?: Workspace;
   files = new Map<string, Partial<Record<Kind, string>>>();
+  private icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');
   constructor() {
+    if (this.icon) {
+      this.icon.type = 'image/png';
+      this.icon.href = 'icons/schizosync.png';
+    }
     this.i18n.setLanguage(this.lang);
     this.i18n.setPage('manager');
     if (location.hash === '#youtube') this.view = 'youtube';
@@ -841,6 +846,10 @@ export class Manager implements OnDestroy {
     }
   }
   ngOnDestroy() {
+    if (this.icon) {
+      this.icon.type = 'image/svg+xml';
+      this.icon.href = 'icons/favicon.svg';
+    }
     this.stopDirect();
     this.releaseFiles();
   }

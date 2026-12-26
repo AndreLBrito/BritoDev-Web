@@ -1,4 +1,5 @@
 .shell {
+  --color-lime: #ceff00;
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
   min-height: 100dvh;
@@ -21,19 +22,15 @@ aside {
   color: white;
   gap: 0;
 }
-.brand b {
-  display: inline-grid;
-  place-items: center;
-  background: linear-gradient(125deg, var(--color-purple), var(--color-cyan));
-  color: #090b13;
-  border-radius: 0.65rem;
-  width: 2.25rem;
-  aspect-ratio: 1;
-  transform: rotate(-6deg);
-  margin-right: 0.7rem;
+.brand img {
+  border-radius: 0.6rem;
+  margin-right: 0.65rem;
 }
 .brand span {
-  color: var(--color-cyan);
+  color: var(--color-lime);
+}
+aside .brand {
+  margin-bottom: 1.5rem;
 }
 aside small {
   margin: 0.5rem 0 1.4rem;
@@ -291,6 +288,9 @@ video {
     align-items: center;
     flex-wrap: wrap;
     gap: 0.65rem;
+  }
+  aside .brand {
+    margin: 0;
   }
   aside small {
     display: none;
