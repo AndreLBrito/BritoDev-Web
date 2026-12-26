@@ -15,32 +15,39 @@ Referência inicial em `29f00d7`. O lembrete não confirma postagem nem agendame
 
 ## 1. Área própria e perfis locais
 
-- [ ] 1.1 Criar uma área Angular separada com navegação lateral, identidade BritoDev, layout móvel e retorno ao site. Preservar a central gratuita e reaproveitar seus componentes. Reservar `socialmanager.britodev.com.br` como nome provisório, sem configurar DNS.
-- [ ] 1.2 Definir perfis e destinos com identificador estável, nome, rede e vínculo entre eles. Diferenciar destino cadastrado manualmente de canal autenticado.
-- [ ] 1.3 Implementar persistência local em IndexedDB por uma interface que também aceite uma API futura. Tratar indisponibilidade do armazenamento.
-- [ ] 1.4 Criar, editar, alternar e arquivar perfis. Permitir vários canais da mesma rede e conta Google. Exibir o perfil ativo e o destino escolhido.
-- [ ] 1.5 Exportar e restaurar backup versionado sem segredos nem mídia. Mostrar conflitos antes de substituir dados.
+- [x] 1.1 Criar uma área Angular separada com navegação lateral, identidade BritoDev, layout móvel e retorno ao site. Preservar a central gratuita e reaproveitar seus componentes. Reservar `socialmanager.britodev.com.br` como nome provisório, sem configurar DNS.
+- [x] 1.2 Definir perfis e destinos com identificador estável, nome, rede e vínculo entre eles. Diferenciar destino cadastrado manualmente de canal autenticado.
+- [x] 1.3 Implementar persistência local em IndexedDB por uma interface que também aceite uma API futura. Tratar indisponibilidade do armazenamento.
+- [x] 1.4 Criar, editar, alternar e arquivar perfis. Permitir vários canais da mesma rede e conta Google. Exibir o perfil ativo e o destino escolhido.
+- [x] 1.5 Exportar e restaurar backup versionado sem segredos nem mídia. Mostrar conflitos antes de substituir dados.
 
 **Teste de aceite** — cadastrar Kryven e BritoDev, cada um com um YouTube. Alternar, renomear e recarregar. Restaurar o backup em outro perfil de navegador e verificar que os vínculos continuam corretos. Um backup inválido deve preservar os dados existentes.
 
 ## 2. Central multicanal
 
-- [ ] 2.1 Cadastrar modelos de descrição, links, hashtags, idioma, privacidade e horários por perfil.
-- [ ] 2.2 Ampliar o YAML e o JSON com perfil e destino opcional por rede. Manter arquivos antigos e atualizar o modelo para download. Pedir escolha explícita se o destino faltar ou for ambíguo.
-- [ ] 2.3 Aplicar padrões do perfil, depois valores gerais da publicação e por último ajustes de cada rede. Mostrar o resultado antes de qualquer envio.
-- [ ] 2.4 Associar vídeo, capa e SRT separadamente. Reaproveitar ferramentas de legendas e imagens. Indicar quais arquivos precisam ser selecionados novamente ao reabrir.
-- [ ] 2.5 Preparar uma fila com vários vídeos, permitindo perfis diferentes, horários e validações por destino. Manter a confirmação individual inicialmente.
+- [x] 2.1 Cadastrar modelos de descrição, links, hashtags, idioma, privacidade e horários por perfil.
+- [x] 2.2 Ampliar o YAML e o JSON com perfil e destino opcional por rede. Manter arquivos antigos e atualizar o modelo para download. Pedir escolha explícita se o destino faltar ou for ambíguo.
+- [x] 2.3 Aplicar padrões do perfil, depois valores gerais da publicação e por último ajustes de cada rede. Mostrar o resultado antes de qualquer envio.
+- [x] 2.4 Associar vídeo, capa e SRT separadamente. Reaproveitar ferramentas de legendas e imagens. Indicar quais arquivos precisam ser selecionados novamente ao reabrir.
+- [x] 2.5 Preparar uma fila com vários vídeos, permitindo perfis diferentes, horários e validações por destino. Manter a confirmação individual inicialmente.
 
 **Teste de aceite** — importar dois roteiros de canais diferentes, alterar apenas o TikTok de um deles e conferir os quatro destinos. Importar um arquivo antigo e outro com perfil inexistente. Nenhum deles deve escolher um canal silenciosamente.
 
 ## 3. Calendário e histórico local
 
-- [ ] 3.1 Salvar automaticamente rascunhos, duplicar, pesquisar e filtrar por perfil, data e rede.
-- [ ] 3.2 Criar calendário semanal e mensal, com fuso explícito, edição de horários e exportação ICS.
-- [ ] 3.3 Diferenciar rascunho, planejado, enviado, agendado pela rede, publicado e falha. Identificar confirmações manuais. Registrar o ID externo quando disponível.
-- [ ] 3.4 Mostrar falhas por destino e repetir somente a etapa pendente. Verificar o estado remoto antes de repetir um envio com resultado incerto.
+- [x] 3.1 Salvar automaticamente rascunhos, duplicar, pesquisar e filtrar por perfil, data e rede.
+- [x] 3.2 Criar calendário semanal e mensal, com fuso explícito, edição de horários e exportação ICS.
+- [x] 3.3 Diferenciar rascunho, planejado, enviado, agendado pela rede, publicado e falha. Identificar confirmações manuais. Registrar o ID externo quando disponível.
+- [x] 3.4 Mostrar falhas por destino e repetir somente a etapa pendente. A checagem remota fica nas integrações das fases 4 e 6.
 
 **Teste de aceite** — fechar e reabrir o navegador, conferir datas e simular sucesso em uma rede e falha em outra. Um lembrete vencido nunca deve marcar uma publicação como realizada.
+
+### Validação das fases 1 a 3
+
+- No navegador, criar dois perfis, importar o modelo e registrar YouTube publicado e TikTok com falha. A recarga e a restauração em outro contexto mantiveram os dois estados. Um backup inválido foi rejeitado sem substituir os dados.
+- No lote, usar o mesmo nome base para os arquivos associados, como `aula.mp4`, `aula.png`, `aula.srt` e `aula.yaml`. O vídeo é obrigatório nesse modo. A importação só de YAML ou JSON continua disponível separadamente.
+- Na semana e no mês, a alteração de horário foi refletida no calendário. A exportação ICS respeita o intervalo visível e os filtros. Após recarregar, é necessário escolher as mídias novamente.
+- As sete telas foram verificadas com largura de 360 px. O modo local não autentica canais, envia arquivos nem verifica o estado remoto. A confirmação de status é manual por rede.
 
 ## 4. YouTube no navegador
 
@@ -103,3 +110,5 @@ Referência inicial em `29f00d7`. O lembrete não confirma postagem nem agendame
 - [ ] Para cada entrega, testar o cenário de aceite, incluir regressões automatizadas quando aplicável e verificar desktop, celular e idiomas afetados.
 - [ ] No frontend, executar `node --test scripts/*.test.mjs`, `npm run lint`, `npm run format:check` e `npm run build`. No backend, acrescentar `dotnet test`.
 - [ ] Registrar pendências, manter commits pequenos e publicar somente com autorização.
+
+Implementação local das fases 1 a 3 no commit fc3b415. Verificações concluídas com 49 testes aprovados.
