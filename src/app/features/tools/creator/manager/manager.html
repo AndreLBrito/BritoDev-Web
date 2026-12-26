@@ -40,6 +40,9 @@
             }
           }
           {{ t[tab] }}
+          @if (tab === 'bridge' && directState() === 'on') {
+            <span [title]="t.connectedAI">●</span>
+          }
         </button>
       }
     </nav>
@@ -644,6 +647,35 @@
           </section>
         }
         @case ('bridge') {
+          <section>
+            <h2>{{ t.directAI }}</h2>
+            <a href="/social-manager-ia.md" target="_blank" rel="noopener">API v1 ↗</a>
+            @if (directState() === 'off') {
+              <p>{{ t.directHelp }}</p>
+              <code>npm run social:direct</code>
+              <div class="row">
+                <label
+                  >{{ t.directCode
+                  }}<input
+                    type="password"
+                    autocomplete="off"
+                    maxlength="16"
+                    [(ngModel)]="directCode"
+                /></label>
+                <button
+                  class="primary"
+                  [disabled]="directCode.length !== 16 || warning()"
+                  (click)="startDirect()"
+                >
+                  {{ t.authorizeAI }}
+                </button>
+              </div>
+            } @else {
+              <p role="status">{{ directState() === 'on' ? t.connectedAI : t.saving }}</p>
+              <code>npm run social:direct -- perfil.json</code>
+              <button (click)="stopDirect()">{{ t.stopAI }}</button>
+            }
+          </section>
           <section>
             <h2>{{ t.receiveAI }}</h2>
             <p>{{ t.helpAI }}</p>

@@ -1,4 +1,18 @@
 const labels = {
+  directAI: ['Gravação direta', 'Direct saving', 'Guardado directo'],
+  directHelp: [
+    'Execute o comando e autorize esta sessão por até 1 hora. Agentes locais poderão criar e atualizar perfis, canais e bibliotecas sem revisão. Mantenha esta aba aberta.',
+    'Run the command and authorize up to one hour. Local agents can create and update profiles, channels and libraries without review. Keep this tab open.',
+    'Ejecuta el comando y autoriza hasta una hora. Los agentes locales podrán crear y actualizar perfiles, canales y bibliotecas sin revisión. Mantén esta pestaña abierta.',
+  ],
+  directCode: ['Código da sessão', 'Session code', 'Código de sesión'],
+  authorizeAI: ['Autorizar gravação direta', 'Allow direct saving', 'Autorizar guardado directo'],
+  connectedAI: [
+    'Conectado · gravação automática ativa',
+    'Connected · automatic saving enabled',
+    'Conectado · guardado automático activo',
+  ],
+  stopAI: ['Desconectar', 'Disconnect', 'Desconectar'],
   saveAI: ['Salvar alterações', 'Save changes', 'Guardar cambios'],
   bridge: ['IA local', 'Local AI', 'IA local'],
   receiveAI: ['Receber perfil', 'Receive profile', 'Recibir perfil'],

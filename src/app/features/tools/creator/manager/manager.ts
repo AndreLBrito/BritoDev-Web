@@ -321,6 +321,87 @@ export class Manager implements OnDestroy {
     null,
     2,
   );
+  directCode = '';
+  directState = signal<'off' | 'connecting' | 'on'>('off');
+  private directToken = '';
+  private directAbort?: AbortController;
+  private requestDirect(path: string, token: string, signal?: AbortSignal) {
+    return fetch('http://127.0.0.1:4284/' + path, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      credentials: 'omit',
+      redirect: 'error',
+      signal,
+    });
+  }
+  stopDirect() {
+    this.directAbort?.abort();
+    this.directState.set('off');
+    if (this.directToken) void this.requestDirect('stop', this.directToken).catch(() => undefined);
+    this.directToken = '';
+  }
+  async startDirect() {
+    if (this.directState() !== 'off' || this.warning()) return;
+    const controller = new AbortController();
+    this.directAbort = controller;
+    const signal = controller.signal;
+    this.directState.set('connecting');
+    this.message.set('');
+    try {
+      const pair = await this.requestDirect('pair', this.directCode, signal);
+      this.directCode = '';
+      if (!pair.ok) throw Error();
+      const token = await pair.text();
+      signal.throwIfAborted();
+      if (!/^[a-f0-9]{64}$/.test(token)) throw Error();
+      this.directToken = token;
+      this.directState.set('on');
+      while (!signal.aborted) {
+        const res = await this.requestDirect('next', token, signal);
+        if (res.status === 204) continue;
+        if (!res.ok) throw Error();
+        const { id, data } = await res.json();
+        signal.throwIfAborted();
+        if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id)) throw Error();
+        let result = 'failed';
+        try {
+          if (this.warning()) throw Error();
+          const r = prepareProfile(this.db, data);
+          const i = this.db.profiles.findIndex((p) => p.id === r.profile.id);
+          if (r.changes.length) {
+            if (i < 0) this.db.profiles.push(r.profile);
+            else this.db.profiles[i] = r.profile;
+            if (!this.db.active) this.db.active = r.profile.id;
+            if (this.editingChannel)
+              this.editingChannel = this.active?.channels.find(
+                (c) => c.id === this.editingChannel?.id,
+              );
+            this.customFor = undefined;
+            this.review.set(undefined);
+          }
+          this.saved.set(this.t.saving);
+          try {
+            await this.repository.save(this.db);
+          } catch {
+            this.warning.set(true);
+            throw Error();
+          }
+          this.saved.set(this.t.saved);
+          result = 'saved';
+          this.message.set(this.t.saved + ' · ' + r.profile.name);
+        } catch {
+          this.message.set(this.t.invalidAI);
+        }
+        const ack = await this.requestDirect(result + '/' + id, token, signal);
+        if (!ack.ok || this.warning()) throw Error();
+      }
+    } catch {
+      if (!signal.aborted) {
+        this.stopDirect();
+        this.message.set(this.t.connectionAI);
+      }
+    }
+  }
   pairCode = '';
   receiving = signal(false);
   rawAI = signal('');
@@ -754,6 +835,7 @@ export class Manager implements OnDestroy {
     }
   }
   ngOnDestroy() {
+    this.stopDirect();
     this.releaseFiles();
   }
   private releaseFiles() {

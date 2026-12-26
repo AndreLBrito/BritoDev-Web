@@ -2,6 +2,7 @@
   "name": "britodev-web",
   "version": "0.0.0",
   "scripts": {
+    "social:direct": "node scripts/social-direct.mjs",
     "social:send": "node scripts/social-send.mjs",
     "ng": "ng",
     "prestart": "node scripts/prepare-voice.mjs && node scripts/prepare-media.mjs",

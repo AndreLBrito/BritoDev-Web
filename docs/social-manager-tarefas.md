@@ -112,3 +112,9 @@ Referência inicial em `29f00d7`. O lembrete não confirma postagem nem agendame
 - [ ] Registrar pendências, manter commits pequenos e publicar somente com autorização.
 
 Implementação local das fases 1 a 3 no commit fc3b415. Verificações concluídas com 49 testes aprovados.
+
+## Integração com IA
+
+- [x] Descoberta do guia central no HTML e gravação direta de perfis com autorização por sessão.
+- [ ] Manter o guia versionado e o contrato atualizado em cada funcionalidade. Adicionar operações para leitura, rascunhos, calendário e mídias com permissões separadas.
+- [ ] Avaliar adaptadores MCP para ChatGPT e Claude Code e instalação guiada sem terminal. Exigir autorização independente para publicar.
