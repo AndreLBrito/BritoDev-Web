@@ -260,3 +260,119 @@ export function groupFiles(files: File[]) {
     return { ...g, video: g.video };
   });
 }
+
+const value = z.string().trim().min(1).max(5000);
+const hashtags = z
+  .array(z.string().regex(/^#[\p{L}\p{M}\d_]+$/u))
+  .min(1)
+  .max(100);
+const defaults = {
+  descricao: value.optional(),
+  hashtags: hashtags.optional(),
+  horario: z.iso.time({ precision: -1 }).optional(),
+  idioma: z
+    .string()
+    .regex(/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/)
+    .optional(),
+};
+const proposal = z.strictObject({
+  versao: z.literal(1),
+  perfil: value.max(120),
+  ...defaults,
+  links: z
+    .array(z.url({ protocol: /^https$/ }))
+    .min(1)
+    .max(30)
+    .optional(),
+  biblioteca: hashtags.optional(),
+  modelos: z
+    .array(z.strictObject({ nome: value.max(120), texto: value }))
+    .max(30)
+    .optional(),
+  canais: z
+    .array(
+      z.strictObject({
+        rede: network,
+        canal: value.max(120),
+        ...defaults,
+        privacidade: z.enum(['public', 'private', 'unlisted', 'restricted', 'decide']).optional(),
+      }),
+    )
+    .max(50)
+    .optional(),
+});
+export function prepareProfile(db: Workspace, input: unknown) {
+  const data = proposal.parse(input);
+  const old = db.profiles.find((p) => normalized(p.name) === normalized(data.perfil));
+  if (old?.archived) throw Error();
+  const p = old ? structuredClone(old) : createProfile(data.perfil);
+  const changes: { target: string; field: string; before: string; after: string }[] = [];
+  function change(target: string, field: string, before: string, after: string) {
+    if (before !== after) changes.push({ target, field, before, after });
+    return after;
+  }
+  if (!old) change(p.name, 'perfil', '', p.name);
+  function update(
+    item: Channel | Profile,
+    d: z.infer<typeof proposal> | NonNullable<z.infer<typeof proposal>['canais']>[number],
+    target: string,
+  ) {
+    if (d.descricao) item.description = change(target, 'descricao', item.description, d.descricao);
+    if (d.horario) item.time = change(target, 'horario', item.time, d.horario);
+    if (d.idioma) item.language = change(target, 'idioma', item.language, d.idioma);
+    if (d.hashtags) {
+      const tags = d.hashtags.join(' ');
+      if ('network' in item) item.tags = change(target, 'hashtags', item.tags, tags);
+      else item.hashtags = change(target, 'hashtags', item.hashtags, tags);
+    }
+  }
+  update(p, data, p.name);
+  for (const link of data.links ?? [])
+    if (!p.links.split(/\r?\n/).includes(link)) {
+      p.links = [p.links, link].filter(Boolean).join('\n');
+      change(p.name, 'links', '', link);
+    }
+  for (const tag of data.biblioteca ?? [])
+    if (!p.tags.some((t) => normalized(t) === normalized(tag))) {
+      p.tags.push(tag);
+      change(p.name, 'biblioteca', '', tag);
+    }
+  const seen = new Set<string>();
+  for (const m of data.modelos ?? []) {
+    const key = normalized(m.nome);
+    const list = p.templates.filter((t) => normalized(t.name) === key);
+    if (list.length > 1 || seen.has(key)) throw Error();
+    seen.add(key);
+    const body = change(p.name, m.nome, list[0]?.body ?? '', m.texto);
+    if (list.length) list[0].body = body;
+    else p.templates.push({ name: m.nome, body });
+  }
+  const handle = (s: string) => normalized(s).replace(/^@/, '').trim();
+  seen.clear();
+  for (const d of data.canais ?? []) {
+    const key = d.rede + handle(d.canal);
+    const matches = p.channels.filter(
+      (c) => c.network === d.rede && handle(c.name) === handle(d.canal),
+    );
+    if (!handle(d.canal) || seen.has(key) || matches.length > 1 || matches[0]?.archived)
+      throw Error();
+    seen.add(key);
+    const c = matches[0] ?? createChannel(d.rede, d.canal);
+    const target = c.network + ' · ' + c.name;
+    if (!matches.length) {
+      p.channels.push(c);
+      change(target, 'canal', '', c.name);
+    }
+    update(c, d, target);
+    if (d.privacidade) {
+      if (
+        c.network === 'YouTube'
+          ? d.privacidade === 'restricted'
+          : ['private', 'unlisted'].includes(d.privacidade)
+      )
+        throw Error();
+      c.visibility = change(target, 'privacidade', c.visibility, d.privacidade);
+    }
+  }
+  return { profile: p, changes, previous: JSON.stringify(old) };
+}

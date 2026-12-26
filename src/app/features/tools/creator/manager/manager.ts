@@ -1,3 +1,4 @@
+import { prepareProfile } from './workspace';
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -9,6 +10,7 @@ import {
   LucideDownload,
   LucideListChecks,
   LucideLayers,
+  LucideBraces,
   LucideArrowRight,
   LucideSquarePen,
   LucideArrowUpRight,
@@ -62,6 +64,7 @@ import { words } from './words';
     LucideDownload,
     LucideListChecks,
     LucideLayers,
+    LucideBraces,
     LucideArrowRight,
     LucideSquarePen,
     LucideArrowUpRight,
@@ -95,6 +98,7 @@ export class Manager implements OnDestroy {
     'library',
     'calendar',
     'history',
+    'bridge',
     'backup',
   ] as const;
   view: (typeof this.tabs)[number] = 'queue';
@@ -293,6 +297,87 @@ export class Manager implements OnDestroy {
   get pending() {
     return this.db.posts.filter((p) => Object.values(p.states).includes('failed')).length;
   }
+  readonly exampleAI = JSON.stringify(
+    {
+      versao: 1,
+      perfil: 'Projeto',
+      descricao: '...',
+      hashtags: ['#tema'],
+      links: ['https://example.com/'],
+      biblioteca: ['#tema'],
+      modelos: [{ nome: 'Short', texto: '...' }],
+      canais: [
+        {
+          rede: 'YouTube',
+          canal: '@canal',
+          descricao: '...',
+          hashtags: ['#tema'],
+          idioma: 'pt-BR',
+          horario: '06:00',
+          privacidade: 'public',
+        },
+      ],
+    },
+    null,
+    2,
+  );
+  pairCode = '';
+  receiving = signal(false);
+  rawAI = signal('');
+  review = signal<ReturnType<typeof prepareProfile> | undefined>(undefined);
+  resetAI() {
+    this.rawAI.set('');
+    this.review.set(undefined);
+    this.message.set('');
+    this.pairCode = '';
+  }
+  async receiveAI() {
+    this.receiving.set(true);
+    try {
+      const res = await fetch('http://127.0.0.1:4283/v1/profile', {
+        headers: { 'X-Pairing-Code': this.pairCode },
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) throw Error();
+      this.rawAI.set(await res.text());
+      this.pairCode = '';
+      this.previewAI();
+    } catch {
+      this.message.set(this.t.connectionAI);
+    } finally {
+      this.receiving.set(false);
+    }
+  }
+  previewAI() {
+    this.review.set(undefined);
+    this.message.set('');
+    try {
+      if (this.rawAI().length > 65536) throw Error();
+      const r = prepareProfile(this.db, JSON.parse(this.rawAI()));
+      this.review.set(r);
+      if (!r.changes.length) this.message.set(this.t.sameAI);
+    } catch {
+      this.message.set(this.t.invalidAI);
+    }
+  }
+  applyAI() {
+    const r = this.review();
+    if (!r || this.warning()) return;
+    const index = this.db.profiles.findIndex(
+      (p) => normalized(p.name) === normalized(r.profile.name),
+    );
+    if (JSON.stringify(this.db.profiles[index]) !== r.previous) {
+      this.previewAI();
+      return;
+    }
+    if (index < 0) this.db.profiles.push(r.profile);
+    else this.db.profiles[index] = r.profile;
+    this.resetAI();
+    this.switchProfile(r.profile.id);
+    this.go('profiles');
+  }
   save() {
     this.message.set('');
     if (this.warning()) return;
@@ -307,6 +392,7 @@ export class Manager implements OnDestroy {
     this.save();
   }
   go(tab: typeof this.view) {
+    if (this.view === 'bridge' && tab !== 'bridge') this.review.set(undefined);
     this.message.set('');
     if (tab === 'edit' && !this.post) {
       const recent = this.db.posts.find((x) => x.profile === this.db.active);

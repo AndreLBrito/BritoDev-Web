@@ -1,4 +1,27 @@
 const labels = {
+  saveAI: ['Salvar alterações', 'Save changes', 'Guardar cambios'],
+  bridge: ['IA local', 'Local AI', 'IA local'],
+  receiveAI: ['Receber perfil', 'Receive profile', 'Recibir perfil'],
+  helpAI: [
+    'Cole o JSON da IA ou execute o comando no projeto BritoDev e informe o código em até 5 minutos. Revise antes de salvar. Nada será publicado.',
+    'Paste AI JSON or run the command in the BritoDev project and enter the code within 5 minutes. Review before saving. Nothing is published.',
+    'Pega el JSON o ejecuta el comando en el proyecto BritoDev e introduce el código en 5 minutos. Revisa antes de guardar. No se publicará nada.',
+  ],
+  codeAI: ['Código local', 'Local code', 'Código local'],
+  exampleAI: ['Exemplo para a IA', 'Example for AI', 'Ejemplo para la IA'],
+  previewAI: ['Revisar alterações', 'Review changes', 'Revisar cambios'],
+  cancelAI: ['Descartar', 'Discard', 'Descartar'],
+  invalidAI: [
+    'Confira o formato, canais duplicados e cadastros arquivados.',
+    'Check format, duplicate channels and archived entries.',
+    'Revisa el formato, canales duplicados y registros archivados.',
+  ],
+  connectionAI: [
+    'Confira o código e se o comando ainda está ativo.',
+    'Check the code and whether the command is still running.',
+    'Verifica el código y si el comando sigue activo.',
+  ],
+  sameAI: ['Nenhuma alteração.', 'No changes.', 'Sin cambios.'],
   batchHelp: [
     'Agrupe por nome, por exemplo aula.mp4, aula.png, aula.srt e aula.yaml. Cada grupo precisa de um vídeo. Sem YAML, o vídeo usa o perfil ativo.',
     'Match by filename, e.g. clip.mp4, clip.png, clip.srt and clip.yaml. Each group needs a video. Without YAML the active profile is used.',

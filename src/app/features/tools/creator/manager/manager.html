@@ -32,6 +32,9 @@
             @case ('library') {
               <svg lucideListChecks></svg>
             }
+            @case ('bridge') {
+              <svg lucideBraces></svg>
+            }
             @case ('backup') {
               <svg lucideDownload></svg>
             }
@@ -639,6 +642,60 @@
               <p>{{ t.empty }}</p>
             }
           </section>
+        }
+        @case ('bridge') {
+          <section>
+            <h2>{{ t.receiveAI }}</h2>
+            <p>{{ t.helpAI }}</p>
+            <code>npm run social:send -- perfil.json</code>
+            <div class="row">
+              <label
+                >{{ t.codeAI }}<input [(ngModel)]="pairCode" autocomplete="off" maxlength="12"
+              /></label>
+              <button (click)="receiveAI()" [disabled]="pairCode.length !== 12 || receiving()">
+                {{ t.receiveAI }}
+              </button>
+            </div>
+            <details>
+              <summary>{{ t.exampleAI }}</summary>
+              <pre style="white-space: pre-wrap">{{ exampleAI }}</pre>
+            </details>
+            <label
+              >JSON<textarea
+                rows="6"
+                maxlength="65536"
+                [ngModel]="rawAI()"
+                (ngModelChange)="rawAI.set($event); review.set(undefined)"
+              ></textarea>
+            </label>
+            <button (click)="previewAI()" [disabled]="!rawAI() || receiving()">
+              {{ t.previewAI }}
+            </button>
+          </section>
+          @if (review(); as r) {
+            <section>
+              <h2>{{ r.profile.name }} · {{ r.changes.length }}</h2>
+              @for (c of r.changes; track $index) {
+                <p>
+                  <strong>{{ c.target }} · {{ c.field }}</strong>
+                </p>
+                @if (c.before) {
+                  <del style="white-space: pre-wrap; overflow-wrap: anywhere">{{ c.before }}</del>
+                }
+                <div style="white-space: pre-wrap; overflow-wrap: anywhere">{{ c.after }}</div>
+              }
+              <div class="row">
+                <button
+                  class="primary"
+                  [disabled]="!r.changes.length || warning() || receiving()"
+                  (click)="applyAI()"
+                >
+                  {{ t.saveAI }}
+                </button>
+                <button (click)="resetAI()">{{ t.cancelAI }}</button>
+              </div>
+            </section>
+          }
         }
         @case ('backup') {
           <section>
