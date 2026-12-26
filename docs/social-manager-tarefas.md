@@ -1,0 +1,105 @@
+# Social Manager — tarefas e testes
+
+[Decisões de produto, extensão e preços provisórios](social-manager.md)
+
+Trabalhar na ordem abaixo. Marcar cada tarefa após validar o comportamento. Ao terminar cada etapa, registrar o teste realizado, o resultado e o commit. Se uma integração depender de aprovação externa, registrar o bloqueio e manter a alternativa manual.
+
+## 0. Ponto de partida no ambiente de desenvolvimento
+
+- [x] Central de publicações no bloco Criadores do BritoDev.
+- [x] Importação e exportação YAML e JSON com texto e horário por rede.
+- [x] Vídeo e capa locais, prévia, cópia de texto e atalhos para os painéis.
+- [x] Exportação de lembretes de calendário em ICS.
+
+Referência inicial em `29f00d7`. O lembrete não confirma postagem nem agendamento. Não há contas conectadas nessa versão.
+
+## 1. Área própria e perfis locais
+
+- [ ] 1.1 Criar uma área Angular separada com navegação lateral, identidade BritoDev, layout móvel e retorno ao site. Preservar a central gratuita e reaproveitar seus componentes. Reservar `socialmanager.britodev.com.br` como nome provisório, sem configurar DNS.
+- [ ] 1.2 Definir perfis e destinos com identificador estável, nome, rede e vínculo entre eles. Diferenciar destino cadastrado manualmente de canal autenticado.
+- [ ] 1.3 Implementar persistência local em IndexedDB por uma interface que também aceite uma API futura. Tratar indisponibilidade do armazenamento.
+- [ ] 1.4 Criar, editar, alternar e arquivar perfis. Permitir vários canais da mesma rede e conta Google. Exibir o perfil ativo e o destino escolhido.
+- [ ] 1.5 Exportar e restaurar backup versionado sem segredos nem mídia. Mostrar conflitos antes de substituir dados.
+
+**Teste de aceite** — cadastrar Kryven e BritoDev, cada um com um YouTube. Alternar, renomear e recarregar. Restaurar o backup em outro perfil de navegador e verificar que os vínculos continuam corretos. Um backup inválido deve preservar os dados existentes.
+
+## 2. Central multicanal
+
+- [ ] 2.1 Cadastrar modelos de descrição, links, hashtags, idioma, privacidade e horários por perfil.
+- [ ] 2.2 Ampliar o YAML e o JSON com perfil e destino opcional por rede. Manter arquivos antigos e atualizar o modelo para download. Pedir escolha explícita se o destino faltar ou for ambíguo.
+- [ ] 2.3 Aplicar padrões do perfil, depois valores gerais da publicação e por último ajustes de cada rede. Mostrar o resultado antes de qualquer envio.
+- [ ] 2.4 Associar vídeo, capa e SRT separadamente. Reaproveitar ferramentas de legendas e imagens. Indicar quais arquivos precisam ser selecionados novamente ao reabrir.
+- [ ] 2.5 Preparar uma fila com vários vídeos, permitindo perfis diferentes, horários e validações por destino. Manter a confirmação individual inicialmente.
+
+**Teste de aceite** — importar dois roteiros de canais diferentes, alterar apenas o TikTok de um deles e conferir os quatro destinos. Importar um arquivo antigo e outro com perfil inexistente. Nenhum deles deve escolher um canal silenciosamente.
+
+## 3. Calendário e histórico local
+
+- [ ] 3.1 Salvar automaticamente rascunhos, duplicar, pesquisar e filtrar por perfil, data e rede.
+- [ ] 3.2 Criar calendário semanal e mensal, com fuso explícito, edição de horários e exportação ICS.
+- [ ] 3.3 Diferenciar rascunho, planejado, enviado, agendado pela rede, publicado e falha. Identificar confirmações manuais. Registrar o ID externo quando disponível.
+- [ ] 3.4 Mostrar falhas por destino e repetir somente a etapa pendente. Verificar o estado remoto antes de repetir um envio com resultado incerto.
+
+**Teste de aceite** — fechar e reabrir o navegador, conferir datas e simular sucesso em uma rede e falha em outra. Um lembrete vencido nunca deve marcar uma publicação como realizada.
+
+## 4. YouTube no navegador
+
+- [ ] 4.1 Configurar um projeto de teste e OAuth com permissões de leitura. Validar seleção de dois canais na mesma conta e de canais em contas distintas. Não incluir segredos no frontend.
+- [ ] 4.2 Confirmar o ID autorizado, mostrar nome e avatar e permitir reconectar ou desconectar cada canal. Tratar expiração e revogação.
+- [ ] 4.3 Criar painel por canal e comparação explícita entre canais autorizados. Exibir período, atualização e dados indisponíveis. Começar por visualizações, inscritos e vídeos recentes.
+- [ ] 4.4 Solicitar permissão de envio somente ao publicar. Validar destino imediatamente antes do envio. Testar título, descrição, privacidade, capa e legendas conforme suporte.
+- [ ] 4.5 Testar agendamento nativo, validar data futura e fuso e consultar o estado devolvido pelo YouTube. Registrar cotas, aprovações e limitações encontradas.
+
+**Teste de aceite** — selecionar Kryven com autorização do BritoDev e confirmar o bloqueio. Com autorização correta, testar um vídeo privado descartável. Testar agendamento apenas com autorização específica e cancelar antes da publicação.
+
+## 5. Extensão Chrome do YouTube
+
+- [ ] 5.1 Prototipar o painel na página do YouTube com permissões mínimas. Verificar se é possível confirmar o canal ativo por aba de forma confiável.
+- [ ] 5.2 Mostrar avatar, nome, visualizações recentes, janela dos dados, atualização e acesso ao painel completo. Evitar prometer tempo real sem fonte compatível.
+- [ ] 5.3 Limpar os dados antigos ao mudar de canal, ignorar respostas atrasadas e isolar o cache. Se o canal não puder ser confirmado, ocultar métricas e pedir reconexão.
+- [ ] 5.4 Simular permissões de planos. Um canal sem acesso deve mostrar o limite, nunca os números de outro canal.
+
+**Teste de aceite** — usar duas abas, assistir a vídeos de terceiros, trocar de canal durante uma consulta, sair da conta e revogar acesso. Conferir se a extensão não exibe métricas do canal anterior.
+
+## 6. Meta e TikTok
+
+- [ ] 6.1 Separar os conectores de Instagram, Facebook e TikTok. Documentar por rede os tipos de conta, permissões, revisão, capas, legendas e agendamento disponíveis.
+- [ ] 6.2 Validar primeiro o fluxo assistido para Instagram e página do Facebook no Meta Business Suite. Em seguida, testar o TikTok Studio.
+- [ ] 6.3 Prototipar apenas integrações permitidas no cliente. Se houver exigência de segredo, auditoria ou execução remota, encaminhar a integração à etapa 8 e manter a preparação manual.
+- [ ] 6.4 Exibir destino, horário e estado individual de cada rede na mesma publicação.
+
+**Teste de aceite** — preparar um único vídeo para as quatro redes. Conferir que o texto específico de cada uma é preservado e que uma integração indisponível não bloqueia as demais.
+
+## 7. Validação antes de contratar infraestrutura
+
+- [ ] 7.1 Usar o fluxo completo nos próprios canais. Registrar tempo economizado, erros de destino, tarefas repetitivas e dependência de computador ligado.
+- [ ] 7.2 Testar com criadores convidados, coletar feedback e medir interesse em sincronização, histórico e automação.
+- [ ] 7.3 Revisar limites e benefícios antes de cobrar. Hipóteses mensais de Creator a R$ 19,99 e Pro a R$ 49,99. Concentrar o uso recorrente no Creator e reservar ganhos avançados mensuráveis ao Pro.
+- [ ] 7.4 Escolher a primeira função que justifica o backend e estimar custo por usuário ativo. Revisar preços de renovação da KingHost, backup e monitoramento.
+
+**Decisão de avanço** — registrar quais necessidades foram observadas, o que continuará gratuito e quais funções exigem servidor. Não contratar infraestrutura nesta etapa.
+
+## 8. Backend .NET, inicialmente local
+
+- [ ] 8.1 Criar API ASP.NET Core e PostgreSQL em ambiente local, com migrações, autenticação e autorização por usuário, perfil e canal.
+- [ ] 8.2 Adicionar sincronização opcional e migração de dados locais com confirmação, resolução de conflitos e restauração. Manter o modo local funcional.
+- [ ] 8.3 Proteger tokens OAuth, segredos e backups. Implementar revogação, exclusão de dados, logs sem credenciais e limites de uso.
+- [ ] 8.4 Concluir os conectores que exigem servidor e aprovações. Preferir agendamento nativo. Para tarefas remotas, usar fila persistente, tentativas limitadas e prevenção de duplicidade.
+- [ ] 8.5 Testar reinício do serviço, perda de conexão, isolamento entre clientes, restauração de backup e carga. Simular 1.000 assinantes com diferentes volumes de usuários gratuitos e picos simultâneos.
+
+**Teste de aceite** — um cliente não consegue consultar nem publicar em canais de outro. Uma tarefa interrompida não duplica a postagem. Registrar latência, erros, memória, CPU, armazenamento e custo projetado antes de escolher a VPS.
+
+## 9. Piloto comercial e produção
+
+- [ ] 9.1 Definir planos e integrar checkout hospedado de provedor elegível, sem Mercado Pago. Não armazenar dados de cartão. Validar notificações assinadas e repetidas em ambiente de testes.
+- [ ] 9.2 Aplicar os limites no servidor. Testar assinatura, cancelamento, inadimplência e mudança de plano sem apagar dados locais.
+- [ ] 9.3 Revisar privacidade, retenção, permissões das plataformas e exposição de segredos antes de abrir o código.
+- [ ] 9.4 Após aprovação, provisionar subdomínio, HTTPS, monitoramento, alertas e rollback. Liberar a poucos usuários antes de ampliar.
+
+**Teste de aceite** — validar o fluxo completo em homologação, medir o custo por conta e confirmar restauração e reversão da versão.
+
+## Rotina de entrega
+
+- [ ] Para cada entrega, testar o cenário de aceite, incluir regressões automatizadas quando aplicável e verificar desktop, celular e idiomas afetados.
+- [ ] No frontend, executar `node --test scripts/*.test.mjs`, `npm run lint`, `npm run format:check` e `npm run build`. No backend, acrescentar `dotnet test`.
+- [ ] Registrar pendências, manter commits pequenos e publicar somente com autorização.

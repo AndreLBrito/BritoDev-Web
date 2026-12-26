@@ -2,6 +2,8 @@
 
 Nome provisório para uma área própria com identidade BritoDev. Manter as ferramentas avulsas gratuitas no site e o processamento de mídia local. Usar .NET no backend quando necessário.
 
+[Acompanhar tarefas e testes por etapa](social-manager-tarefas.md)
+
 ## Extensão do YouTube — requisito
 
 - Exibir um painel discreto na própria página do YouTube com nome e avatar do canal ativo, visualizações recentes, período observado e última atualização.
