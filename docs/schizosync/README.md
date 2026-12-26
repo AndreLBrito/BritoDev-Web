@@ -1,4 +1,8 @@
-# SchizoSync — estudo de identidade
+# SchizoSync — identidade visual
+
+A [versão atual do símbolo](schizosync.png) é o PNG original enviado pelo criador. Preservar o S ampliado, o corte horizontal e as margens da imagem ao preparar o favicon e os ícones da extensão.
+
+## Estudos anteriores
 
 Marca independente para criadores. Comunicação institucional sem associação político-partidária ou ideológica. O símbolo precisa funcionar sozinho na extensão, mesmo sem o nome ao lado.
 
@@ -17,4 +21,4 @@ Marca independente para criadores. Comunicação institucional sem associação 
 - Para a extensão, posicionar o símbolo estável à esquerda das estatísticas, com nome acessível SchizoSync. Manter o avatar do canal separado. Cor de status, alertas e animações ficam fora da marca.
 - Conferir semelhança com marcas existentes antes da aprovação. Após a escolha, desenhar a assinatura tipográfica e exportar o favicon e os ícones da extensão.
 
-Paleta em estudo com fundo #10121C, verde #B9F551 e violeta #AC99FF. Nenhum conceito aprovado para produção.
+Paleta em estudo com fundo #10121C, verde #B9F551 e violeta #AC99FF. As cores dos estudos anteriores não substituem as do arquivo atual.
