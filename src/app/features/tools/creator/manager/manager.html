@@ -1,6 +1,13 @@
 <div class="shell">
   <aside>
-    <a class="brand" [href]="i18n.currentPath()"><b>B</b> Brito<span>Dev</span></a>
+    <button
+      type="button"
+      class="brand"
+      (click)="go('queue')"
+      [attr.aria-label]="'Social Manager · ' + t.queue"
+    >
+      <b>B</b> Brito<span>Dev</span>
+    </button>
     <small>Social Manager</small>
     <button class="primary" (click)="newPost()"><svg lucideArrowRight></svg>{{ t.new }}</button>
     <nav>
@@ -33,7 +40,6 @@
         </button>
       }
     </nav>
-    <a [href]="i18n.toolPath()"><svg lucideArrowUpRight></svg> {{ t.tools }}</a>
   </aside>
   <div class="main">
     <header>
@@ -659,5 +665,15 @@
         }
       }
     }
+    <footer>
+      <small
+        >Social Manager ·
+        <a [href]="i18n.currentPath()" target="_blank" rel="noopener"
+          >BritoDev <svg lucideArrowUpRight aria-hidden="true"></svg></a
+      ></small>
+      <a [href]="i18n.toolPath()" target="_blank" rel="noopener"
+        >{{ t.tools }} <svg lucideArrowUpRight aria-hidden="true"></svg
+      ></a>
+    </footer>
   </div>
 </div>
