@@ -1,3 +1,4 @@
+import { buildCues, speechGain } from '../src/app/features/tools/media/alignment.ts';
 import { Timeline } from '../src/app/features/tools/media/timeline.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -147,4 +148,56 @@ test('identifica a linha que impede a exportação das legendas', () => {
   assert.equal(captionIssue(items, 'srt').key, 'cueStart');
   items[1].start = 1.99999;
   assert.equal(captionIssue(items, 'srt').key, 'cueEnd');
+});
+
+function words(s) {
+  return s.split(' ').map((word, i) => ({ word, start: i / 3, end: (i + 1) / 3, conf: 0.95 }));
+}
+test('alinha o roteiro à fala e preserva os limites de tempo', () => {
+  const source = words('isso parece o video para voce');
+  const result = buildCues(source, 'Isso parece óbvio para você?');
+  assert.equal(result[0].text, 'Isso parece óbvio para você?');
+  assert.equal(result[0].start, 0);
+  assert.equal(result[0].end, 2);
+  assert.ok(result[0].review);
+  assert.equal(captionIssue(result, 'srt'), null);
+  assert.equal(buildCues(source, '')[0].text, 'isso parece o video para voce');
+});
+test('mantém improvisos e recusa roteiro sem correspondência', () => {
+  const source = words('hoje eu acho que sim');
+  assert.equal(buildCues(source, 'Hoje eu acho sim.')[0].text, 'Hoje eu acho que sim.');
+  const other = buildCues(source, 'Texto sem relação.');
+  assert.equal(other[0].text, 'hoje eu acho que sim');
+  assert.ok(other[0].review);
+});
+test('respeita pausas e marca baixa confiança', () => {
+  const result = buildCues(
+    [
+      { word: 'sim', start: 0, end: 1 },
+      { word: 'sim', start: 3, end: 4, conf: 0.4 },
+    ],
+    'Sim, sim!',
+  );
+  assert.equal(result.length, 2);
+  assert.equal(result[1].start, 3);
+  assert.ok(result[1].review);
+});
+test('eleva o sinal baixo sem ultrapassar o limite do PCM', () => {
+  assert.equal(speechGain(Int16Array.of(0)), 1);
+  assert.equal(speechGain(Int16Array.of(500, -6000)), 4);
+  assert.equal(speechGain(Int16Array.of(-32768)), 1);
+});
+
+test('recupera inícios curtos ausentes sem inserir frases inteiras puladas', () => {
+  const result = buildCues(
+    words('o ceu e azul precisamos obedecer'),
+    'Por que o céu é azul? Por que precisamos obedecer?',
+  );
+  assert.deepEqual(
+    result.map((c) => c.text),
+    ['Por que o céu é azul?', 'Por que precisamos obedecer?'],
+  );
+  assert.equal(captionIssue(result, 'srt'), null);
+  assert.ok(result.every((c) => c.review));
+  assert.equal(buildCues(words('hoje sim'), 'Hoje. Pulei. Sim.').length, 2);
 });

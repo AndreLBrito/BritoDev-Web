@@ -118,7 +118,11 @@
     "cueEmpty": "A legenda {n} está vazia. Digite o texto ou remova a linha pelo ×.",
     "cueStart": "Legenda {n} — informe um início igual ou superior a zero.",
     "cueEnd": "Legenda {n} — o fim deve ser pelo menos 1 ms após o início.",
-    "cueOverlap": "A legenda {n} começa antes de terminar a anterior. Ajuste os tempos."
+    "cueOverlap": "A legenda {n} começa antes de terminar a anterior. Ajuste os tempos.",
+    "script": "Roteiro da narração (opcional)",
+    "scriptHint": "Cole o texto narrado para ajustar as palavras e a pontuação aos tempos da fala.",
+    "review": "Revisar",
+    "reviewHint": "Sem roteiro, usamos a transcrição automática. Confira os trechos em amarelo. Eles podem conter diferenças ou tempos aproximados."
   },
   "en": {
     "open": "Open file",
@@ -239,7 +243,11 @@
     "cueEmpty": "Caption {n} is empty. Enter text or remove the row with ×.",
     "cueStart": "Caption {n} — enter a nonnegative start time.",
     "cueEnd": "Caption {n} — end at least 1 ms after the start.",
-    "cueOverlap": "Caption {n} overlaps the previous one. Adjust the times."
+    "cueOverlap": "Caption {n} overlaps the previous one. Adjust the times.",
+    "script": "Voice-over script (optional)",
+    "scriptHint": "Paste the narrated text to match words and punctuation to speech timings.",
+    "review": "Review",
+    "reviewHint": "Leave blank for automatic transcription. Check yellow captions for differences or approximate timing."
   },
   "es": {
     "open": "Abrir archivo",
@@ -360,6 +368,10 @@
     "cueEmpty": "El subtítulo {n} está vacío. Escribe el texto o elimina la fila con ×.",
     "cueStart": "Subtítulo {n} — indica un inicio igual o mayor que cero.",
     "cueEnd": "Subtítulo {n} — el fin debe ser al menos 1 ms posterior al inicio.",
-    "cueOverlap": "El subtítulo {n} se superpone al anterior. Ajusta los tiempos."
+    "cueOverlap": "El subtítulo {n} se superpone al anterior. Ajusta los tiempos.",
+    "script": "Guion de la narración (opcional)",
+    "scriptHint": "Pega el texto narrado para ajustar las palabras y la puntuación a los tiempos del audio.",
+    "review": "Revisar",
+    "reviewHint": "Deja el campo vacío para transcribir automáticamente. Revisa los subtítulos amarillos por diferencias o tiempos aproximados."
   }
 }

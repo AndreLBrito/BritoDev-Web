@@ -1,3 +1,4 @@
+import { buildCues, type Word } from './alignment';
 import { TimelinePointer, timeAt } from './timeline-pointer';
 import { AudioShortcuts } from './audio-shortcuts';
 import { AudioTimeline } from './audio-timeline';
@@ -407,11 +408,23 @@ export class Studio implements OnDestroy {
       this.result.set(URL.createObjectURL(new Blob([bytes], { type: types[this.format] })));
     });
   }
+  script = '';
+  private recognized?: { language: string; words: Word[] };
+  private applyWords(words: Word[]) {
+    this.cues.set(buildCues(words, this.script));
+    this.showLatest(false);
+  }
   recognize() {
     if (!this.samples || (this.cues().length && !confirm(this.t.discard))) return;
     this.cancel();
     this.busy.set(this.t.loading);
     this.error.set('');
+    if (this.recognized?.language === this.language) {
+      this.cancel();
+      this.applyWords(this.recognized.words);
+      return;
+    }
+    const language = this.language;
     this.speech = transcribe(
       this.samples,
       models[this.language],
@@ -419,12 +432,12 @@ export class Studio implements OnDestroy {
         this.progress.set(percent);
         this.busy.set(loading ? this.t.loading : this.t.transcribe);
       },
-      (cues) => {
+      (words) => {
         this.cancel();
-        if (!cues.length) this.error.set(this.t.empty);
+        if (!words.length) this.error.set(this.t.empty);
         else {
-          this.cues.set(cues);
-          this.showLatest(false);
+          this.recognized = { language, words };
+          this.applyWords(words);
         }
       },
       () => {
@@ -504,6 +517,8 @@ export class Studio implements OnDestroy {
     this.ready.set(false);
     this.peaks.set([]);
     this.cues.set([]);
+    this.recognized = undefined;
+    this.script = '';
   }
   replace() {
     if (

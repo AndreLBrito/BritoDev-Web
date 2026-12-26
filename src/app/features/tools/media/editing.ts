@@ -7,6 +7,7 @@ export interface Range {
   end: number;
 }
 export interface Cue extends Range {
+  review?: boolean;
   text: string;
 }
 export const audio = ['mp3', 'wav', 'ogg', 'aac', 'flac'];
