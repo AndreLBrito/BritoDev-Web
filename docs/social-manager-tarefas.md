@@ -63,6 +63,8 @@ Implementação local disponível com demonstração. As caixas abaixo dependem 
 
 ## 5. Extensão Chrome do YouTube
 
+- [ ] Validar o [símbolo do SchizoSync](schizosync/README.md) como favicon e junto às estatísticas.
+
 - [ ] 5.1 Prototipar o painel na página do YouTube com permissões mínimas. Verificar se é possível confirmar o canal ativo por aba de forma confiável.
 - [ ] 5.2 Mostrar avatar, nome, visualizações recentes, janela dos dados, atualização e acesso ao painel completo. Evitar prometer tempo real sem fonte compatível.
 - [ ] 5.3 Limpar os dados antigos ao mudar de canal, ignorar respostas atrasadas e isolar o cache. Se o canal não puder ser confirmado, ocultar métricas e pedir reconexão.
@@ -106,6 +108,17 @@ Implementação local disponível com demonstração. As caixas abaixo dependem 
 - [ ] 9.4 Após aprovação, provisionar subdomínio, HTTPS, monitoramento, alertas e rollback. Liberar a poucos usuários antes de ampliar.
 
 **Teste de aceite** — validar o fluxo completo em homologação, medir o custo por conta e confirmar restauração e reversão da versão.
+
+## 10. Afiliados e parceiros — última fase, após o piloto comercial
+
+- [ ] Sistema de afiliados.
+- [ ] Links de indicação.
+- [ ] Cupons promocionais.
+- [ ] Controle de conversões.
+- [ ] Comissões recorrentes configuráveis.
+- [ ] Plano especial para parceiros.
+
+Validar atribuição, cancelamentos, reembolsos e prevenção de duplicidade antes de liberar comissões. Percentuais e benefícios ainda estão em aberto.
 
 ## Rotina de entrega
 
