@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -54,6 +55,7 @@ import { words } from './words';
   selector: 'app-manager',
   imports: [
     FormsModule,
+    NgTemplateOutlet,
     LucideCalendarDays,
     LucideBriefcaseBusiness,
     LucideClock3,
@@ -65,7 +67,7 @@ import { words } from './words';
     LucideArrowUpRight,
   ],
   templateUrl: './manager.html',
-  styleUrls: ['./manager.scss', './calendar.scss'],
+  styleUrls: ['./manager.scss', './calendar.scss', './preferences.scss'],
 })
 export class Manager implements OnDestroy {
   readonly i18n = inject(LanguageService);
@@ -105,6 +107,77 @@ export class Manager implements OnDestroy {
   network: Network = 'YouTube';
   channelNetwork: Network = 'YouTube';
   editingChannel?: Channel;
+  customFor?: Profile | Channel;
+  customName = '';
+  readonly languages = [
+    'pt-BR',
+    'pt-PT',
+    'en',
+    'es',
+    'fr',
+    'de',
+    'it',
+    'ja',
+    'ko',
+    'zh',
+    'ar',
+    'hi',
+  ].map((code) => ({
+    code,
+    label: new Intl.DisplayNames([this.lang], { type: 'language' }).of(code) || code,
+  }));
+  readonly audiences: Record<string, string> = {
+    decide: this.t.decide,
+    public: this.t.everyone,
+    restricted: this.t.restricted,
+    private: this.t.private,
+    unlisted: this.t.unlisted,
+  };
+  languageLabel(value: string) {
+    return this.languages.find((x) => x.code === value)?.label || value || this.t.unspecified;
+  }
+  hasAudience(item: Channel | Profile) {
+    return (
+      item.visibility === 'public' ||
+      ('network' in item && item.visibility === 'decide') ||
+      ('network' in item && item.network === 'YouTube'
+        ? ['unlisted', 'private'].includes(item.visibility)
+        : item.visibility === 'restricted')
+    );
+  }
+  audienceLabel(value: string) {
+    return Object.hasOwn(this.audiences, value) ? this.audiences[value] : value || this.t.decide;
+  }
+  customLanguages(value: string) {
+    return [
+      ...new Set([
+        ...this.db.languages,
+        ...this.db.profiles.flatMap((p) => [p.language, ...p.channels.map((c) => c.language)]),
+        value,
+      ]),
+    ].filter((x) => x && !this.languages.some((l) => l.code === x));
+  }
+  addLanguage(item: Profile | Channel) {
+    const label = this.customName.trim();
+    if (!label) return;
+    const match =
+      this.languages.find((l) => [l.code, l.label].some((v) => normalized(v) === normalized(label)))
+        ?.code ?? this.customLanguages('').find((x) => normalized(x) === normalized(label));
+    if (!match) this.db.languages.push(label);
+    item.language = match ?? label;
+    this.customFor = undefined;
+    this.customName = '';
+    this.save();
+  }
+  chooseLanguage(item: Profile | Channel, value: string | null) {
+    this.customName = '';
+    this.customFor = value === null ? item : undefined;
+    if (value !== null) {
+      item.language = value;
+      this.save();
+    }
+  }
+
   channelName = '';
   profileName = '';
   tag = '';
@@ -246,6 +319,7 @@ export class Manager implements OnDestroy {
   }
   switchProfile(id: string) {
     if (this.post && this.post.profile !== id && this.view !== 'edit') this.post = undefined;
+    this.customFor = undefined;
     this.db.active = id;
     this.editingChannel = undefined;
     this.tag = this.templateName = this.templateBody = this.channelName = '';
@@ -284,6 +358,7 @@ export class Manager implements OnDestroy {
       return this.message.set(this.t.unique);
     const c = createChannel(this.channelNetwork, name);
     p.channels.push(c);
+    this.customFor = undefined;
     this.editingChannel = c;
     this.channelName = '';
     this.save();

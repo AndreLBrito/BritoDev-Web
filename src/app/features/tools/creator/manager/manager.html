@@ -47,9 +47,9 @@
         <small>{{ t.local }} · {{ zone }}</small>
         <h1>{{ t[view] }}<span>.</span></h1>
       </div>
-      @if (view !== 'edit') {
+      @if (view !== 'edit' && view !== 'profiles') {
         <label
-          >{{ view === 'profiles' || view === 'library' ? t.profile : t.active
+          >{{ view === 'library' ? t.profile : t.active
           }}<select [ngModel]="db.active" (ngModelChange)="switchProfile($event)">
             <option value="">{{ t.noProfile }}</option>
             @for (p of profiles; track p.id) {
@@ -176,24 +176,26 @@
           </section>
         }
         @case ('profiles') {
-          <div class="split">
+          <div class="split profiles">
             <section>
-              <h2>{{ t.profiles }}</h2>
+              <h2>{{ t.myProfiles }}</h2>
               <label
                 >{{ t.name
                 }}<input
                   placeholder="Kryven"
                   [(ngModel)]="profileName"
                   (keydown.enter)="addProfile()" /></label
-              ><button class="primary" (click)="addProfile()">{{ t.create }}</button>
+              ><button class="primary" [disabled]="!profileName.trim()" (click)="addProfile()">
+                {{ t.create }}
+              </button>
               @for (p of db.profiles; track p.id) {
-                <div class="block">
+                <div class="block profile-card">
                   <button
                     [class.active]="p === active"
                     [disabled]="p.archived"
                     (click)="switchProfile(p.id)"
                   >
-                    {{ p.name }} · {{ p.channels.length }}
+                    {{ p.name }} <span>{{ p.channels.length }}</span>
                   </button>
                   <div class="row">
                     <button (click)="rename(p)">{{ t.rename }}</button
@@ -204,14 +206,20 @@
             </section>
             @if (active; as p) {
               <section>
-                <h2>{{ p.name }}</h2>
+                <div class="group-title">
+                  <h2>{{ t.channels }} · {{ p.name }}</h2>
+                  <button (click)="go('library')">{{ t.defaults }} →</button>
+                </div>
                 <small>{{ t.manual }}</small>
-                <div class="row">
-                  <select [(ngModel)]="channelNetwork" [attr.aria-label]="t.networks">
-                    @for (n of networks; track n) {
-                      <option>{{ n }}</option>
-                    }
-                  </select>
+                <div class="add-channel">
+                  <label
+                    >{{ t.network
+                    }}<select [(ngModel)]="channelNetwork" [attr.aria-label]="t.networks">
+                      @for (n of networks; track n) {
+                        <option>{{ n }}</option>
+                      }
+                    </select></label
+                  >
                   <label class="grow"
                     >{{ t.channel
                     }}<input
@@ -219,52 +227,58 @@
                       placeholder="@canal"
                       (keydown.enter)="addChannel(p)"
                   /></label>
-                  <button (click)="addChannel(p)">{{ t.add }}</button>
+                  <button [disabled]="!channelName.trim()" (click)="addChannel(p)">
+                    {{ t.add }}
+                  </button>
                 </div>
                 @for (c of p.channels; track c.id) {
-                  <div class="block">
-                    <strong>{{ c.network }} · {{ c.name }}</strong>
-                    <div class="row">
-                      <button
-                        [class.active]="editingChannel === c"
-                        (click)="editingChannel = editingChannel === c ? undefined : c"
+                  <div class="channel-card" [class.open]="editingChannel === c">
+                    <div class="group-title">
+                      <strong
+                        ><span class="badge">{{ c.network }}</span> {{ c.name }}</strong
                       >
-                        {{ t.settings }}
-                      </button>
-                      <button (click)="renameChannel(p, c)">{{ t.rename }}</button>
-                      <button (click)="c.archived = !c.archived; save()">
-                        {{ c.archived ? t.restore : t.archive }}
-                      </button>
+                      <div class="row">
+                        <button
+                          [attr.aria-expanded]="editingChannel === c"
+                          [class.active]="editingChannel === c"
+                          (click)="
+                            customFor = undefined;
+                            editingChannel = editingChannel === c ? undefined : c
+                          "
+                        >
+                          {{ editingChannel === c ? t.close : t.settings }}
+                        </button>
+                        <button (click)="renameChannel(p, c)">{{ t.rename }}</button>
+                        <button (click)="c.archived = !c.archived; save()">
+                          {{ c.archived ? t.restore : t.archive }}
+                        </button>
+                      </div>
                     </div>
                     @if (editingChannel === c) {
-                      <div class="row">
-                        <label
-                          >{{ t.time
-                          }}<input type="time" [(ngModel)]="c.time" (ngModelChange)="save()"
-                        /></label>
-                        <label
-                          >{{ t.language
-                          }}<input
-                            [(ngModel)]="c.language"
-                            placeholder="pt-BR"
-                            (ngModelChange)="save()"
-                        /></label>
-                        <label
-                          >{{ t.visibility
-                          }}<input [(ngModel)]="c.visibility" (ngModelChange)="save()"
-                        /></label>
-                      </div>
+                      <small>{{ t.settingsHelp }}</small>
+                      <ng-container
+                        *ngTemplateOutlet="preferences; context: { $implicit: c, parent: p }"
+                      />
+                      <h3>{{ t.defaultText }}</h3>
                       <label
                         >{{ t.descricao
-                        }}<textarea [(ngModel)]="c.description" (ngModelChange)="save()"></textarea>
+                        }}<textarea
+                          rows="3"
+                          [placeholder]="p.description || t.inheritProfile"
+                          [(ngModel)]="c.description"
+                          (ngModelChange)="save()"
+                        ></textarea>
                       </label>
                       <label
-                        >{{ t.hashtags }}<input [(ngModel)]="c.tags" (ngModelChange)="save()"
+                        >{{ t.hashtags
+                        }}<input
+                          [placeholder]="p.hashtags || t.inheritProfile"
+                          [(ngModel)]="c.tags"
+                          (ngModelChange)="save()"
                       /></label>
                     }
                   </div>
                 }
-                <button (click)="go('library')">{{ t.library }} →</button>
               </section>
             } @else {
               <p>{{ t.noProfile }}</p>
@@ -276,6 +290,8 @@
             <div class="split">
               <section>
                 <h2>{{ t.defaults }} · {{ p.name }}</h2>
+                <ng-container *ngTemplateOutlet="preferences; context: { $implicit: p }" />
+                <h3>{{ t.defaultText }}</h3>
                 <label
                   >{{ t.descricao
                   }}<textarea
@@ -290,18 +306,6 @@
                 <label
                   >Links<textarea [(ngModel)]="p.links" (ngModelChange)="save()"></textarea>
                 </label>
-                <div class="row">
-                  <label
-                    >{{ t.time }}<input type="time" [(ngModel)]="p.time" (ngModelChange)="save()"
-                  /></label>
-                  <label
-                    >{{ t.language
-                    }}<input [(ngModel)]="p.language" placeholder="pt-BR" (ngModelChange)="save()"
-                  /></label>
-                  <label
-                    >{{ t.visibility }}<input [(ngModel)]="p.visibility" (ngModelChange)="save()"
-                  /></label>
-                </div>
                 <h2>{{ t.hashtags }}</h2>
                 <div class="row">
                   <input
@@ -482,8 +486,9 @@
                   >
                   @if (target; as c) {
                     <small
-                      >{{ c.language || owner?.language }}
-                      {{ c.visibility || owner?.visibility }}</small
+                      >{{ t.language }} · {{ languageLabel(c.language || owner?.language || '')
+                      }}<br />{{ t.audience }} ·
+                      {{ audienceLabel(c.visibility || owner?.visibility || '') }}</small
                     >
                     @if (c.time || owner?.time; as preferred) {
                       <button
@@ -677,3 +682,78 @@
     </footer>
   </div>
 </div>
+<ng-template #preferences let-item let-parent="parent">
+  <div class="prefs">
+    <div class="fields">
+      <label
+        >{{ t.language }}
+        <select
+          [ngModel]="customFor === item ? null : item.language"
+          (ngModelChange)="chooseLanguage(item, $event)"
+        >
+          <option [ngValue]="''">
+            {{ parent ? t.inheritProfile + ' · ' + languageLabel(parent.language) : t.unspecified }}
+          </option>
+          <optgroup [label]="t.common">
+            @for (lang of languages; track lang.code) {
+              <option [ngValue]="lang.code">{{ lang.label }}</option>
+            }
+          </optgroup>
+          @let custom = customLanguages(item.language);
+          @if (custom.length) {
+            <optgroup [label]="t.custom">
+              @for (lang of custom; track lang) {
+                <option [ngValue]="lang">{{ lang }}</option>
+              }
+            </optgroup>
+          }
+          <option [ngValue]="null">+ {{ t.otherLanguage }}</option>
+        </select></label
+      >
+      <label
+        >{{ t.time }}<input type="time" [(ngModel)]="item.time" (ngModelChange)="save()" />
+        @if (parent?.time && !item.time) {
+          <small>{{ t.profile }} · {{ parent.time }}</small>
+        }
+      </label>
+    </div>
+    @if (customFor === item) {
+      <div class="row custom">
+        <label class="grow"
+          >{{ t.customLanguage
+          }}<input
+            maxlength="60"
+            [(ngModel)]="customName"
+            (keydown.enter)="addLanguage(item)"
+            (keydown.escape)="customFor = undefined"
+        /></label>
+        <button class="primary" [disabled]="!customName.trim()" (click)="addLanguage(item)">
+          {{ t.add }}
+        </button>
+        <button (click)="customFor = undefined">{{ t.close }}</button>
+      </div>
+    }
+    <label
+      >{{ t.visibility }}
+      <select [(ngModel)]="item.visibility" (ngModelChange)="save()">
+        <option value="">
+          {{ parent ? t.inheritProfile + ' · ' + audienceLabel(parent.visibility) : t.decide }}
+        </option>
+        @if (parent) {
+          <option value="decide">{{ t.decide }}</option>
+        }
+        <option value="public">{{ t.everyone }}</option>
+        @if (item.network === 'YouTube') {
+          <option value="unlisted">{{ t.unlisted }}</option>
+          <option value="private">{{ t.private }}</option>
+        } @else {
+          <option value="restricted">{{ t.restricted }}</option>
+        }
+        @if (item.visibility && !hasAudience(item)) {
+          <option [value]="item.visibility">{{ audienceLabel(item.visibility) }}</option>
+        }
+      </select></label
+    >
+    <small>{{ t.audienceHint }}</small>
+  </div>
+</ng-template>

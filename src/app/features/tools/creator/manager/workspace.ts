@@ -64,6 +64,7 @@ const event = z.strictObject({
 });
 const schema = z.strictObject({
   version: z.literal(1),
+  languages: z.array(text).default([]),
   active: text,
   profiles: z.array(profile),
   posts: z.array(item),
@@ -75,6 +76,7 @@ export type Channel = z.infer<typeof channel>;
 export type Post = z.infer<typeof item>;
 export const empty = (): Workspace => ({
   version: 1,
+  languages: [],
   active: '',
   profiles: [],
   posts: [],
