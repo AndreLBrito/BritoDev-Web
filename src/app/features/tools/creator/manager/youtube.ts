@@ -1,3 +1,4 @@
+import type { Transfer } from './youtube-transfer';
 import { readSessions } from './youtube-session';
 import {
   entry,
@@ -19,6 +20,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { words } from './words';
 import { destination, effective, record, type Workspace, type Kind, type Post } from './workspace';
 import {
+  intervalDays,
+  csv,
   differences,
   sampleHistory,
   metadata,
@@ -29,6 +32,7 @@ import {
   type Day,
 } from './youtube-data';
 import {
+  calls,
   authorize,
   loadGoogle,
   identity,
@@ -75,10 +79,10 @@ function demo(n: number): Account {
     date: day,
     duration: '',
   };
-  const days = Array.from({ length: 65 }, (_, i) => {
+  const days = Array.from({ length: 740 }, (_, i) => {
     const views = Math.round((450 + 200 * Math.sin(i * n) + i * 6) * n);
     return {
-      day: shift(day, i - 64),
+      day: shift(day, i - 739),
       views,
       engagedViews: Math.round(views * 0.8),
       estimatedMinutesWatched: views * 2,
@@ -147,13 +151,14 @@ export class Youtube implements OnDestroy, OnChanges {
     };
   }
   readonly keys = ['home', 'content', 'audience', 'compare', 'settings'] as const;
-  readonly metrics = ['views', 'hours', 'net', 'likes'] as const;
+  readonly metrics = ['views', 'hours', 'net', 'likes', 'interactions'] as const;
   get labels() {
     return {
       views: this.l('Visualizações', 'Views', 'Visualizaciones'),
       hours: this.l('Horas assistidas', 'Watch hours', 'Horas vistas'),
       net: this.l('Saldo de inscritos', 'Net subscribers', 'Saldo de suscriptores'),
       likes: 'Likes',
+      interactions: this.l('Interações', 'Interactions', 'Interacciones'),
     };
   }
   ngOnChanges() {
@@ -180,7 +185,18 @@ export class Youtube implements OnDestroy, OnChanges {
       this.dimension = undefined;
     }
   }
-  change(n: number) {
+  readonly calls = calls;
+  readonly latest = shift(pacific(), -1);
+  readonly earliest = shift(this.latest, -739);
+  from = shift(this.latest, -29);
+  to = this.latest;
+  customEnd?: string;
+  get span() {
+    return intervalDays(this.from, this.to, this.earliest, this.latest);
+  }
+  change(n: number, end?: string) {
+    if (!n) return;
+    this.customEnd = end;
     this.period = n;
     this.dimension = undefined;
   }
@@ -240,7 +256,7 @@ export class Youtube implements OnDestroy, OnChanges {
   videoDays: Day[] = [];
   period = 7;
   search = '';
-  order = 'date';
+  order = 'views';
   sort = ['date', 'views', 'likes', 'comments'] as const;
   postId = '';
   privacy = 'private';
@@ -372,7 +388,7 @@ export class Youtube implements OnDestroy, OnChanges {
     return this.video ? this.videoDays : (this.selected?.days ?? []);
   }
   get stats() {
-    return summarize(this.days, this.period, this.selected?.days.at(-1)?.day);
+    return summarize(this.days, this.period, this.customEnd ?? this.selected?.days.at(-1)?.day);
   }
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   summary(a: Account) {
@@ -380,7 +396,7 @@ export class Youtube implements OnDestroy, OnChanges {
       .map((c) => c.days.at(-1)?.day)
       .filter((d): d is string => !!d)
       .sort()[0];
-    return summarize(a.days, this.period, end);
+    return summarize(a.days, this.period, this.customEnd ?? end);
   }
   get previous() {
     const s = this.stats;
@@ -398,6 +414,53 @@ export class Youtube implements OnDestroy, OnChanges {
         : history(this.selected!.info.id, this.video?.id),
       c.counts,
     );
+  }
+  compared: string[] = [];
+  toggleVideo(id: string) {
+    this.compared = this.compared.includes(id)
+      ? this.compared.filter((x) => x !== id)
+      : [...this.compared, id].slice(0, 4);
+  }
+  get ranking() {
+    const list = this.sorted;
+    const available = list.flatMap((v) => (v.counts.views == null ? [] : [v.counts.views]));
+    const mean = available.reduce((n, v) => n + v, 0) / available.length;
+    return list.map((v, i) => ({
+      position: i + 1,
+      id: v.id,
+      title: v.title,
+      date: v.date,
+      views: v.counts.views,
+      likes: v.counts.likes,
+      comments: v.counts.comments,
+      relative: mean > 0 && v.counts.views != null ? v.counts.views / mean : undefined,
+    }));
+  }
+  exportData(format: 'csv' | 'json') {
+    const channel = this.selected!.info.id;
+    const rows =
+      this.tab === 'content'
+        ? this.ranking.map((row) => ({ channel, ...row }))
+        : (this.tab === 'compare' ? this.accounts : [this.selected!]).flatMap((a) => {
+            const stats = this.tab === 'compare' ? this.summary(a) : this.stats;
+            return (stats?.items ?? []).map((d) => ({
+              channel: a.info.id,
+              video: this.tab === 'compare' ? '' : (this.video?.id ?? ''),
+              ...d,
+              net: d.subscribersGained - d.subscribersLost,
+              interactions: d.likes + d.comments + d.shares,
+            }));
+          });
+    if (!rows.length) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(
+      new Blob([format === 'csv' ? csv(rows) : JSON.stringify(rows, null, 2)], {
+        type: format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json',
+      }),
+    );
+    link.download = 'schizosync-' + channel + '-' + this.tab + '.' + format;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
   get sorted() {
     return (
@@ -436,6 +499,7 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   choose(a: Account) {
     this.dimension = undefined;
+    this.compared = [];
     this.selected = a;
     if (a.auth) this.sessions.select(a.info.id);
     this.video = undefined;
@@ -628,6 +692,8 @@ export class Youtube implements OnDestroy, OnChanges {
     )
       return;
     this.sessions.remove(row.id);
+    for (const key of Object.keys(localStorage))
+      if (key.startsWith(this.uploadKey(row.id, ''))) localStorage.removeItem(key);
     this.storeChannels(this.savedChannels.filter((c) => c.id !== row.id));
     for (const key of Object.keys(localStorage))
       if (key.startsWith(historyKey(row.id))) localStorage.removeItem(key);
@@ -635,6 +701,8 @@ export class Youtube implements OnDestroy, OnChanges {
     if (a) this.disconnect(a);
   }
   disconnect(a: Account) {
+    if (this.interrupted?.key.startsWith(this.uploadKey(a.info.id, '')))
+      this.interrupted = undefined;
     this.sessions.remove(a.info.id);
     this.newConnection = false;
     this.accounts = this.accounts.filter((x) => x !== a);
@@ -700,6 +768,8 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   async page(a: Account, more: boolean) {
     const result = await videos(a.auth!, a.info, more ? a.next : '');
+    if (!more && a === this.selected)
+      this.compared = this.compared.filter((id) => result.items.some((v) => v.id === id));
     a.next = result.next;
     a.list = more ? [...a.list, ...result.items] : result.items;
     for (const v of result.items) this.remember(a, v);
@@ -752,6 +822,45 @@ export class Youtube implements OnDestroy, OnChanges {
   matches(p: Post, account = this.selected!) {
     return matchesChannel(this.savedChannels, this.target(p), account.info);
   }
+  progress = signal<number | null>(null);
+  private interrupted?: Transfer & { key: string; signature: string; marker: string };
+  private uploadKey(id: string, post: string) {
+    return 'schizosync.upload:' + id + ':' + post;
+  }
+  canResume(p: Post) {
+    return (
+      !!this.interrupted?.location &&
+      !this.interrupted.uncertain &&
+      this.interrupted.key === this.uploadKey(this.selected!.info.id, p.id)
+    );
+  }
+  pendingUpload(p: Post) {
+    return !!localStorage
+      .getItem(this.uploadKey(this.selected!.info.id, p.id))
+      ?.startsWith('pending:');
+  }
+  clearUpload(p: Post) {
+    const key = this.uploadKey(this.selected!.info.id, p.id);
+    if (
+      !confirm(
+        this.l(
+          'Conferiu no Studio que o vídeo não foi criado? Descartar a retomada?',
+          'Checked Studio for duplicates? Discard resume?',
+          '¿Verificaste Studio? ¿Descartar la reanudación?',
+        ),
+      )
+    )
+      return;
+    void this.run(() =>
+      navigator.locks.request(key, { ifAvailable: true }, async (lock) => {
+        if (!lock) throw Error('Upload');
+        if (localStorage.getItem(key)?.startsWith('pending:')) localStorage.removeItem(key);
+        if (this.interrupted?.key === key) this.interrupted = undefined;
+        this.progress.set(null);
+        this.receipt = '';
+      }),
+    );
+  }
   publish() {
     return this.run(async () => {
       if (this.retry.cover || this.retry.srt)
@@ -790,6 +899,14 @@ export class Youtube implements OnDestroy, OnChanges {
           ),
         );
       if (urls.srt && !/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang)) throw Error(this.t.language);
+      if (this.interrupted && this.interrupted.key !== this.uploadKey(a.info.id, p.id))
+        throw Error(
+          this.l(
+            'Conclua ou descarte o envio anterior.',
+            'Finish or discard the previous upload.',
+            'Completa o descarta el envío anterior.',
+          ),
+        );
       const meta = metadata(f.titulo, this.description(p), this.privacy, this.kids, f.data);
       if (
         !confirm(
@@ -845,24 +962,84 @@ export class Youtube implements OnDestroy, OnChanges {
         'Uploading. Check Studio before retrying.',
         'Enviando. Revisa Studio antes de repetir.',
       );
-      const result = await sendVideo(auth, meta, video);
-      if (result.snippet.channelId !== a.info.id) throw Error('channel');
-      this.lastId = result.id;
-      this.lastPost = p.id;
-      this.lastChannel = a.info.id;
-      this.retry = { cover, srt };
-      this.captionLanguage = lang;
-      this.receipt = result.id + ' · ' + result.status.privacyStatus;
-      const scheduled = result.status.publishAt;
-      record(
-        this.db,
-        p,
-        'YouTube',
-        scheduled ? 'scheduled' : 'sent',
-        this.receipt + (scheduled ? ' · ' + scheduled : ''),
-      );
-      this.save.emit();
-      await this.verify(auth);
+      const key = this.uploadKey(a.info.id, p.id);
+      const signature = JSON.stringify([meta, urls, lang]);
+      await navigator.locks.request(key, { ifAvailable: true }, async (lock) => {
+        const state =
+          this.interrupted?.key === key
+            ? this.interrupted
+            : ({ key, signature, marker: 'pending:' + crypto.randomUUID() } as Transfer & {
+                key: string;
+                signature: string;
+                marker: string;
+              });
+        const saved = localStorage.getItem(key);
+        if (
+          !lock ||
+          ((saved || state.location) &&
+            (saved !== state.marker ||
+              !state.location ||
+              state.uncertain ||
+              state.signature !== signature))
+        ) {
+          this.receipt = '';
+          throw Error(
+            this.l(
+              'Envio já iniciado. Confira o Studio antes de repetir. Para retomar, mantenha os arquivos e dados originais.',
+              'Upload already started. Check Studio. Resume with original files and metadata.',
+              'Envío ya iniciado. Revisa Studio. Reanuda con los archivos y datos originales.',
+            ),
+          );
+        }
+        localStorage.setItem(key, state.marker);
+        this.progress.set(0);
+        let result;
+        try {
+          result = await sendVideo(auth, meta, video, state, (n) => this.progress.set(n));
+          if (result.snippet.channelId !== a.info.id) throw Error('channel');
+          localStorage.setItem(key, result.id);
+          this.interrupted = undefined;
+        } catch (e) {
+          if (!state.location && !state.uncertain) localStorage.removeItem(key);
+          else if (state.location && !state.uncertain) this.interrupted = state;
+          else this.interrupted = undefined;
+          this.receipt = this.l(
+            'Envio interrompido. Verifique o Studio.',
+            'Upload interrupted. Check Studio.',
+            'Envío interrumpido. Revisa Studio.',
+          );
+          if (record(this.db, p, 'YouTube', 'failed', this.receipt)) this.save.emit();
+          if (e instanceof Error && e.message === 'Location')
+            throw Error(
+              this.l(
+                'O navegador não disponibilizou a retomada. Tente um vídeo de até 64 MB.',
+                'Resume unavailable. Try a video up to 64 MB.',
+                'Reanudación no disponible. Prueba un vídeo de hasta 64 MB.',
+              ),
+              { cause: e },
+            );
+          throw e;
+        } finally {
+          this.progress.set(null);
+        }
+
+        this.lastId = result.id;
+        this.lastPost = p.id;
+        this.lastChannel = a.info.id;
+        this.retry = { cover, srt };
+        this.captionLanguage = lang;
+        this.receipt = result.id + ' · ' + result.status.privacyStatus;
+        const scheduled = result.status.publishAt;
+        record(
+          this.db,
+          p,
+          'YouTube',
+          scheduled ? 'scheduled' : 'sent',
+          this.receipt + (scheduled ? ' · ' + scheduled : ''),
+        );
+        this.save.emit();
+        await this.verify(auth);
+      });
     });
   }
   captionLanguage = '';
@@ -894,6 +1071,11 @@ export class Youtube implements OnDestroy, OnChanges {
       record(this.db, p, 'YouTube', 'published', this.receipt)
     )
       this.save.emit();
+    if (['failed', 'rejected', 'deleted'].includes(v.status.uploadStatus)) {
+      if (p && record(this.db, p, 'YouTube', 'failed', this.receipt)) this.save.emit();
+      this.retry = {};
+      throw Error(this.receipt);
+    }
     if (v.status.uploadStatus !== 'processed') return;
     if (this.retry.cover) {
       await addCover(auth, v.id, this.retry.cover);

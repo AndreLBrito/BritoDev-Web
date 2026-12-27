@@ -180,8 +180,30 @@
                 [disabled]="!kids || !matches(p) || !files.get(p.id)?.video || lastPost === p.id"
                 (click)="publish()"
               >
-                {{ l('Revisar e enviar', 'Review and upload', 'Revisar y enviar') }}
+                {{
+                  canResume(p)
+                    ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
+                    : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
+                }}
               </button>
+            }
+            @if (post; as current) {
+              @if (!busy() && pendingUpload(current)) {
+                <button (click)="clearUpload(current)">
+                  {{
+                    l(
+                      'Descartar envio pendente',
+                      'Discard pending upload',
+                      'Descartar envío pendiente'
+                    )
+                  }}
+                </button>
+              }
+            }
+            @if (progress() !== null) {
+              <div role="status">
+                <progress max="100" [value]="progress() ?? 0"></progress> {{ progress() }}%
+              </div>
             }
             @if (receipt && lastChannel === a.info.id) {
               <p>{{ receipt }}</p>
@@ -513,12 +535,66 @@
           }
           @if (tab !== 'content') {
             <div class="period">
-              @for (n of [7, 30]; track n) {
-                <button [class.active]="period === n" (click)="change(n)">
+              @for (n of [7, 30, 90, 365]; track n) {
+                <button [class.active]="!customEnd && period === n" (click)="change(n)">
                   {{ n }} {{ l('dias', 'days', 'días') }}
                 </button>
               }
             </div>
+          }
+        </div>
+        <div class="toolsbar">
+          @if (tab !== 'content') {
+            <details>
+              <summary>
+                {{
+                  customEnd
+                    ? customEnd + ' · ' + period + ' d'
+                    : l('Personalizar período', 'Custom dates', 'Personalizar período')
+                }}
+              </summary>
+              <div class="row">
+                <label
+                  >{{ l('De', 'From', 'Desde')
+                  }}<input type="date" [min]="earliest" [max]="latest" [(ngModel)]="from"
+                /></label>
+                <label
+                  >{{ l('Até', 'To', 'Hasta')
+                  }}<input type="date" [min]="from" [max]="latest" [(ngModel)]="to"
+                /></label>
+                <button [disabled]="!span" (click)="change(span, to)">
+                  {{ l('Aplicar', 'Apply', 'Aplicar') }}
+                </button>
+                <small>{{
+                  l(
+                    'Até 365 dias · Pacífico',
+                    'Up to 365 days · Pacific',
+                    'Hasta 365 días · Pacífico'
+                  )
+                }}</small>
+              </div>
+            </details>
+          }
+          @if (tab !== 'audience') {
+            <button
+              [disabled]="tab === 'content' ? !sorted.length : !stats"
+              (click)="exportData('csv')"
+            >
+              ↓ CSV
+            </button>
+            <button
+              [disabled]="tab === 'content' ? !sorted.length : !stats"
+              (click)="exportData('json')"
+            >
+              ↓ JSON
+            </button>
+          }
+          @if (!sample) {
+            <small
+              >{{ l('Chamadas nesta página', 'Calls on this page', 'Llamadas en esta página') }} ·
+              Data {{ calls.data }} · Analytics {{ calls.analytics }} · Upload
+              {{ calls.upload }}</small
+            >
           }
         </div>
         @if (newConnection && !sample) {
@@ -608,6 +684,12 @@
                       </button>
                     }
                   </div>
+                }
+                @if (metric === 'interactions') {
+                  <small
+                    >Likes + {{ comments }} +
+                    {{ l('compartilhamentos', 'shares', 'compartidos') }}</small
+                  >
                 }
                 <app-trend [data]="data" [label]="labels[metric]" />
                 <small>{{
@@ -881,6 +963,32 @@
         }
         @if (tab === 'content') {
           <section>
+            <h2>{{ l('Ranking de vídeos', 'Video ranking', 'Ranking de vídeos') }}</h2>
+            <small>{{
+              l(
+                'Totais dos vídeos filtrados e carregados. Compare até 4. ↑ indica visualizações acima da média dessa lista.',
+                'Lifetime totals for filtered, loaded videos. Compare up to 4. ↑ indicates above-average views in this list.',
+                'Totales de vídeos filtrados y cargados. Compara hasta 4. ↑ indica vistas superiores al promedio de la lista.'
+              )
+            }}</small>
+            @let ranks = ranking;
+            @if (compared.length) {
+              <div class="cards">
+                @for (r of ranks; track r.id) {
+                  @if (compared.includes(r.id)) {
+                    <div>
+                      <b>{{ r.title }}</b
+                      ><strong>{{ (r.views | number) ?? '—' }} {{ views }}</strong
+                      ><small
+                        >{{ r.likes ?? '—' }} Likes · {{ r.comments ?? '—' }} {{ comments }}</small
+                      ><button (click)="toggleVideo(r.id)">
+                        {{ l('Remover', 'Remove', 'Quitar') }}
+                      </button>
+                    </div>
+                  }
+                }
+              </div>
+            }
             <div class="row">
               <h2>{{ t.video }} · {{ a.list.length }}</h2>
               <label>{{ t.video }}<input type="search" [(ngModel)]="search" /></label>
@@ -916,6 +1024,7 @@
               <table>
                 <thead>
                   <tr>
+                    <th>#</th>
                     <th>{{ t.video }}</th>
                     <th>{{ t.visibility }}</th>
                     <th>{{ views }}</th>
@@ -925,7 +1034,19 @@
                 </thead>
                 <tbody>
                   @for (v of sorted; track v.id) {
+                    @let r = ranks[$index];
                     <tr>
+                      <td>
+                        <label
+                          >{{ $index + 1 }}
+                          <input
+                            type="checkbox"
+                            [attr.aria-label]="v.title"
+                            [checked]="compared.includes(v.id)"
+                            [disabled]="compared.length >= 4 && !compared.includes(v.id)"
+                            (change)="toggleVideo(v.id)"
+                        /></label>
+                      </td>
                       <td>
                         <button class="thumb" (click)="open(v)">
                           @if (v.photo) {
@@ -943,13 +1064,18 @@
                         </button>
                       </td>
                       <td>{{ v.privacy }}</td>
-                      <td>{{ (v.counts.views | number) ?? '—' }}</td>
+                      <td>
+                        {{ (v.counts.views | number) ?? '—' }}
+                        @if (r.relative !== undefined && r.relative > 1) {
+                          <small class="above">↑ {{ r.relative | number: '1.1-2' }}×</small>
+                        }
+                      </td>
                       <td>{{ (v.counts.likes | number) ?? '—' }}</td>
                       <td>{{ (v.counts.comments | number) ?? '—' }}</td>
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="5">{{ empty }}</td>
+                      <td colspan="6">{{ empty }}</td>
                     </tr>
                   }
                 </tbody>

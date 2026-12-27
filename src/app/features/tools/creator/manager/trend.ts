@@ -2,29 +2,32 @@ import { Component, Input } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { shift, type Day } from './youtube-data';
 
-export type Metric = 'views' | 'hours' | 'net' | 'likes';
+export type Metric = 'views' | 'hours' | 'net' | 'likes' | 'interactions';
 export interface Series {
   title: string;
   items: Day[];
 }
 export function graph(series: Series[], start: string, size: number, metric: Metric) {
   const dates = Array.from({ length: size }, (_, i) => shift(start, i));
-  const values = series.map((s) =>
-    dates.map((day) => {
-      const d = s.items.find((v) => v.day === day);
+  const values = series.map((s) => {
+    const byDay = new Map(s.items.map((d) => [d.day, d]));
+    return dates.map((day) => {
+      const d = byDay.get(day);
       return d
         ? metric === 'net'
           ? d.subscribersGained - d.subscribersLost
           : metric === 'hours'
             ? d.estimatedMinutesWatched / 60
-            : d[metric]
+            : metric === 'interactions'
+              ? d.likes + d.comments + d.shares
+              : d[metric]
         : undefined;
-    }),
-  );
+    });
+  });
   const nums = values.flat().filter((v): v is number => v != null);
   const min = Math.min(0, ...nums),
     max = Math.max(1, ...nums);
-  const x = (i: number) => (i * 1000) / (size - 1);
+  const x = (i: number) => (size === 1 ? 500 : (i * 1000) / (size - 1));
   const y = (v: number) => 190 - (180 * (v - min)) / (max - min);
   const lines = values.map((row, j) => ({
     title: series[j].title,

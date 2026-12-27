@@ -21,12 +21,24 @@ Alterne os canais pelo seletor de avatar. Em Visão geral, selecione o indicador
 ## Validar antes de liberar
 
 - [ ] Conectar dois canais da mesma conta e outro de conta diferente. Conferir isolamento, comparação, expiração e revogação.
-- [ ] Conferir períodos de 7 e 30 dias com o Studio usando as datas apresentadas. Os relatórios diários usam o horário do Pacífico e podem ter atraso. Os dados por vídeo usam filtro de vídeo. Atribuição de inscritos por vídeo pode diferir do total do canal.
+- [ ] Conferir períodos de 7, 30, 90 e 365 dias e intervalos personalizados com o Studio usando as datas apresentadas. Os relatórios diários usam o horário do Pacífico e podem ter atraso. Os dados por vídeo usam filtro de vídeo. Atribuição de inscritos por vídeo pode diferir do total do canal.
 - [ ] Conferir diferenças entre contadores em 12, 24, 48 horas, 7 e 30 dias. É preciso ter medições próximas dos dois extremos. Coleta automática a cada 15 minutos enquanto o painel estiver carregado com acesso válido. Suspensão da aba, expiração e limites de armazenamento podem produzir lacunas. A atualização automática cobre a primeira página de 50 vídeos. Páginas anteriores são medidas ao carregar mais. Contagem de inscritos pode ser arredondada. Desconectar encerra a sessão do canal. Esquecer remove as medições e o vínculo neste navegador.
 - [ ] No perfil local, use o identificador @ ou o ID do canal. No editor, selecione explicitamente o destino e anexe vídeo, capa JPG/PNG de até 2 MB e SRT opcional. Na seção YouTube do próprio editor, confira o canal e escolha o público e a privacidade. Primeiro teste em privado. Tente selecionar outro canal no consentimento e confira o bloqueio. Confira o resultado no Studio.
-- [ ] Use um vídeo inédito para testar agendamento. A data vem do editor no fuso local e é enviada em UTC com privacidade privada. Verifique se o YouTube devolveu o agendamento. O aplicativo não notifica inscritos no upload. Após processar, use o botão de verificação para concluir anexos pendentes antes de fechar a aba. Upload interrompido não é retomado automaticamente.
+- [ ] Use um vídeo inédito para testar agendamento. A data vem do editor no fuso local e é enviada em UTC com privacidade privada. Verifique se o YouTube devolveu o agendamento. O aplicativo não notifica inscritos no upload. Após processar, use o botão de verificação para concluir anexos pendentes antes de fechar a aba. Teste uma interrupção mantendo a página aberta.
 - [ ] Verificar cotas, requisitos de auditoria e consentimento para distribuição, políticas de privacidade, retenção e permissões. Não habilitar publicação via IA sem uma autorização específica.
 
 Escopos de leitura: `youtube.readonly` e `yt-analytics.readonly`. No envio, `youtube.readonly` e `youtube.upload`, com `youtube.force-ssl` adicional para legendas. O aplicativo não solicita senha, refresh token ou segredo do cliente.
 
 Fontes oficiais do [OAuth no navegador](https://developers.google.com/identity/oauth2/web/guides/use-token-model), [Analytics](https://developers.google.com/youtube/analytics/channel_reports), [envio de vídeos](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert) e [agendamento](https://developers.google.com/youtube/data/reference/rest/v3/videos).
+
+## Analytics e exportação
+
+O painel solicita até 740 dias de dados diários para comparar períodos consecutivos. O intervalo personalizado inclui as duas datas e aceita até 365 dias. Confira a cobertura exibida antes de comparar. Interações somam likes, comentários e compartilhamentos. O contador de chamadas indica tentativas nesta página, incluindo partes e consultas de retomada. Ele não estima o saldo de cota do projeto Google.
+
+Em Conteúdo, o ranking considera totais acumulados dos vídeos carregados que passam pelos filtros. A seta indica a razão entre as visualizações e a média dos vídeos com contagem disponível. Selecione até quatro vídeos. CSV e JSON exportam a lista filtrada ou, nas abas de análise, a série diária do período. As medições locais de 12, 24 e 48 horas exigem histórico suficiente.
+
+## Recuperação de envio
+
+Na sessão retomável, o progresso reflete blocos de 4 MiB confirmados. Após falha temporária, o aplicativo consulta o ponto confirmado e tenta recuperar até três vezes sem avanço. Para retomar manualmente, preserve a página, o canal, os arquivos e os campos originais. Uma nova autorização pode ser solicitada. Se o navegador ocultar o endereço de retomada, há envio simples até 64 MB, sem recuperação parcial.
+
+A proteção entre abas usa Web Locks e uma marca local por canal e rascunho. A URL de retomada fica apenas em memória. Após recarregar ou em caso de resultado incerto, confira o Studio antes de descartar a pendência. Um rascunho novo ou outro navegador não compartilha essa proteção. Falhas de processamento e envio ficam no histórico. A confirmação de envio não garante publicação nem agendamento. Verifique o estado no Studio.

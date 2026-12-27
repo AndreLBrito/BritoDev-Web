@@ -225,7 +225,7 @@ option {
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
 }
 .metrics button {
   text-align: left;
@@ -315,4 +315,29 @@ option {
   .tabs button {
     padding: 0.55rem;
   }
+}
+
+.period,
+.toolsbar {
+  flex-wrap: wrap;
+}
+.toolsbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.75rem 0 1rem;
+}
+.toolsbar summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.toolsbar small {
+  margin-left: auto;
+}
+.toolsbar button {
+  padding: 0.45rem 0.8rem;
+}
+.above {
+  color: var(--color-lime);
+  white-space: nowrap;
 }

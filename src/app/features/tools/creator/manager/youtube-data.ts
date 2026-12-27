@@ -78,6 +78,7 @@ export function summarize(rows: Day[], days: number, end = rows.at(-1)?.day) {
     gained,
     lost,
     net: gained - lost,
+    interactions: sum('likes') + sum('comments') + sum('shares'),
     likes: sum('likes'),
     dislikes: sum('dislikes'),
     comments: sum('comments'),
@@ -114,4 +115,27 @@ export function metadata(
       ...(scheduled ? { publishAt: new Date(date).toISOString() } : {}),
     },
   };
+}
+
+export function intervalDays(from: string, to: string, min: string, max: string) {
+  const n = 1 + (Date.parse(to) - Date.parse(from)) / 86400000;
+  return from >= min && to <= max && Number.isInteger(n) && n >= 1 && n <= 365 ? n : 0;
+}
+export function csv(rows: object[]) {
+  const fields = Object.keys(rows[0] ?? {});
+  const cell = (v: unknown) => {
+    const text = String(v ?? '');
+    return (
+      '"' +
+      (typeof v === 'string' && /^[\s]*[=+@-]/.test(text) ? "'" : '') +
+      text.replaceAll('"', '""') +
+      '"'
+    );
+  };
+  return (
+    '\ufeff' +
+    [fields, ...rows.map((row) => fields.map((k) => Reflect.get(row, k)))]
+      .map((r) => r.map(cell).join(','))
+      .join('\r\n')
+  );
 }

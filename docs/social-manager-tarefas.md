@@ -69,10 +69,10 @@ Implementação local disponível com demonstração. As caixas abaixo dependem 
 - [ ] Teste pelo proprietário após atualizar a página. Reautorizar as identidades do mesmo Gmail, confirmar os nomes e conferir se a reconexão errada é bloqueada. Validar outra conta se disponível, sem publicar.
 - [ ] Validar expiração real, revogação e retorno do Google. Manter autorização interativa enquanto o aplicativo usa o fluxo por token no navegador.
 
-### Trabalho independente das credenciais nas próximas rodadas
+### Implementação local e simulações
 
-- [ ] 4.4 Implementar intervalos de 90 e 365 dias e personalizados, comparação e ranking de vídeos, sinalização de desempenho atípico, exportação CSV e JSON, acompanhamento das chamadas e revisão de disponibilidade das métricas.
-- [ ] 4.5 Implementar progresso, recuperação de uploads, prevenção de duplicidade e atualização do histórico usando respostas simuladas antes de validar envios reais.
+- [x] 4.4 Implementar intervalos de 90 e 365 dias e personalizados, comparação e ranking de vídeos, sinalização de desempenho atípico, exportação CSV e JSON, acompanhamento das chamadas e revisão de disponibilidade das métricas.
+- [x] 4.5 Implementar progresso, recuperação de uploads, prevenção de duplicidade e atualização do histórico usando respostas simuladas antes de validar envios reais.
 - [ ] 4.6 Preparar permissões granulares e novos contratos de IA para consultas, rascunhos, lote e calendário. O diretório de canais já é separado dos tokens. Não conceder acesso automático aos dados do YouTube.
 
 Testes com dados reais exigem comparação com o Studio pelo proprietário e autorização específica para upload privado e agendamento.

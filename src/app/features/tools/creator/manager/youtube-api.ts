@@ -1,3 +1,4 @@
+import { transfer, type Transfer } from './youtube-transfer';
 import { measures, pacific, shift, type Day, type Sample } from './youtube-data';
 export interface Auth {
   token: string;
@@ -51,8 +52,16 @@ export function authorize(id: string, upload = false, captions = false) {
 }
 const api = 'https://www.googleapis.com/youtube/v3/';
 const upload = 'https://www.googleapis.com/upload/youtube/v3/';
+export const calls = { data: 0, analytics: 0, upload: 0 };
 export async function request(auth: Auth, url: string, options: RequestInit = {}) {
   if (auth.until <= Date.now()) throw Error('401');
+  calls[
+    url.startsWith(upload)
+      ? 'upload'
+      : url.startsWith('https://youtubeanalytics.')
+        ? 'analytics'
+        : 'data'
+  ]++;
   const res = await fetch(url, {
     ...options,
     headers: { ...options.headers, Authorization: 'Bearer ' + auth.token },
@@ -156,7 +165,7 @@ export async function daily(a: Auth, id: string, video?: string): Promise<Day[]>
   const endDate = shift(pacific(), -1);
   const q = new URLSearchParams({
     ids: 'channel==' + id,
-    startDate: shift(endDate, -64),
+    startDate: shift(endDate, -739),
     endDate,
     dimensions: 'day',
     metrics: measures.join(','),
@@ -170,50 +179,84 @@ export async function daily(a: Auth, id: string, video?: string): Promise<Day[]>
     Object.fromEntries(r.columnHeaders.map((h: { name: string }, i: number) => [h.name, row[i]])),
   );
 }
-export async function sendVideo(a: Auth, meta: object, video: Blob) {
-  const mime = video.type || 'application/octet-stream';
-  const init = await request(
-    a,
-    upload + 'videos?uploadType=resumable&part=snippet,status&notifySubscribers=false',
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Upload-Content-Type': mime,
-        'X-Upload-Content-Length': String(video.size),
-      },
-      body: JSON.stringify(meta),
-    },
-  );
-  const location = init.headers.get('Location');
-  if (!location && video.size <= 64 * 1024 * 1024) {
-    const boundary = crypto.randomUUID();
-    const body = new Blob([
-      '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',
-      JSON.stringify(meta),
-      '\r\n--' + boundary + '\r\nContent-Type: ' + mime + '\r\n\r\n',
-      video,
-      '\r\n--' + boundary + '--\r\n',
-    ]);
-    const data: Item = await (
-      await request(
-        a,
-        upload + 'videos?uploadType=multipart&part=snippet,status&notifySubscribers=false',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
-          body,
+export async function sendVideo(
+  a: Auth,
+  meta: object,
+  video: Blob,
+  state: Transfer,
+  progress: (n: number) => void,
+) {
+  const resume = !!state.location;
+  if (!resume) {
+    const mime = video.type || 'application/octet-stream';
+    const init = await request(
+      a,
+      upload + 'videos?uploadType=resumable&part=snippet,status&notifySubscribers=false',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Upload-Content-Type': mime,
+          'X-Upload-Content-Length': String(video.size),
         },
-      )
-    ).json();
-    if (!data.id) throw Error('videoId');
-    return data;
+        body: JSON.stringify(meta),
+      },
+    );
+    const location = init.headers.get('Location');
+    if (!location && video.size <= 64 * 1024 * 1024) {
+      state.uncertain = true;
+      const boundary = crypto.randomUUID();
+      const body = new Blob([
+        '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',
+        JSON.stringify(meta),
+        '\r\n--' + boundary + '\r\nContent-Type: ' + mime + '\r\n\r\n',
+        video,
+        '\r\n--' + boundary + '--\r\n',
+      ]);
+      const data: Item = await (
+        await request(
+          a,
+          upload + 'videos?uploadType=multipart&part=snippet,status&notifySubscribers=false',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'multipart/related; boundary=' + boundary },
+            body,
+          },
+        )
+      ).json();
+      if (!data.id) throw Error('videoId');
+      progress(100);
+      return data;
+    }
+    if (!location || new URL(location).origin !== 'https://www.googleapis.com')
+      throw Error('Location');
+    state.location = location;
   }
-  if (!location || new URL(location).origin !== 'https://www.googleapis.com')
-    throw Error('Location');
-  const data: Item = await (
-    await request(a, location, { method: 'PUT', body: video, headers: { 'Content-Type': mime } })
-  ).json();
+  const location = state.location!;
+  const response = await transfer(
+    video,
+    async (headers, body) => {
+      if (a.until <= Date.now()) throw Error('401');
+      calls.upload++;
+      const result = await fetch(location, {
+        method: 'PUT',
+        headers: { ...headers, Authorization: 'Bearer ' + a.token },
+        body,
+        credentials: 'omit',
+        redirect: 'error',
+        signal: AbortSignal.timeout(120000),
+      }).catch((e) => {
+        if (e?.name === 'TimeoutError') throw new TypeError('Timeout');
+        throw e;
+      });
+      if (result.status === 401) a.until = 0;
+      return result;
+    },
+    progress,
+    resume,
+  );
+  state.uncertain = true;
+  const data: Item = await response.json();
   if (!data.id) throw Error('videoId');
   return data;
 }
