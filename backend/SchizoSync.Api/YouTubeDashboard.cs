@@ -1,0 +1,70 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Caching.Memory;
+
+public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemoryCache cache)
+{
+  private const string Data = "https://www.googleapis.com/youtube/v3/";
+  private record Access(string Token, JsonElement Identity);
+  private static string? Target(string resource, string id, IQueryCollection query, JsonElement channel)
+  {
+    var fields = query.ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+    bool Only(params string[] names) => fields.Keys.All(names.Contains);
+    switch (resource)
+    {
+      case "playlistItems" when Only("part", "playlistId", "maxResults", "pageToken"):
+        fields["playlistId"] = channel.GetProperty("contentDetails").GetProperty("relatedPlaylists").GetProperty("uploads").GetString();
+        fields["part"] = "contentDetails";
+        fields["maxResults"] = "50";
+        return QueryHelpers.AddQueryString(Data + resource, fields);
+      case "videos" when Only("part", "id") && Regex.IsMatch(query["id"].ToString(), @"^[\w-]{1,32}(,[\w-]{1,32}){0,49}$"):
+        fields["part"] = "snippet,contentDetails,statistics,status";
+        return QueryHelpers.AddQueryString(Data + resource, fields);
+      case "reports" when Only("ids", "startDate", "endDate", "dimensions", "metrics", "sort", "filters", "maxResults"):
+        if (fields.GetValueOrDefault("dimensions") is not ("day" or "country" or "deviceType" or "insightTrafficSourceType")) return null;
+        if (fields.TryGetValue("filters", out var filter) && !Regex.IsMatch(filter!, @"^video==[\w-]{1,32}$")) return null;
+        fields["ids"] = "channel==" + id;
+        return QueryHelpers.AddQueryString("https://youtubeanalytics.googleapis.com/v2/reports", fields);
+      default: return null;
+    }
+  }
+
+  public async Task<IResult> Read(string owner, string id, string resource, IQueryCollection query, CancellationToken ct)
+  {
+    var refresh = await store.Read(owner, id, ct);
+    if (refresh == null) return Results.NotFound();
+    var key = (owner, id);
+    try
+    {
+      if (!cache.TryGetValue<Access>(key, out var access) || access is null)
+      {
+        var token = await google.Renew(refresh, ct);
+        if (token == null) return Results.Conflict(new { code = "reconnect" });
+        var identity = await google.Read(Data + "channels?part=snippet,contentDetails,statistics&mine=true", token, ct);
+        var items = identity.GetProperty("items");
+        if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != id)
+          return Results.Conflict(new { code = "channel_mismatch" });
+        access = new Access(token, identity);
+        cache.Set(key, access, TimeSpan.FromMinutes(10));
+      }
+      if (resource == "channels") return Results.Ok(access.Identity);
+      var url = Target(resource, id, query, access.Identity.GetProperty("items")[0]);
+      if (url == null) return Results.BadRequest();
+      var result = await google.Read(url, access.Token, ct);
+      if (resource == "videos") return Results.Ok(new
+      {
+        items = result.GetProperty("items").EnumerateArray()
+          .Where(v => v.GetProperty("snippet").GetProperty("channelId").GetString() == id).ToArray()
+      });
+      return Results.Ok(result);
+    }
+    catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+    {
+      cache.Remove(key);
+      return Results.Conflict(new { code = "reconnect" });
+    }
+    catch (HttpRequestException) { return Results.StatusCode(502); }
+  }
+}

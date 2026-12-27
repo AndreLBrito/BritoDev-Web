@@ -304,7 +304,8 @@ export class Youtube implements OnDestroy, OnChanges {
         localStorage.removeItem(k);
       }
     }
-    this.restoreSessions();
+    if (this.backend) void this.restoreServer();
+    else this.restoreSessions();
   }
   private get sessions() {
     return readSessions(this.client);
@@ -316,6 +317,98 @@ export class Youtube implements OnDestroy, OnChanges {
         else this.sessions.expire(a.info.id);
         a.auth.token = '';
       }
+  }
+  readonly backend = location.origin === 'https://localhost:7282';
+  readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
+  signedIn = false;
+  serverIds = new Set<string>();
+  private restoreServer() {
+    return this.run(async () => {
+      const response = await fetch('/api/channels', { redirect: 'error' });
+      if (response.status === 401) return;
+      if (!response.ok) throw Error('API ' + response.status);
+      this.signedIn = true;
+      const rows: { id: string; title: string }[] = await response.json();
+      this.serverIds = new Set(rows.map((row) => row.id));
+      const errors: string[] = [];
+      for (const row of rows) {
+        const auth: Auth = { serverId: row.id, token: '', until: Number.MAX_SAFE_INTEGER };
+        const saved = this.saved(row.id);
+        try {
+          const info = await identity(auth);
+          if (info.id !== row.id) throw Error('channel');
+          this.storeChannels(
+            upsert(this.savedChannels, entry(info, saved?.alias ?? '', saved?.localId ?? '')),
+          );
+          const account: Account = { auth, info, days: [], list: [], issue: '' };
+          this.accounts.push(account);
+          await this.sync(account, true);
+        } catch (e) {
+          if (!saved)
+            this.storeChannels(
+              upsert(this.savedChannels, {
+                ...row,
+                alias: '',
+                photo: '',
+                handle: '',
+                localId: '',
+                updated: Date.now(),
+              }),
+            );
+          errors.push(row.title + ' · ' + this.reason(e));
+        }
+      }
+      const draft = this.editor && this.draft;
+      const target = draft && this.accounts.find((a) => this.matches(draft, a));
+      const selected =
+        target ||
+        this.accounts.find((a) => a.info.id === this.sessions.active()) ||
+        this.accounts[0];
+      if (selected) this.choose(selected);
+      this.error.set(errors.join(' · '));
+      if (rows.length)
+        void loadGoogle()
+          .then(() => this.ready.set(true))
+          .catch(() => this.ready.set(false));
+    });
+  }
+  logout() {
+    return this.run(async () => {
+      const response = await fetch('/api/logout', {
+        method: 'POST',
+        headers: { 'X-SchizoSync': '1' },
+      });
+      if (!response.ok) throw Error('API ' + response.status);
+      location.reload();
+    });
+  }
+  unlink(row: SavedChannel) {
+    if (
+      !confirm(
+        this.l(
+          'Desconectar da API e apagar o vínculo local de ',
+          'Disconnect from API and remove local link for ',
+          'Desconectar de la API y eliminar el vínculo de ',
+        ) +
+          row.title +
+          '?',
+      )
+    )
+      return;
+    return this.run(async () => {
+      const response = await fetch('/api/channels/' + encodeURIComponent(row.id), {
+        method: 'DELETE',
+        headers: { 'X-SchizoSync': '1' },
+      });
+      if (!response.ok && response.status !== 404) throw Error('API ' + response.status);
+      this.serverIds.delete(row.id);
+      this.forget(row, true);
+    });
+  }
+  get visibleChannels() {
+    return this.backend
+      ? this.savedChannels.filter((row) => this.serverIds.has(row.id))
+      : this.savedChannels;
   }
   private restoreSessions() {
     const sessions = this.sessions;
@@ -607,6 +700,10 @@ export class Youtube implements OnDestroy, OnChanges {
     return msg;
   }
   startConnection(row?: SavedChannel) {
+    if (this.backend) {
+      location.assign(this.signedIn ? '/connect' : '/login');
+      return;
+    }
     this.error.set('');
     this.newConnection = false;
     const active = row && this.account(row.id);
@@ -694,8 +791,9 @@ export class Youtube implements OnDestroy, OnChanges {
       }
     });
   }
-  forget(row: SavedChannel) {
+  forget(row: SavedChannel, confirmed = false) {
     if (
+      !confirmed &&
       !confirm(
         this.l(
           'Esquecer neste navegador e apagar medições de ',
@@ -770,7 +868,7 @@ export class Youtube implements OnDestroy, OnChanges {
       a.days = [];
       a.issue += ' Analytics: ' + this.reason(e);
     }
-    if (auth.until > Date.now() && !a.issue) this.sessions.cache(a);
+    if (!auth.serverId && auth.until > Date.now() && !a.issue) this.sessions.cache(a);
     if (this.selected === a && this.video) {
       const updated = a.list.find((v) => v.id === this.video?.id);
       if (updated) await this.detail(updated);

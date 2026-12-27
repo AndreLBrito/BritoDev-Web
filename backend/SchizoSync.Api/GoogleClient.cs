@@ -5,7 +5,7 @@ public sealed class GoogleClient(HttpClient http, IConfiguration config)
 {
   public const string TokenUrl = "https://oauth2.googleapis.com/token";
 
-  private async Task<JsonElement> Read(string url, string token, CancellationToken ct)
+  internal async Task<JsonElement> Read(string url, string token, CancellationToken ct)
   {
     using var request = new HttpRequestMessage(HttpMethod.Get, url);
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

@@ -72,11 +72,16 @@ public class OAuthTests
     const string stats = "/api/channels/UCsecond/statistics";
     Assert.Contains("123", await first.GetStringAsync(stats));
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync("/api/channels/UCfirst/statistics")).StatusCode);
+    const string dashboard = "/api/channels/UCsecond/youtube/";
+    Assert.Contains("UCsecond", await first.GetStringAsync(dashboard + "channels"));
+    Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "unsupported")).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?dimensions=day&filters=channel==UCfirst")).StatusCode);
     google.Revoked = true;
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync(stats)).StatusCode);
     using var second = Browser();
     google.Owner = Guid.NewGuid().ToString();
     await Authorize(second, "/login", "login");
+    Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(dashboard + "channels")).StatusCode);
     Assert.Equal("[]", await second.GetStringAsync("/api/channels"));
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(stats)).StatusCode);
     Assert.Equal(HttpStatusCode.Forbidden, (await first.DeleteAsync("/api/channels/UCfirst")).StatusCode);

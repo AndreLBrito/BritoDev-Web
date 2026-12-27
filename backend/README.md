@@ -19,14 +19,17 @@ No cliente web do Google já usado pelo projeto, mantenha as origens do Angular 
 
 Em **Gerenciar Segredos do Usuário** do projeto SchizoSync.Api, adicione a chave `Google:ClientSecret` com o segredo do mesmo cliente. Preserve a chave de conexão. Nunca coloque o segredo no Angular, no Git ou na conversa. Reinicie a API e abra [a página local](https://localhost:7282/). O certificado de desenvolvimento precisa ser confiável no navegador.
 
+Execute `npm run build` na raiz antes de iniciar a API. Abra [o painel integrado](https://localhost:7282/pt-br/social-manager/#youtube). A API serve o Angular compilado na mesma origem HTTPS e usa o cookie do login. O modo local da porta 4282 mantém o armazenamento do navegador separado. Para trazer perfis e roteiros, use Backup e restaure em um espaço vazio. Os arquivos de mídia precisam ser escolhidos novamente.
+
 Entre com a conta pessoal. Depois use **Conectar canal do YouTube** para cada identidade. O cookie identifica o usuário do SchizoSync e a autorização de canal não substitui esse login. Os tokens de renovação são protegidos com Data Protection por usuário e canal. A chave do Data Protection precisa ser preservada para ler os dados após reiniciar.
 
 ## Rotas locais
 
 - `GET /health` verifica PostgreSQL e informa se o cliente Google está configurado.
 - `GET /api/channels` lista IDs e títulos do usuário autenticado.
+- `GET /api/channels/{id}/youtube/{resource}` consulta channels, playlistItems, videos ou reports. A API confere o proprietário e limita a consulta ao canal autorizado. A identidade e o acesso ficam em memória por até dez minutos.
 - `GET /api/channels/{id}/statistics` renova o acesso sob demanda e confere a identidade antes de retornar contagens. HTTP 409 indica autorização inválida ou divergência de canal.
 - `DELETE /api/channels/{id}` remove o vínculo local. A revogação no Google é separada.
 - `POST /api/logout` encerra a sessão local.
 
-As operações de escrita exigem o cabeçalho `X-SchizoSync: 1`. O frontend permanece independente. Ainda faltam integração do painel, migrações versionadas, isolamento por perfil, cache de tokens de acesso, revogação remota e configuração de produção.
+As operações de escrita exigem o cabeçalho `X-SchizoSync: 1`. O frontend permanece independente. O envio ainda usa a autorização separada do navegador e requer a origem JavaScript https://localhost:7282 no cliente Google. Ainda faltam migrações versionadas, isolamento por perfil, revogação remota e configuração de produção.

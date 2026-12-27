@@ -17,6 +17,29 @@
     <progress aria-label="YouTube"></progress>
   }
   <fieldset [disabled]="busy()">
+    @if (!editor && backend) {
+      <div class="row">
+        @if (signedIn) {
+          <small>● {{ l('Sessão persistente', 'Persistent session', 'Sesión persistente') }}</small>
+          <button (click)="logout()">{{ l('Sair da conta', 'Sign out', 'Cerrar sesión') }}</button>
+        } @else if (!busy()) {
+          <a href="/login"
+            >{{ l('Entrar com Google', 'Sign in with Google', 'Iniciar sesión con Google') }} →</a
+          >
+        }
+      </div>
+    } @else if (!editor && localDev) {
+      <a [href]="'https://localhost:7282/' + lang + '/social-manager/#youtube'"
+        >{{
+          l(
+            'Abrir painel com conexão persistente',
+            'Open persistent dashboard',
+            'Abrir panel con sesión persistente'
+          )
+        }}
+        ↗</a
+      >
+    }
     @let settings = tabs.settings;
     @let link = l('Conectar YouTube', 'Connect YouTube', 'Conectar YouTube');
     @let connected = l('Conectado', 'Connected', 'Conectado');
@@ -260,18 +283,18 @@
         }
       </nav>
       @if (tab === 'settings' || !selected) {
-        @if (savedChannels.length) {
+        @if (visibleChannels.length) {
           <section>
             <h2>
               {{
                 l(
-                  'Canais salvos neste navegador',
+                  backend ? 'Canais da conta' : 'Canais salvos neste navegador',
                   'Channels on this browser',
                   'Canales en este navegador'
                 )
               }}
             </h2>
-            @for (row of savedChannels; track row.id) {
+            @for (row of visibleChannels; track row.id) {
               @let ac = account(row.id);
               <div class="row">
                 @if (row.photo) {
@@ -294,10 +317,14 @@
                   <button class="primary" (click)="startConnection(row)">{{ reconnect }}</button>
                 }
                 <button (click)="configureRow(row)">{{ l('Editar', 'Edit', 'Editar') }}</button>
-                @if (ac) {
-                  <button (click)="disconnect(ac)">{{ t.stopAI }}</button>
+                @if (backend) {
+                  <button (click)="unlink(row)">{{ t.stopAI }}</button>
+                } @else {
+                  @if (ac) {
+                    <button (click)="disconnect(ac)">{{ t.stopAI }}</button>
+                  }
+                  <button (click)="forget(row)">{{ l('Esquecer', 'Forget', 'Olvidar') }}</button>
                 }
-                <button (click)="forget(row)">{{ l('Esquecer', 'Forget', 'Olvidar') }}</button>
               </div>
             }
           </section>
@@ -411,13 +438,15 @@
           @if (!appClient && ready() && !accounts.length) {
             <button (click)="ready.set(false)">{{ l('Editar ID', 'Edit ID', 'Editar ID') }}</button>
           }
-          <small>{{
-            l(
-              'O acesso de leitura continua após o F5 nesta aba até expirar. Contagens locais por até 30 dias. Esquecer apaga as medições e o vínculo local.',
-              'Read access survives reloads in this tab until it expires. Local counts for up to 30 days. Forget clears local measurements and links.',
-              'El acceso de lectura se conserva al recargar esta pestaña hasta que caduque. Conteos locales hasta 30 días. Olvidar borra mediciones y vínculos locales.'
-            )
-          }}</small>
+          @if (!backend) {
+            <small>{{
+              l(
+                'O acesso de leitura continua após o F5 nesta aba até expirar. Contagens locais por até 30 dias. Esquecer apaga as medições e o vínculo local.',
+                'Read access survives reloads in this tab until it expires. Local counts for up to 30 days. Forget clears local measurements and links.',
+                'El acceso de lectura se conserva al recargar esta pestaña hasta que caduque. Conteos locales hasta 30 días. Olvidar borra mediciones y vínculos locales.'
+              )
+            }}</small>
+          }
           <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener"
             >{{ l('Revogar no Google', 'Revoke at Google', 'Revocar en Google') }} ↗</a
           >

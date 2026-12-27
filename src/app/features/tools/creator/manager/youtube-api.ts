@@ -1,6 +1,7 @@
 import { transfer, type Transfer } from './youtube-transfer';
 import { measures, pacific, shift, type Day, type Sample } from './youtube-data';
 export interface Auth {
+  serverId?: string;
   token: string;
   until: number;
 }
@@ -62,12 +63,31 @@ export async function request(auth: Auth, url: string, options: RequestInit = {}
         ? 'analytics'
         : 'data'
   ]++;
-  const res = await fetch(url, {
-    ...options,
-    headers: { ...options.headers, Authorization: 'Bearer ' + auth.token },
-    redirect: 'error',
-    credentials: 'omit',
-  });
+  let res: Response;
+  if (auth.serverId) {
+    const target = new URL(url);
+    const resource = target.pathname.split('/').at(-1);
+    if (
+      options.method ||
+      !resource ||
+      !['channels', 'playlistItems', 'videos', 'reports'].includes(resource)
+    )
+      throw Error('request');
+    res = await fetch(
+      '/api/channels/' + encodeURIComponent(auth.serverId) + '/youtube/' + resource + target.search,
+      { redirect: 'error' },
+    );
+    if ([401, 404, 409].includes(res.status)) {
+      auth.until = 0;
+      throw Error('401');
+    }
+  } else
+    res = await fetch(url, {
+      ...options,
+      headers: { ...options.headers, Authorization: 'Bearer ' + auth.token },
+      redirect: 'error',
+      credentials: 'omit',
+    });
   if (!res.ok) {
     if (res.status === 401) auth.until = 0;
     const error = await res.json().catch(() => null);
