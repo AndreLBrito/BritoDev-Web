@@ -6,13 +6,13 @@
 2. Em [Google Auth Platform](https://console.cloud.google.com/auth/overview), configure o nome do aplicativo, os contatos, o público externo e a conta Google que vai testar. Mantenha em teste enquanto valida. Em Data Access, declare os escopos utilizados.
 3. Em [Clientes](https://console.cloud.google.com/auth/clients), crie um cliente OAuth do tipo Aplicativo Web. Adicione a origem JavaScript exata `http://127.0.0.1:4282`, sem caminho. Para outro endereço, use o valor indicado na tela.
 4. O ID público do SchizoSync já está configurado na meta `youtube-client-id` de `src/index.html`. Para usar outro projeto, troque esse valor ou remova a meta para habilitar a configuração manual. Nunca inclua o segredo.
-5. Clique em **Conectar YouTube** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O token fica em memória até fechar, recarregar ou desconectar. Revogação no Google é separada.
+5. Clique em **Conectar YouTube** e escolha uma identidade por vez. Repita para outros canais e contas. Se houver mais de um destino na mesma resposta, o aplicativo bloqueia a operação. Confira nome, identificador e ID. Para renovar o acesso, conecte novamente. O acesso de leitura sobrevive ao F5 nesta aba até expirar ou ser desconectado. Revogação no Google é separada.
 
 ## Reconexão e testes da versão local
 
 Ao autorizar, confira o avatar, o nome, o @ e o ID antes de confirmar. O apelido é uma anotação local sobre o nome exibido pelo Google. O seletor sugere um destino local somente quando há correspondência única. Confira o perfil antes de confirmar, pois o ID passa a definir o destino dos envios. Um canal real só pode ser vinculado a um canal local por vez.
 
-A lista fica neste navegador, separada do backup de roteiros. Os dados são descartados após 30 dias sem atualização, ao abrir o módulo. Os tokens ficam em memória. Ao reabrir, selecione Reconectar na linha do canal e escolha a identidade certa. Se o ID for diferente, o app recusa a troca. Desconectar preserva o apelido e o vínculo. Esquecer também remove o histórico local de contagens. Para revogar no Google, use o link em Configurações.
+A lista fica neste navegador, separada do backup de roteiros. Os dados são descartados após 30 dias sem atualização, ao abrir o módulo. A sessão de leitura fica no `sessionStorage` por cliente OAuth e canal, com a expiração original. Ao recarregar, o app confere cada ID com o YouTube e recupera o canal selecionado. Scripts da mesma origem podem acessar esse armazenamento. A autorização de publicação continua apenas em memória. Se a sessão expirar ou faltar, selecione Reconectar na linha do canal e escolha a identidade certa. Se o ID for diferente, o app recusa a troca. Desconectar preserva o apelido e o vínculo. Esquecer também remove o histórico local de contagens. Para revogar no Google, use o link em Configurações.
 
 ## Uso do painel
 

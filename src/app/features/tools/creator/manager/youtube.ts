@@ -1,3 +1,4 @@
+import { readSessions } from './youtube-session';
 import {
   entry,
   readDirectory,
@@ -251,7 +252,10 @@ export class Youtube implements OnDestroy, OnChanges {
   lastPost = '';
   retry: Partial<Record<Kind, Blob>> = {};
   private clock = signal(Date.now());
-  private heartbeat = setInterval(() => this.clock.set(Date.now()), 30000);
+  private heartbeat = setInterval(() => {
+    this.clock.set(Date.now());
+    this.pruneSessions();
+  }, 30000);
   private timer = setInterval(() => {
     if (
       !this.pending &&
@@ -284,6 +288,51 @@ export class Youtube implements OnDestroy, OnChanges {
         localStorage.removeItem(k);
       }
     }
+    this.restoreSessions();
+  }
+  private get sessions() {
+    return readSessions(this.client);
+  }
+  private pruneSessions() {
+    for (const a of this.accounts)
+      if (a.auth && a.auth.until <= Date.now()) this.sessions.remove(a.info.id);
+  }
+  private restoreSessions() {
+    const sessions = this.sessions;
+    const saved = this.savedChannels.flatMap(({ id }) => {
+      const auth = sessions.read(id);
+      return auth ? [{ id, auth }] : [];
+    });
+    if (!saved.length) return;
+    void this.run(async () => {
+      const sdk = loadGoogle()
+        .then(() => this.ready.set(true))
+        .catch(() => this.ready.set(false));
+      const failures: string[] = [];
+      for (const { id, auth } of saved) {
+        try {
+          const info = await identity(auth);
+          if (info.id !== id) {
+            sessions.remove(id);
+            throw Error('channel');
+          }
+          const a: Account = { auth, info, days: [], list: [], issue: '' };
+          await this.sync(a, true);
+          if (auth.until <= Date.now()) throw Error('401');
+          this.accounts.push(a);
+        } catch (e) {
+          if (auth.until <= Date.now()) sessions.remove(id);
+          failures.push(this.saved(id)?.title + ' · ' + this.reason(e));
+        }
+      }
+      const draft = this.editor && this.draft;
+      const target = draft && this.accounts.find((a) => this.matches(draft, a));
+      const selected =
+        target || this.accounts.find((a) => a.info.id === sessions.active()) || this.accounts[0];
+      if (selected) this.choose(selected);
+      this.error.set(failures.join(' · '));
+      await sdk;
+    });
   }
   ngOnDestroy() {
     clearInterval(this.timer);
@@ -371,6 +420,7 @@ export class Youtube implements OnDestroy, OnChanges {
     } catch (e) {
       this.error.set(this.reason(e));
     } finally {
+      this.pruneSessions();
       this.busy.set(false);
     }
   }
@@ -387,6 +437,7 @@ export class Youtube implements OnDestroy, OnChanges {
   choose(a: Account) {
     this.dimension = undefined;
     this.selected = a;
+    if (a.auth) this.sessions.select(a.info.id);
     this.video = undefined;
     this.videoDays = [];
     this.pick(this.editor ? this.draft?.id || '' : '');
@@ -532,6 +583,7 @@ export class Youtube implements OnDestroy, OnChanges {
       this.storeChannels(upsert(this.savedChannels, row));
       this.cancelConnection();
       if (!a) return;
+      if (a.auth) this.sessions.save(a.info.id, a.auth);
       if (this.sample) this.accounts = [];
       this.accounts = [...this.accounts.filter((x) => x.info.id !== a.info.id), a];
       this.choose(a);
@@ -575,6 +627,7 @@ export class Youtube implements OnDestroy, OnChanges {
       )
     )
       return;
+    this.sessions.remove(row.id);
     this.storeChannels(this.savedChannels.filter((c) => c.id !== row.id));
     for (const key of Object.keys(localStorage))
       if (key.startsWith(historyKey(row.id))) localStorage.removeItem(key);
@@ -582,6 +635,7 @@ export class Youtube implements OnDestroy, OnChanges {
     if (a) this.disconnect(a);
   }
   disconnect(a: Account) {
+    this.sessions.remove(a.info.id);
     this.newConnection = false;
     this.accounts = this.accounts.filter((x) => x !== a);
     if (this.lastChannel === a.info.id) {
