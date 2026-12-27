@@ -311,13 +311,17 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   private pruneSessions() {
     for (const a of this.accounts)
-      if (a.auth && a.auth.until <= Date.now()) this.sessions.remove(a.info.id);
+      if (a.auth?.token && a.auth.until <= Date.now()) {
+        if (a.auth.until === 0) this.sessions.remove(a.info.id);
+        else this.sessions.expire(a.info.id);
+        a.auth.token = '';
+      }
   }
   private restoreSessions() {
     const sessions = this.sessions;
     const saved = this.savedChannels.flatMap(({ id }) => {
       const auth = sessions.read(id);
-      return auth ? [{ id, auth }] : [];
+      return auth || sessions.snapshot(id) ? [{ id, auth }] : [];
     });
     if (!saved.length) return;
     void this.run(async () => {
@@ -326,6 +330,11 @@ export class Youtube implements OnDestroy, OnChanges {
         .catch(() => this.ready.set(false));
       const failures: string[] = [];
       for (const { id, auth } of saved) {
+        const cached = sessions.snapshot(id);
+        if (!auth) {
+          if (cached) this.accounts.push({ ...cached, auth: { token: '', until: 1 }, issue: '' });
+          continue;
+        }
         try {
           const info = await identity(auth);
           if (info.id !== id) {
@@ -337,7 +346,9 @@ export class Youtube implements OnDestroy, OnChanges {
           if (auth.until <= Date.now()) throw Error('401');
           this.accounts.push(a);
         } catch (e) {
-          if (auth.until <= Date.now()) sessions.remove(id);
+          if (auth.until === 0) sessions.remove(id);
+          else if (cached && sessions.snapshot(id))
+            this.accounts.push({ ...cached, auth, issue: this.reason(e) });
           failures.push(this.saved(id)?.title + ' · ' + this.reason(e));
         }
       }
@@ -605,7 +616,7 @@ export class Youtube implements OnDestroy, OnChanges {
       return;
     }
     this.expected = row;
-    if (!this.skipInfo || row) {
+    if (!this.skipInfo) {
       this.guide = true;
       return;
     }
@@ -631,30 +642,31 @@ export class Youtube implements OnDestroy, OnChanges {
     this.error.set('');
   }
   confirmChannel() {
-    return this.run(async () => {
-      const a = this.pending;
-      if (!a && !this.editing) return;
-      if (a && this.expired(a)) throw Error('401');
-      const row = a
-        ? entry(a.info, this.alias, this.localId)
-        : { ...this.editing!, alias: this.alias.trim(), localId: this.localId };
-      if (
-        row.localId &&
-        !this.localChannels.some((c) => c.id === row.localId) &&
-        row.localId !== this.saved(row.id)?.localId
-      )
-        throw Error('channel');
-      this.storeChannels(upsert(this.savedChannels, row));
-      this.cancelConnection();
-      if (!a) return;
-      if (a.auth) this.sessions.save(a.info.id, a.auth);
-      if (this.sample) this.accounts = [];
-      this.accounts = [...this.accounts.filter((x) => x.info.id !== a.info.id), a];
-      this.choose(a);
-      this.tab = 'home';
-      this.newConnection = true;
-      await this.sync(a, true);
-    });
+    return this.run(() => this.acceptChannel());
+  }
+  private async acceptChannel() {
+    const a = this.pending;
+    if (!a && !this.editing) return;
+    if (a && this.expired(a)) throw Error('401');
+    const row = a
+      ? entry(a.info, this.alias, this.localId)
+      : { ...this.editing!, alias: this.alias.trim(), localId: this.localId };
+    if (
+      row.localId &&
+      !this.localChannels.some((c) => c.id === row.localId) &&
+      row.localId !== this.saved(row.id)?.localId
+    )
+      throw Error('channel');
+    this.storeChannels(upsert(this.savedChannels, row));
+    this.cancelConnection();
+    if (!a) return;
+    if (a.auth) this.sessions.save(a.info.id, a.auth);
+    if (this.sample) this.accounts = [];
+    this.accounts = [...this.accounts.filter((x) => x.info.id !== a.info.id), a];
+    this.choose(a);
+    this.tab = 'home';
+    this.newConnection = true;
+    await this.sync(a, true);
   }
   connect() {
     return this.run(async () => {
@@ -676,6 +688,10 @@ export class Youtube implements OnDestroy, OnChanges {
       );
       this.localId = saved?.localId ?? (candidates.length === 1 ? candidates[0].id : '');
       this.pending = { auth, info, days: [], list: [], issue: '' };
+      if (this.expected && saved) {
+        this.localId = saved.localId;
+        await this.acceptChannel();
+      }
     });
   }
   forget(row: SavedChannel) {
@@ -754,6 +770,7 @@ export class Youtube implements OnDestroy, OnChanges {
       a.days = [];
       a.issue += ' Analytics: ' + this.reason(e);
     }
+    if (auth.until > Date.now() && !a.issue) this.sessions.cache(a);
     if (this.selected === a && this.video) {
       const updated = a.list.find((v) => v.id === this.video?.id);
       if (updated) await this.detail(updated);

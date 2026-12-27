@@ -284,7 +284,7 @@
                     {{
                       ac
                         ? expired(ac)
-                          ? l('Expirado', 'Expired', 'Caducado')
+                          ? l('Acesso expirado', 'Access expired', 'Acceso caducado')
                           : connected
                         : l('Desconectado', 'Disconnected', 'Desconectado')
                     }}</small
@@ -519,7 +519,7 @@
                       'Demo · datos ficticios'
                     )
                   : expired(a)
-                    ? l('Expirado', 'Expired', 'Caducado')
+                    ? l('Acesso expirado', 'Access expired', 'Acceso caducado')
                     : '● ' + connected
               }}
               · {{ a.info.counts.at | date: 'dd/MM HH:mm' }}</small
@@ -530,7 +530,7 @@
               {{ l('Sair da demo', 'Exit demo', 'Salir de la demo') }}
             </button>
           } @else {
-            <button (click)="refresh()">↻ {{ refreshLabel }}</button>
+            <button [disabled]="expired(a)" (click)="refresh()">↻ {{ refreshLabel }}</button>
             <button class="primary" (click)="startConnection()">+ {{ connectLabel }}</button>
           }
           @if (tab !== 'content') {
@@ -614,8 +614,8 @@
           <p role="alert">
             {{
               l(
-                'Sessão expirada. Reconecte para atualizar.',
-                'Session expired. Reconnect to refresh.',
+                'Exibindo os últimos dados salvos. Renove o acesso para atualizar.',
+                'Showing saved data. Renew access to refresh.',
                 'Sesión caducada. Vuelve a conectar.'
               )
             }}
@@ -922,14 +922,23 @@
             <div class="row">
               <button
                 [class.active]="dimension === 'insightTrafficSourceType'"
+                [disabled]="expired(a)"
                 (click)="inspect('insightTrafficSourceType')"
               >
                 {{ l('Origem do tráfego', 'Traffic sources', 'Fuentes de tráfico') }}
               </button>
-              <button [class.active]="dimension === 'deviceType'" (click)="inspect('deviceType')">
+              <button
+                [class.active]="dimension === 'deviceType'"
+                [disabled]="expired(a)"
+                (click)="inspect('deviceType')"
+              >
                 {{ l('Dispositivos', 'Devices', 'Dispositivos') }}
               </button>
-              <button [class.active]="dimension === 'country'" (click)="inspect('country')">
+              <button
+                [class.active]="dimension === 'country'"
+                [disabled]="expired(a)"
+                (click)="inspect('country')"
+              >
                 {{ l('Países', 'Countries', 'Países') }}
               </button>
             </div>
@@ -1048,7 +1057,7 @@
                         /></label>
                       </td>
                       <td>
-                        <button class="thumb" (click)="open(v)">
+                        <button class="thumb" [disabled]="expired(a)" (click)="open(v)">
                           @if (v.photo) {
                             <img [src]="v.photo" alt="" referrerpolicy="no-referrer" />
                           } @else {
@@ -1081,7 +1090,7 @@
                 </tbody>
               </table>
             </div>
-            @if (a.next) {
+            @if (a.next && !expired(a)) {
               <button (click)="more()">+ 50</button>
             }
           </section>

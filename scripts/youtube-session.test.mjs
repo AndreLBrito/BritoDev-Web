@@ -30,7 +30,13 @@ test('reload keeps the selected read session, respecting client, channel and exp
   assert.equal(reload.read('one'), undefined);
   assert.deepEqual(reload.read('two'), auth);
   assert.equal(reload.active(), 'two');
+  const info = { id: 'two', counts: { at: Date.now() } };
+  reload.cache({ info, auth, list: [], days: [] });
   t.mock.method(Date, 'now', () => auth.until);
   assert.equal(reload.read('two'), undefined);
+  assert.equal(reload.active(), 'two');
+  assert.deepEqual(reload.snapshot('two'), { info, list: [], days: [] });
+  assert.ok(!JSON.stringify([...data.values()]).includes('fake'));
+  reload.remove('two');
   assert.equal(data.size, 0);
 });
