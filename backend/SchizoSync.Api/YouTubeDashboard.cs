@@ -23,8 +23,12 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
         fields["part"] = "snippet,contentDetails,statistics,status";
         return QueryHelpers.AddQueryString(Data + resource, fields);
       case "reports" when Only("ids", "startDate", "endDate", "dimensions", "metrics", "sort", "filters", "maxResults"):
-        if (fields.GetValueOrDefault("dimensions") is not ("day" or "country" or "deviceType" or "insightTrafficSourceType")) return null;
+        if (fields.ContainsKey("dimensions") && fields["dimensions"] is not ("day" or "country" or "deviceType" or "insightTrafficSourceType")) return null;
         if (fields.TryGetValue("filters", out var filter) && !Regex.IsMatch(filter!, @"^video==[\w-]{1,32}$")) return null;
+        if (!fields.ContainsKey("dimensions") && (fields.ContainsKey("sort") || fields.ContainsKey("maxResults") ||
+            !DateOnly.TryParseExact(fields.GetValueOrDefault("startDate"), "yyyy-MM-dd", out var start) ||
+            !DateOnly.TryParseExact(fields.GetValueOrDefault("endDate"), "yyyy-MM-dd", out var end) ||
+            end.DayNumber - start.DayNumber is < 0 or >= 365)) return null;
         fields["ids"] = "channel==" + id;
         return QueryHelpers.AddQueryString("https://youtubeanalytics.googleapis.com/v2/reports", fields);
       default: return null;

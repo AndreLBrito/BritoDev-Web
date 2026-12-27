@@ -177,9 +177,44 @@ export async function videos(a: Auth, c: Entity, page = '') {
       ).items
     : [];
   return {
+    missing: ids.length !== result.filter((v) => v.snippet.channelId === c.id).length,
     next: p.nextPageToken,
     items: result.filter((v) => v.snippet.channelId === c.id).map(details),
   };
+}
+export async function aggregate(
+  a: Auth,
+  id: string,
+  startDate: string,
+  endDate: string,
+  video?: string,
+): Promise<Partial<Day>> {
+  const metrics = [
+    'views',
+    'estimatedMinutesWatched',
+    'subscribersGained',
+    'subscribersLost',
+    'likes',
+    'comments',
+    'shares',
+  ];
+  const q = new URLSearchParams({
+    ids: 'channel==' + id,
+    startDate,
+    endDate,
+    metrics: metrics.join(','),
+    ...(video ? { filters: 'video==' + video } : {}),
+  });
+  const report = await (
+    await request(a, 'https://youtubeanalytics.googleapis.com/v2/reports?' + q)
+  ).json();
+  const row = report.rows?.[0];
+  if (
+    !row ||
+    !metrics.every((key, i) => report.columnHeaders?.[i]?.name === key && Number.isFinite(row[i]))
+  )
+    throw Error('report');
+  return Object.fromEntries(metrics.map((key, i) => [key, row[i]]));
 }
 export async function daily(a: Auth, id: string, video?: string): Promise<Day[]> {
   const endDate = shift(pacific(), -1);

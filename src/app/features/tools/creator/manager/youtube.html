@@ -1,4 +1,11 @@
 @if (visible) {
+  @let totalLabel = l('Total de likes', 'Total likes', 'Total de likes');
+  @let balanceHint =
+    l(
+      'Variação líquida no período. Pode ser negativa.',
+      'Net change during the period. May be negative.',
+      'Variación neta en el período. Puede ser negativa.'
+    );
   @let views = l('Visualizações', 'Views', 'Visualizaciones');
   @let subs = l('Inscritos', 'Subscribers', 'Suscriptores');
   @let comments = l('Comentários', 'Comments', 'Comentarios');
@@ -674,12 +681,47 @@
             @if (chart; as data) {
               <section>
                 @if (tab === 'home') {
+                  <div class="row coverage">
+                    <b
+                      >{{ l('Dados até', 'Data through', 'Datos hasta') }}
+                      {{ stats?.items?.at(-1)?.day | date: 'dd/MM/yyyy' }}</b
+                    >
+                    @if (stats?.loading || previous?.loading) {
+                      <small>{{
+                        l('Conferindo totais…', 'Checking totals…', 'Verificando totales…')
+                      }}</small>
+                    } @else if (stats?.estimated || previous?.estimated) {
+                      <small>{{
+                        l(
+                          'Relatório parcial · soma diária aproximada',
+                          'Partial report · approximate daily sum',
+                          'Informe parcial · suma diaria aproximada'
+                        )
+                      }}</small>
+                    }
+                  </div>
                   <div class="metrics">
                     @for (k of metrics; track k) {
                       @let delta = trend(k);
-                      <button [class.selected]="metric === k" (click)="metric = k">
+                      <button
+                        [attr.title]="
+                          k === 'likes'
+                            ? balanceHint
+                            : k === 'hours'
+                              ? l(
+                                  'Tempo assistido no período',
+                                  'Time watched in period',
+                                  'Tiempo de reproducción del período'
+                                )
+                              : labels[k]
+                        "
+                        [class.selected]="metric === k"
+                        (click)="metric = k"
+                      >
                         <small>{{ labels[k] }}</small>
-                        <strong>{{ stats?.[k] | number: '1.0-1' }}</strong>
+                        <strong>{{
+                          stats?.[k] | number: (k === 'hours' ? '1.0-2' : '1.0-0')
+                        }}</strong>
                         @if (delta !== undefined) {
                           <span [class.down]="delta < 0"
                             >{{ delta === 0 ? '→' : delta < 0 ? '↘' : '↗' }}
@@ -714,9 +756,12 @@
                     }
                   </div>
                 }
+                @if (metric === 'likes') {
+                  <small>{{ balanceHint }}</small>
+                }
                 @if (metric === 'interactions') {
                   <small
-                    >Likes + {{ comments }} +
+                    >{{ labels.likes }} + {{ comments }} +
                     {{ l('compartilhamentos', 'shares', 'compartidos') }}</small
                   >
                 }
@@ -765,7 +810,10 @@
                             {{ stat?.end | date: 'dd/MM/yyyy' }} ({{ stat?.items?.length ?? 0 }} d)
                           </td>
                           <td>{{ (stat?.views | number) ?? '—' }}</td>
-                          <td>{{ (stat?.hours | number: '1.0-1') ?? '—' }}</td>
+                          <td>
+                            {{ stat?.estimated ? '≈' : ''
+                            }}{{ (stat?.hours | number: '1.0-2') ?? '—' }}
+                          </td>
                           <td>{{ stat?.gained ?? '—' }}</td>
                           <td>{{ stat?.lost ?? '—' }}</td>
                           <td>{{ stat?.net ?? '—' }}</td>
@@ -802,10 +850,27 @@
                     }
                   </div>
                   <div class="cards">
+                    @if (!video) {
+                      <div>
+                        <small>{{ totalLabel }}</small
+                        ><strong>{{ (accumulated | number) ?? '—' }}</strong>
+                        @if (a.next && !expired(a)) {
+                          <button (click)="countMore()">
+                            {{ l('Contar mais vídeos', 'Count more videos', 'Contar más vídeos') }}
+                          </button>
+                        } @else {
+                          <small>{{
+                            accumulated === undefined
+                              ? l('Contagem incompleta', 'Incomplete count', 'Recuento incompleto')
+                              : l('Todos os vídeos', 'All videos', 'Todos los vídeos')
+                          }}</small>
+                        }
+                      </div>
+                    }
                     @for (
                       m of [
                         [views, item.counts.views],
-                        [video ? 'Likes' : subs, video ? item.counts.likes : item.counts.subs],
+                        [video ? totalLabel : subs, video ? item.counts.likes : item.counts.subs],
                         [
                           video ? comments : l('Vídeos', 'Videos', 'Videos'),
                           video ? item.counts.comments : item.total,
@@ -825,7 +890,7 @@
                         <tr>
                           <th>Δ</th>
                           <th>{{ views }}</th>
-                          <th>{{ video ? 'Likes' : subs }}</th>
+                          <th>{{ video ? labels.likes : subs }}</th>
                           @if (video) {
                             <th>{{ comments }}</th>
                           }
@@ -892,7 +957,7 @@
                       {{ l('Período anterior', 'Previous period', 'Período anterior') }} ·
                       {{ prev.start | date: 'dd/MM/yyyy' }} → {{ prev.end | date: 'dd/MM/yyyy' }} ·
                       {{ prev.items.length }}/{{ period }} d · {{ views }}
-                      {{ prev.views | number }} · {{ hours }} {{ prev.hours | number: '1.0-1' }} ·
+                      {{ prev.views | number }} · {{ hours }} {{ prev.hours | number: '1.0-2' }} ·
                       {{ net }}
                       {{ prev.net }}
                     </p>
@@ -910,7 +975,7 @@
                             <th>{{ lost }}</th>
                             <th>{{ l('Duração média', 'Avg. duration', 'Duración media') }}</th>
                             <th>{{ l('Média assistida', 'Avg. viewed', 'Promedio visto') }}</th>
-                            <th>Likes</th>
+                            <th>{{ labels.likes }}</th>
                             <th>{{ comments }}</th>
                           </tr>
                         </thead>
@@ -1066,7 +1131,7 @@
                     <th>{{ t.video }}</th>
                     <th>{{ t.visibility }}</th>
                     <th>{{ views }}</th>
-                    <th>Likes</th>
+                    <th>{{ totalLabel }}</th>
                     <th>{{ comments }}</th>
                   </tr>
                 </thead>

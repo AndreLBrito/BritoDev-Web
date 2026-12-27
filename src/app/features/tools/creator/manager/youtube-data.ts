@@ -60,12 +60,17 @@ export function differences(history: Sample[], current: Sample) {
     };
   });
 }
-export function summarize(rows: Day[], days: number, end = rows.at(-1)?.day) {
+export function summarize(
+  rows: Day[],
+  days: number,
+  end = rows.at(-1)?.day,
+  totals?: Partial<Day>,
+) {
   if (!end) return;
   const start = shift(end, 1 - days);
   const items = rows.filter((r) => r.day >= start && r.day <= end);
   if (!items.length) return;
-  const sum = (k: (typeof measures)[number]) => items.reduce((s, r) => s + r[k], 0);
+  const sum = (k: (typeof measures)[number]) => totals?.[k] ?? items.reduce((s, r) => s + r[k], 0);
   const gained = sum('subscribersGained'),
     lost = sum('subscribersLost');
   return {
@@ -138,4 +143,17 @@ export function csv(rows: object[]) {
       .map((r) => r.map(cell).join(','))
       .join('\r\n')
   );
+}
+
+export function totalLikes(videos: { id: string; counts: Counts }[], incomplete: boolean) {
+  if (incomplete) return;
+  const seen = new Set<string>();
+  let total = 0;
+  for (const video of videos) {
+    if (seen.has(video.id)) continue;
+    if (video.counts.likes == null) return;
+    seen.add(video.id);
+    total += video.counts.likes;
+  }
+  return total;
 }

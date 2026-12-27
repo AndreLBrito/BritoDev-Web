@@ -76,6 +76,8 @@ public class OAuthTests
     Assert.Contains("UCsecond", await first.GetStringAsync(dashboard + "channels"));
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "unsupported")).StatusCode);
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?dimensions=day&filters=channel==UCfirst")).StatusCode);
+    Assert.Equal(HttpStatusCode.OK, (await first.GetAsync(dashboard + "reports?metrics=likes&startDate=2026-12-18&endDate=2026-12-24")).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?metrics=likes&startDate=2026-12-24&endDate=2026-12-18")).StatusCode);
     google.Revoked = true;
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync(stats)).StatusCode);
     using var second = Browser();

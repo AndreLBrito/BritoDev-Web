@@ -6,6 +6,7 @@ import {
   intervalDays,
   metadata,
   summarize,
+  totalLikes,
 } from '../src/app/features/tools/creator/manager/youtube-data.ts';
 const nop = async () => {};
 const file = new Blob(['abcdef']);
@@ -98,4 +99,22 @@ test('calendar intervals, exports, scheduling and interaction totals', () => {
   const status = metadata('Scheduled', '', 'schedule', 'no', '2030-01-01T12:00:00-03:00', 0).status;
   assert.equal(status.publishAt, '2030-01-01T15:00:00.000Z');
   assert.equal(status.privacyStatus, 'private');
+});
+
+test('aggregate totals override daily rounding and keep the daily graph intact', () => {
+  const day = { day: '2026-12-24', estimatedMinutesWatched: 17, likes: 1, comments: 0, shares: 0 };
+  const s = summarize([day], 7, day.day, { estimatedMinutesWatched: 20, likes: 0 });
+  assert.equal(s.hours, 20 / 60);
+  assert.equal(s.likes, 0);
+  assert.equal(s.interactions, 0);
+  assert.equal(s.items[0].likes, 1);
+  assert.equal(s.items[0].estimatedMinutesWatched, 17);
+});
+test('lifetime likes require complete counts and ignore duplicate videos', () => {
+  const a = { id: 'a', counts: { likes: 9 } },
+    b = { id: 'b', counts: { likes: 3 } };
+  assert.equal(totalLikes([a, b, a], false), 12);
+  assert.equal(totalLikes([a], true), undefined);
+  assert.equal(totalLikes([{ id: 'a', counts: {} }], false), undefined);
+  assert.equal(totalLikes([], false), 0);
 });

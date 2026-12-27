@@ -341,3 +341,12 @@ option {
   color: var(--color-lime);
   white-space: nowrap;
 }
+
+.coverage {
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+}
+.coverage b {
+  color: var(--color-lime);
+}

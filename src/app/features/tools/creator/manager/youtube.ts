@@ -20,6 +20,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { words } from './words';
 import { destination, effective, record, type Workspace, type Kind, type Post } from './workspace';
 import {
+  totalLikes,
   intervalDays,
   csv,
   differences,
@@ -37,6 +38,7 @@ import {
   loadGoogle,
   identity,
   videos,
+  aggregate,
   daily,
   sendVideo,
   checkVideo,
@@ -50,6 +52,8 @@ interface Account {
   auth?: Auth;
   list: Entity[];
   next?: string;
+  incomplete?: boolean;
+  reports?: Map<string, Partial<Day> | 'loading' | 'failed'>;
   days: Day[];
   issue: string;
 }
@@ -157,7 +161,7 @@ export class Youtube implements OnDestroy, OnChanges {
       views: this.l('Visualizações', 'Views', 'Visualizaciones'),
       hours: this.l('Horas assistidas', 'Watch hours', 'Horas vistas'),
       net: this.l('Saldo de inscritos', 'Net subscribers', 'Saldo de suscriptores'),
-      likes: 'Likes',
+      likes: this.l('Saldo de likes', 'Net likes', 'Saldo de likes'),
       interactions: this.l('Interações', 'Interactions', 'Interacciones'),
     };
   }
@@ -184,6 +188,7 @@ export class Youtube implements OnDestroy, OnChanges {
       this.video = undefined;
       this.dimension = undefined;
     }
+    this.loadTotals();
   }
   readonly calls = calls;
   readonly latest = shift(pacific(), -1);
@@ -198,6 +203,7 @@ export class Youtube implements OnDestroy, OnChanges {
     if (!n) return;
     this.customEnd = end;
     this.period = n;
+    this.loadTotals();
     this.dimension = undefined;
   }
   get chart() {
@@ -217,6 +223,8 @@ export class Youtube implements OnDestroy, OnChanges {
       !current ||
       prev.items.length !== this.period ||
       current.items.length !== this.period ||
+      prev.estimated ||
+      current.estimated ||
       prev[k] <= 0
     )
       return;
@@ -425,7 +433,13 @@ export class Youtube implements OnDestroy, OnChanges {
       for (const { id, auth } of saved) {
         const cached = sessions.snapshot(id);
         if (!auth) {
-          if (cached) this.accounts.push({ ...cached, auth: { token: '', until: 1 }, issue: '' });
+          if (cached)
+            this.accounts.push({
+              ...cached,
+              incomplete: true,
+              auth: { token: '', until: 1 },
+              issue: '',
+            });
           continue;
         }
         try {
@@ -441,7 +455,7 @@ export class Youtube implements OnDestroy, OnChanges {
         } catch (e) {
           if (auth.until === 0) sessions.remove(id);
           else if (cached && sessions.snapshot(id))
-            this.accounts.push({ ...cached, auth, issue: this.reason(e) });
+            this.accounts.push({ ...cached, incomplete: true, auth, issue: this.reason(e) });
           failures.push(this.saved(id)?.title + ' · ' + this.reason(e));
         }
       }
@@ -491,8 +505,56 @@ export class Youtube implements OnDestroy, OnChanges {
   get days() {
     return this.video ? this.videoDays : (this.selected?.days ?? []);
   }
+  private readonly revision = signal(0);
+  get accumulated() {
+    const a = this.selected!;
+    return this.video ? this.video.counts.likes : totalLikes(a.list, !!a.next || !!a.incomplete);
+  }
+  private report(a: Account, rows: Day[], end?: string, video?: string) {
+    this.revision();
+    if (!end) return;
+    const key = [video ?? '', this.period, end].join(':');
+    const value = a.reports?.get(key);
+    const result = summarize(rows, this.period, end, typeof value === 'object' ? value : undefined);
+    if (!result) return;
+    return {
+      ...result,
+      estimated: !!a.auth && typeof value !== 'object',
+      loading: value === 'loading',
+    };
+  }
+  private loadTotals() {
+    const compare = this.tab === 'compare';
+    if (!this.selected || (!compare && this.tab !== 'home')) return;
+    for (const a of compare ? this.accounts : [this.selected]) {
+      const auth = a.auth;
+      if (!auth || this.expired(a)) continue;
+      const video = compare ? undefined : this.video?.id;
+      const current = compare ? this.summary(a) : this.stats;
+      const reports = (a.reports ??= new Map());
+      for (const range of compare ? [current] : [current, this.previous]) {
+        if (!range || range.items.length !== this.period) continue;
+        const key = [video ?? '', this.period, range.end].join(':');
+        if (reports.has(key)) continue;
+        reports.set(key, 'loading');
+        void aggregate(auth, a.info.id, range.start, range.end, video)
+          .then(
+            (value) => reports.set(key, value),
+            () => reports.set(key, 'failed'),
+          )
+          .finally(() => this.revision.update((n) => n + 1));
+      }
+    }
+  }
   get stats() {
-    return summarize(this.days, this.period, this.customEnd ?? this.selected?.days.at(-1)?.day);
+    return this.selected
+      ? this.report(
+          this.selected,
+          this.days,
+          this.customEnd ?? this.selected.days.at(-1)?.day,
+          this.video?.id,
+        )
+      : undefined;
   }
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   summary(a: Account) {
@@ -500,11 +562,13 @@ export class Youtube implements OnDestroy, OnChanges {
       .map((c) => c.days.at(-1)?.day)
       .filter((d): d is string => !!d)
       .sort()[0];
-    return summarize(a.days, this.period, this.customEnd ?? end);
+    return this.report(a, a.days, this.customEnd ?? end);
   }
   get previous() {
     const s = this.stats;
-    return s ? summarize(this.days, this.period, shift(s.start, -1)) : undefined;
+    return s
+      ? this.report(this.selected!, this.days, shift(s.start, -1), this.video?.id)
+      : undefined;
   }
   get deltas() {
     const c = this.current!;
@@ -589,6 +653,7 @@ export class Youtube implements OnDestroy, OnChanges {
     } finally {
       this.pruneSessions();
       this.busy.set(false);
+      this.loadTotals();
     }
   }
   setup() {
@@ -612,6 +677,7 @@ export class Youtube implements OnDestroy, OnChanges {
     this.filter = '';
     this.search = '';
     this.error.set('');
+    this.loadTotals();
   }
   examples() {
     this.accounts = [demo(1), demo(2)];
@@ -856,6 +922,8 @@ export class Youtube implements OnDestroy, OnChanges {
     }
     if (a === this.selected) this.dimension = undefined;
     a.issue = '';
+    a.reports = undefined;
+    a.incomplete = true;
     this.remember(a);
     try {
       await this.page(a, false);
@@ -878,6 +946,12 @@ export class Youtube implements OnDestroy, OnChanges {
   refresh() {
     return this.run(() => this.sync(this.selected!));
   }
+  countMore() {
+    const a = this.selected!;
+    return this.run(async () => {
+      for (let i = 0; i < 5 && a.next; i++) await this.page(a, true);
+    });
+  }
   more() {
     return this.run(() => this.page(this.selected!, true));
   }
@@ -885,6 +959,7 @@ export class Youtube implements OnDestroy, OnChanges {
     const result = await videos(a.auth!, a.info, more ? a.next : '');
     if (!more && a === this.selected)
       this.compared = this.compared.filter((id) => result.items.some((v) => v.id === id));
+    a.incomplete = result.missing || (more && !!a.incomplete);
     a.next = result.next;
     a.list = more ? [...a.list, ...result.items] : result.items;
     for (const v of result.items) this.remember(a, v);
