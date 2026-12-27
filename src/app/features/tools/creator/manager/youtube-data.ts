@@ -110,6 +110,7 @@ export function metadata(
     !['public', 'private', 'unlisted', 'schedule'].includes(privacy)
   )
     throw Error('invalid');
+  if (privacy === 'public' && date) throw Error('date');
   const scheduled = privacy === 'schedule';
   if (scheduled && !(Date.parse(date) > now + 60000)) throw Error('date');
   return {

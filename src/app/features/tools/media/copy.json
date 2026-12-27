@@ -2,7 +2,8 @@
   "pt-BR": {
     "open": "Abrir arquivo",
     "local": "Processamento local. Seus arquivos ficam neste dispositivo.",
-    "limits": "Edição até 150 MB e 30 min. Saída abaixo de 250 MB. O primeiro uso baixa o motor de mídia (~10 MB).",
+    "screenLimits": "Até 30 min ou cerca de 150 MB. Download inicial de cerca de 10 MB.",
+    "limits": "Edição até 150 MB e 30 min. Saída abaixo de 250 MB. Download inicial de cerca de 10 MB.",
     "mic": "Microfone",
     "system": "Áudio compartilhado (se disponível)",
     "noSystem": "A fonte não compartilhou áudio.",
@@ -127,7 +128,8 @@
   "en": {
     "open": "Open file",
     "local": "Local processing. Your files stay on this device.",
-    "limits": "Edit up to 150 MB and 30 min. Output under 250 MB. First use downloads the media engine (~10 MB).",
+    "screenLimits": "Up to 30 minutes or about 150 MB. Initial download of about 10 MB.",
+    "limits": "Edit up to 150 MB and 30 min. Output under 250 MB. Initial download of about 10 MB.",
     "mic": "Microphone",
     "system": "Shared audio (if available)",
     "noSystem": "The source did not share audio.",
@@ -252,7 +254,8 @@
   "es": {
     "open": "Abrir archivo",
     "local": "Procesamiento local. Los archivos se quedan en este dispositivo.",
-    "limits": "Edición hasta 150 MB y 30 min. Salida inferior a 250 MB. El primer uso descarga el motor multimedia (~10 MB).",
+    "screenLimits": "Hasta 30 minutos o unos 150 MB. Descarga inicial de unos 10 MB.",
+    "limits": "Edición hasta 150 MB y 30 min. Salida inferior a 250 MB. Descarga inicial de unos 10 MB.",
     "mic": "Micrófono",
     "system": "Audio compartido (si está disponible)",
     "noSystem": "La fuente no compartió audio.",

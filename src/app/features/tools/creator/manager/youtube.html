@@ -27,7 +27,6 @@
     @if (!editor && backend) {
       <div class="row">
         @if (signedIn) {
-          <small>● {{ l('Sessão persistente', 'Persistent session', 'Sesión persistente') }}</small>
           <button (click)="logout()">{{ l('Sair da conta', 'Sign out', 'Cerrar sesión') }}</button>
         } @else if (!busy()) {
           <a href="/login"
@@ -39,9 +38,9 @@
       <a [href]="'https://localhost:7282/' + lang.toLowerCase() + '/social-manager/#youtube'"
         >{{
           l(
-            'Abrir painel com conexão persistente',
-            'Open persistent dashboard',
-            'Abrir panel con sesión persistente'
+            'Abrir versão com login',
+            'Open version with sign-in',
+            'Abrir versión con inicio de sesión'
           )
         }}
         ↗</a
@@ -93,7 +92,7 @@
               }
               <div>
                 <h2>{{ info.title }}</h2>
-                <small>{{ info.handle }} · {{ info.id }}</small>
+                <small>{{ info.handle }}</small>
               </div>
             </div>
             @if (pending; as candidate) {
@@ -192,8 +191,12 @@
                   }}<select [(ngModel)]="privacy" (ngModelChange)="error.set('')">
                     <option value="private">{{ t.private }}</option>
                     <option value="unlisted">{{ t.unlisted }}</option>
-                    <option value="public">{{ t.everyone }}</option>
-                    <option value="schedule">{{ t.scheduled }}</option>
+                    <option value="public" [disabled]="!!fields(p).data">
+                      {{ l('Público agora', 'Public now', 'Público ahora') }}
+                    </option>
+                    <option value="schedule">
+                      {{ l('Agendar no YouTube', 'Schedule on YouTube', 'Programar en YouTube') }}
+                    </option>
                   </select></label
                 >
                 <label
@@ -208,7 +211,7 @@
                   <label>SRT · {{ t.language }}<input [(ngModel)]="language" /></label>
                 }
               </div>
-              @if (privacy === 'schedule') {
+              @if (!sent(p) && (privacy === 'schedule' || fields(p).data)) {
                 <label
                   >{{ t.data }} · {{ zone
                   }}<input
@@ -217,7 +220,22 @@
                     (ngModelChange)="schedule(p, $event)"
                 /></label>
               }
-              @if (scheduleInvalid(p) && error() !== dateHint) {
+              @if (!sent(p) && fields(p).data) {
+                <small>{{
+                  privacy === 'schedule'
+                    ? l(
+                        'Para publicar agora, limpe a data.',
+                        'Clear the date to publish now.',
+                        'Borra la fecha para publicar ahora.'
+                      )
+                    : l(
+                        'Sem agendamento. A data fica só no calendário.',
+                        'Not scheduled. Calendar reminder only.',
+                        'Sin programar. Solo recordatorio.'
+                      )
+                }}</small>
+              }
+              @if (!sent(p) && scheduleInvalid(p) && error() !== dateHint) {
                 <p role="alert">{{ dateHint }}</p>
               }
               @if (sent(p)) {
@@ -237,7 +255,9 @@
                         ? l('Aguarde…', 'Please wait…', 'Espera…')
                         : canResume(p)
                           ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
-                          : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
+                          : privacy === 'schedule'
+                            ? l('Revisar e agendar', 'Review and schedule', 'Revisar y programar')
+                            : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
                     }}
                   </button>
                 </div>
@@ -271,7 +291,14 @@
                   [href]="'https://studio.youtube.com/video/' + lastId + '/edit'"
                   target="_blank"
                   rel="noopener"
-                  >Studio ↗</a
+                  >{{
+                    l(
+                      'Abrir no YouTube Studio',
+                      'Open in YouTube Studio',
+                      'Abrir en YouTube Studio'
+                    )
+                  }}
+                  ↗</a
                 >
                 @if (retry.cover || retry.srt) {
                   <small>{{
@@ -379,7 +406,7 @@
               </button>
             }
           </div>
-          @if (!ready() && !appClient) {
+          @if (!backend && !ready() && !appClient) {
             <p>
               {{
                 l(
@@ -474,7 +501,7 @@
               </button>
             </div>
           }
-          @if (!appClient && ready() && !accounts.length) {
+          @if (!backend && !appClient && ready() && !accounts.length) {
             <button (click)="ready.set(false)">{{ l('Editar ID', 'Edit ID', 'Editar ID') }}</button>
           }
           @if (!backend) {
@@ -648,21 +675,14 @@
               [disabled]="tab === 'content' ? !sorted.length : !stats"
               (click)="exportData('csv')"
             >
-              ↓ CSV
+              ↓ {{ l('Planilha', 'Spreadsheet', 'Hoja de cálculo') }} (CSV)
             </button>
             <button
               [disabled]="tab === 'content' ? !sorted.length : !stats"
               (click)="exportData('json')"
             >
-              ↓ JSON
+              ↓ {{ l('Dados', 'Data', 'Datos') }} (JSON)
             </button>
-          }
-          @if (!sample) {
-            <small
-              >{{ l('Chamadas nesta página', 'Calls on this page', 'Llamadas en esta página') }} ·
-              Data {{ calls.data }} · Analytics {{ calls.analytics }} · Upload
-              {{ calls.upload }}</small
-            >
           }
         </div>
         @if (newConnection && !sample) {
@@ -1201,7 +1221,7 @@
                           >
                         </button>
                       </td>
-                      <td>{{ v.privacy }}</td>
+                      <td>{{ visibilityName(v.privacy) }}</td>
                       <td>
                         {{ (v.counts.views | number) ?? '—' }}
                         @if (r.relative !== undefined && r.relative > 1) {

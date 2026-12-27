@@ -48,14 +48,15 @@ test('períodos usam dias de calendário e não preenchem lacunas', () => {
   assert.equal(s.hours, 2);
   assert.equal(summarize([], 30), undefined);
 });
-test('agendamento só futuro, privado e ISO; envio comum não reutiliza data', () => {
+test('agendamento só futuro, privado e ISO; data bloqueia publicação imediata', () => {
   const future = '2031-03-01T10:00:00-03:00';
   assert.equal(
     metadata('X', '', 'schedule', 'no', future, 0).status.publishAt,
     '2031-03-01T13:00:00.000Z',
   );
   assert.equal(metadata('X', '', 'schedule', 'no', future, 0).status.privacyStatus, 'private');
-  assert.equal(metadata('X', '', 'public', 'yes', future).status.publishAt, undefined);
+  assert.throws(() => metadata('X', '', 'public', 'yes', future), /date/);
+  assert.equal(metadata('X', '', 'public', 'yes', '').status.publishAt, undefined);
   assert.throws(() => metadata('X', '', 'schedule', 'yes', future, Date.parse(future)));
   assert.throws(() => metadata('X', '', 'public', '', ''));
   assert.throws(() => metadata('X', 'á'.repeat(2501), 'public', 'no', ''));

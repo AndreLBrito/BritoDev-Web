@@ -34,7 +34,7 @@ label {
 details label {
   margin-top: 0.6rem;
 }
-input[type='file'],
+input[type='file']:not([hidden]),
 input[type='datetime-local'] {
   display: block;
   width: 100%;

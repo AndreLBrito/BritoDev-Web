@@ -374,7 +374,8 @@ export class Manager implements OnDestroy {
     return dates(this.anchor, this.week);
   }
   formatDate(s: string) {
-    return new Date(s).toLocaleString(this.lang);
+    if (!s || Number.isNaN(Date.parse(s))) return '';
+    return new Date(s).toLocaleString(this.lang, { dateStyle: 'short', timeStyle: 'short' });
   }
   get today() {
     return localDay(new Date());
@@ -617,6 +618,12 @@ export class Manager implements OnDestroy {
     this.previewTemplate = undefined;
     if (tab === 'sessions' || tab === 'admin') void this.account(tab === 'admin');
     this.view = tab;
+    if (tab === 'youtube' || location.hash === '#youtube')
+      window.history.replaceState(
+        window.history.state,
+        '',
+        location.pathname + location.search + (tab === 'youtube' ? '#youtube' : ''),
+      );
     if (tab === 'edit' && this.post && canRemember)
       for (const k of kinds) void this.restoreFile(this.post, k);
     window.scrollTo({ top: 0, behavior: 'instant' });

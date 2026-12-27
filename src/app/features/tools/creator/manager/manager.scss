@@ -366,3 +366,29 @@ footer svg {
 .template-body p {
   white-space: pre-wrap;
 }
+
+.actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.actions > summary {
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  width: fit-content;
+  border: 1px solid #ffffff32;
+  border-radius: 0.8rem;
+  font-weight: 700;
+}
+.actions[open] > summary {
+  margin-bottom: 0.8rem;
+}
+.actions small {
+  display: block;
+  margin: 0.75rem 0;
+}
+.actions .row {
+  flex-wrap: wrap;
+}
+code {
+  overflow-wrap: anywhere;
+}

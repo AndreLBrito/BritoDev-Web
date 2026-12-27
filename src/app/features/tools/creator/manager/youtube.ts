@@ -33,7 +33,6 @@ import {
   type Day,
 } from './youtube-data';
 import {
-  calls,
   publishPath,
   serverGrant,
   authorize,
@@ -180,6 +179,12 @@ export class Youtube implements OnDestroy, OnChanges {
     if (this.visible && this.editor && this.draft) {
       const p = this.draft;
       const c = destination(p, this.profile, 'YouTube');
+      const date = this.fields(p).data || '';
+      if (this.draftDate !== date) {
+        this.draftDate = date;
+        this.privacy = date ? 'schedule' : 'private';
+        this.error.set('');
+      }
       if (this.postId !== p.id || this.channelId !== c?.id) {
         this.channelId = c?.id;
         this.pick(p.id);
@@ -201,7 +206,7 @@ export class Youtube implements OnDestroy, OnChanges {
     }
     this.loadTotals();
   }
-  readonly calls = calls;
+
   readonly latest = shift(pacific(), -1);
   readonly earliest = shift(this.latest, -739);
   from = shift(this.latest, -29);
@@ -277,6 +282,15 @@ export class Youtube implements OnDestroy, OnChanges {
   search = '';
   order = 'views';
   ascending = false;
+  visibilityName(value: string) {
+    return value === 'private'
+      ? this.t.private
+      : value === 'public'
+        ? this.t.everyone
+        : value === 'unlisted'
+          ? this.t.unlisted
+          : '—';
+  }
   get directionLabel() {
     if (this.order === 'date')
       return this.ascending
@@ -289,6 +303,7 @@ export class Youtube implements OnDestroy, OnChanges {
   sort = ['date', 'views', 'likes', 'comments'] as const;
   postId = '';
   privacy = 'private';
+  private draftDate = '';
   kids = '';
   language = 'pt-BR';
   receipt = '';
@@ -783,7 +798,7 @@ export class Youtube implements OnDestroy, OnChanges {
         'Check your session and connection.',
         'Comprueba la sesión y la conexión.',
       );
-    if (msg.startsWith('401'))
+    if (/^(API )?401/.test(msg))
       return this.l(
         'Acesso expirado ou revogado. Reconecte o canal.',
         'Access expired or revoked. Reconnect the channel.',
@@ -818,6 +833,30 @@ export class Youtube implements OnDestroy, OnChanges {
         'Confira se escolheu o canal correto.',
         'Check the selected channel.',
         'Verifica el canal elegido.',
+      );
+    if (/^(API )?429|^Retry-After/.test(msg))
+      return this.l(
+        'Muitas solicitações. Tente mais tarde.',
+        'Too many requests. Try later.',
+        'Demasiadas solicitudes. Inténtalo más tarde.',
+      );
+    if (/^(API )?403/.test(msg))
+      return this.l(
+        'Confira as permissões do canal no Google.',
+        'Check channel permissions in Google.',
+        'Revisa los permisos del canal en Google.',
+      );
+    if (/^(Location|Range|Upload interrupted|videoId|SRT |empty)/.test(msg))
+      return this.l(
+        'Confira o envio e os anexos no YouTube Studio antes de tentar novamente.',
+        'Check the upload and attachments in YouTube Studio before retrying.',
+        'Comprueba el envío y los adjuntos en YouTube Studio antes de reintentar.',
+      );
+    if (/^(API |\d{3}\b|report$|request$)/.test(msg))
+      return this.l(
+        'O YouTube não concluiu a solicitação. Tente novamente mais tarde.',
+        'YouTube could not complete the request. Try again later.',
+        'YouTube no completó la solicitud. Inténtalo más tarde.',
       );
     return msg;
   }
@@ -1072,7 +1111,8 @@ export class Youtube implements OnDestroy, OnChanges {
     this.kids = '';
     const c = this.post && this.target(this.post);
     this.language = c?.language || this.profile?.language || 'pt-BR';
-    this.privacy = 'private';
+    this.draftDate = this.post ? this.fields(this.post).data || '' : '';
+    this.privacy = this.draftDate ? 'schedule' : 'private';
   }
   description(p: Post) {
     const f = this.fields(p);
@@ -1161,9 +1201,12 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   schedule(p: Post, value: string) {
     const network = p.plan.redes.YouTube;
-    if (network?.data) network.data = value;
+    if (network?.data && !value) delete network.data;
+    else if (network?.data) network.data = value;
     else p.plan.data = value;
     p.updated = new Date().toISOString();
+    this.draftDate = this.fields(p).data || '';
+    this.privacy = 'schedule';
     this.error.set('');
     this.save.emit();
   }
@@ -1239,15 +1282,24 @@ export class Youtube implements OnDestroy, OnChanges {
           [
             a.info.title,
             a.info.handle,
-            a.info.id,
             meta.snippet.title,
             p.files.video,
             p.files.cover,
             p.files.srt,
-            meta.status.privacyStatus,
             meta.status.publishAt
-              ? new Date(meta.status.publishAt).toLocaleString(this.lang) + ' · ' + this.zone
-              : '',
+              ? this.l(
+                  'Agendar publicação pública para',
+                  'Schedule public release for',
+                  'Programar publicación pública para',
+                ) +
+                ' ' +
+                new Date(meta.status.publishAt).toLocaleString(this.lang) +
+                ' · ' +
+                this.zone
+              : this.privacy === 'public'
+                ? this.l('Publicar agora', 'Publish now', 'Publicar ahora')
+                : (this.privacy === 'private' ? this.t.private : this.t.unlisted) +
+                  this.l(' · Sem agendamento', ' · Not scheduled', ' · Sin programar'),
             this.l('Enviar ao YouTube?', 'Upload to YouTube?', '¿Enviar a YouTube?'),
           ]
             .filter(Boolean)
@@ -1412,9 +1464,16 @@ export class Youtube implements OnDestroy, OnChanges {
             'YouTube received the video',
             'Vídeo recibido por YouTube',
           ),
-      v.id,
-      v.status.privacyStatus,
-      v.status.uploadStatus,
+      v.status.publishAt ? '' : this.visibilityName(v.status.privacyStatus),
+      v.status.uploadStatus === 'processed'
+        ? this.l('Processamento concluído', 'Processing complete', 'Procesamiento completado')
+        : v.status.uploadStatus === 'uploaded'
+          ? this.l('Em processamento', 'Processing', 'En proceso')
+          : this.l(
+              'Confira o vídeo no Studio',
+              'Check video in Studio',
+              'Revisa el vídeo en Studio',
+            ),
       v.status.publishAt ? new Date(v.status.publishAt).toLocaleString(this.lang) : '',
     ]
       .filter(Boolean)

@@ -65,7 +65,7 @@
   <div class="main">
     <header>
       <div>
-        <small>{{ server ? t.cloud : t.local }} · {{ zone }}</small>
+        <small>{{ server ? t.cloud : t.local }}</small>
         <h1>{{ view === 'youtube' ? 'YouTube Analytics' : t[view] }}<span>.</span></h1>
       </div>
       @if (
@@ -159,7 +159,8 @@
             </section>
           }
         </div>
-        <section>
+        <details class="actions">
+          <summary>{{ t.importMenu }}</summary>
           <div class="row">
             <input
               hidden
@@ -185,9 +186,9 @@
           <details>
             <summary>{{ t.paste }}</summary>
             <textarea rows="6" [(ngModel)]="yaml" aria-label="YAML / JSON"></textarea>
-            <button (click)="importFiles()">{{ t.import }}</button>
+            <button (click)="importFiles()">{{ t.importMenu }}</button>
           </details>
-        </section>
+        </details>
       }
       @if (view === 'queue' || view === 'calendar' || view === 'history') {
         <div class="row filters">
@@ -269,7 +270,7 @@
                     >{{ name(r.post.profile) }} · {{ r.n }} · {{ r.channel || t.missing }}</small
                   >
                 </div>
-                <small>{{ r.date.replace('T', ' ') }}</small>
+                <small>{{ formatDate(r.date) }}</small>
                 <span class="badge" [class.fail]="r.state === 'failed'">{{ t[r.state] }}</span>
                 <button (click)="edit(r.post, r.n)">
                   {{ r.state === 'failed' ? t.retry : t.open }} →
@@ -458,9 +459,16 @@
               <button (click)="go('queue')">← {{ t.queue }}</button>
               <button (click)="duplicate(p)">{{ t.duplicate }}</button>
               <button (click)="remove(p)">{{ t.remove }}</button>
-              @for (ext of ['yaml', 'json', 'ics']; track ext) {
-                <button (click)="exportPost(ext)">{{ ext.toUpperCase() }} ↓</button>
-              }
+              <details class="actions">
+                <summary>{{ t.exportMenu }}</summary>
+                <div class="row">
+                  @for (ext of ['yaml', 'json', 'ics']; track ext) {
+                    <button (click)="exportPost(ext)">
+                      {{ ext === 'ics' ? t.calendar : t.exportPlan }} ({{ ext.toUpperCase() }}) ↓
+                    </button>
+                  }
+                </div>
+              </details>
             </div>
             <div class="split">
               <div class="column">
@@ -566,7 +574,9 @@
                       [(ngModel)]="p.plan.data"
                       (ngModelChange)="touch()"
                   /></label>
-                  <small>{{ t.note }}</small>
+                  @if (p.plan.redes.YouTube) {
+                    <small>{{ t.note }}</small>
+                  }
                 </section>
                 <section>
                   <h2>{{ t.files }}</h2>
@@ -686,7 +696,7 @@
                   @if (urls.srt) {
                     <a [href]="urls.srt" [download]="p.files.srt">{{ p.files.srt }} ↓</a>
                   }
-                  <small>{{ preview.date.replace('T', ' ') }}</small>
+                  <small>{{ formatDate(preview.date) }}</small>
                   @if (network === 'YouTube') {
                     <strong>{{ preview.title }}</strong
                     ><button (click)="copy(preview.title)">{{ t.copy }} · {{ t.titulo }}</button>
@@ -799,10 +809,13 @@
         @case ('bridge') {
           <section>
             <h2>{{ t.directAI }}</h2>
-            <a href="/social-manager-ia.md" target="_blank" rel="noopener">API v1 ↗</a>
+            <a href="/social-manager-ia.md" target="_blank" rel="noopener">{{ t.guideAI }} ↗</a>
             @if (directState() === 'off') {
               <p>{{ t.directHelp }}</p>
-              <code>npm run social:direct</code>
+              <details>
+                <summary>{{ t.advanced }}</summary>
+                <code>npm run social:direct</code>
+              </details>
               <div class="row">
                 <label
                   >{{ t.directCode
@@ -822,14 +835,20 @@
               </div>
             } @else {
               <p role="status">{{ directState() === 'on' ? t.connectedAI : t.saving }}</p>
-              <code>npm run social:direct -- perfil.json</code>
+              <details>
+                <summary>{{ t.advanced }}</summary>
+                <code>npm run social:direct -- perfil.json</code>
+              </details>
               <button (click)="stopDirect()">{{ t.stopAI }}</button>
             }
           </section>
           <section>
             <h2>{{ t.receiveAI }}</h2>
             <p>{{ t.helpAI }}</p>
-            <code>npm run social:send -- perfil.json</code>
+            <details>
+              <summary>{{ t.advanced }}</summary>
+              <code>npm run social:send -- perfil.json</code>
+            </details>
             <div class="row">
               <label
                 >{{ t.codeAI }}<input [(ngModel)]="pairCode" autocomplete="off" maxlength="12"
@@ -843,7 +862,7 @@
               <pre style="white-space: pre-wrap">{{ exampleAI }}</pre>
             </details>
             <label
-              >JSON<textarea
+              >{{ t.profile }} (JSON)<textarea
                 rows="6"
                 maxlength="65536"
                 [ngModel]="rawAI()"
@@ -881,13 +900,14 @@
         }
         @case ('backup') {
           <section>
-            <h2>{{ t.backup }} · v1</h2>
+            <h2>{{ t.backup }}</h2>
             <p>{{ server ? t.cloudBackup : t.backupInfo }}</p>
             @if (server) {
               <p>{{ t.browserFiles }}</p>
+              <h3>{{ t.migrate }}</h3>
               <div class="row">
-                <button (click)="migrate(true)">{{ t.migrate }} · 4282</button
-                ><button (click)="migrate(false)">{{ t.migrate }} · 7282</button>
+                <button (click)="migrate(true)">{{ t.oldBrowser }}</button
+                ><button (click)="migrate(false)">{{ t.thisBrowser }}</button>
               </div>
             }
             <div class="row">
