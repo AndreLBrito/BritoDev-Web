@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SchizoSync.Api/SchizoSync.Api.csproj" />
+  <Project Path="SchizoSync.Tests/SchizoSync.Tests.csproj" />
+</Solution>

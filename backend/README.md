@@ -1,0 +1,32 @@
+# SchizoSync API
+
+Ambiente local independente do Angular. Requer SDK .NET 10, Docker em modo Linux e PowerShell 7. Execute na pasta `backend`.
+
+```powershell
+pwsh -File ./Start-Database.ps1
+dotnet test
+dotnet run --project SchizoSync.Api
+```
+
+O script inicia o PostgreSQL 17 em 127.0.0.1:55432 com volume próprio. Na criação ele grava a conexão no User Secrets do projeto. Preserve o volume e os segredos juntos. Para parar o banco use `docker stop schizosync-dev-db`. A inicialização cria a primeira tabela de canais de forma idempotente. O teste usa esse banco com identificadores aleatórios e um provedor Google simulado.
+
+## Primeiro login
+
+No cliente web do Google já usado pelo projeto, mantenha as origens do Angular e adicione os dois URIs de redirecionamento autorizados abaixo.
+
+- `https://localhost:7282/oauth/login`
+- `https://localhost:7282/oauth/youtube`
+
+Em **Gerenciar Segredos do Usuário** do projeto SchizoSync.Api, adicione a chave `Google:ClientSecret` com o segredo do mesmo cliente. Preserve a chave de conexão. Nunca coloque o segredo no Angular, no Git ou na conversa. Reinicie a API e abra [a página local](https://localhost:7282/). O certificado de desenvolvimento precisa ser confiável no navegador.
+
+Entre com a conta pessoal. Depois use **Conectar canal do YouTube** para cada identidade. O cookie identifica o usuário do SchizoSync e a autorização de canal não substitui esse login. Os tokens de renovação são protegidos com Data Protection por usuário e canal. A chave do Data Protection precisa ser preservada para ler os dados após reiniciar.
+
+## Rotas locais
+
+- `GET /health` verifica PostgreSQL e informa se o cliente Google está configurado.
+- `GET /api/channels` lista IDs e títulos do usuário autenticado.
+- `GET /api/channels/{id}/statistics` renova o acesso sob demanda e confere a identidade antes de retornar contagens. HTTP 409 indica autorização inválida ou divergência de canal.
+- `DELETE /api/channels/{id}` remove o vínculo local. A revogação no Google é separada.
+- `POST /api/logout` encerra a sessão local.
+
+As operações de escrita exigem o cabeçalho `X-SchizoSync: 1`. O frontend permanece independente. Ainda faltam integração do painel, migrações versionadas, isolamento por perfil, cache de tokens de acesso, revogação remota e configuração de produção.

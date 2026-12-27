@@ -1,0 +1,140 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.WebUtilities;
+using Npgsql;
+
+var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string.IsNullOrWhiteSpace(config["Google:ClientId"]);
+builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
+    ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
+builder.Services.AddSingleton<Channels>();
+builder.Services.AddHttpClient<GoogleClient>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddAuthorization();
+var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+      o.Cookie.Name = "__Host-SchizoSync";
+      o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+      o.Cookie.SameSite = SameSiteMode.Lax;
+      o.ExpireTimeSpan = TimeSpan.FromDays(14);
+      o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
+    });
+
+if (ready)
+  foreach (var scheme in new[] { "login", "youtube" })
+  {
+    var link = scheme == "youtube";
+    auth.AddOAuth(scheme, o =>
+    {
+      o.ClientId = config["Google:ClientId"]!;
+      o.ClientSecret = config["Google:ClientSecret"]!;
+      o.AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
+      o.TokenEndpoint = GoogleClient.TokenUrl;
+      o.CallbackPath = "/oauth/" + scheme;
+      o.UsePkce = true;
+      if (link)
+      {
+        o.Scope.Add("https://www.googleapis.com/auth/youtube.readonly");
+        o.Scope.Add("https://www.googleapis.com/auth/yt-analytics.readonly");
+      }
+      else
+      {
+        o.Scope.Add("openid");
+        o.Scope.Add("profile");
+      }
+      o.Events.OnRedirectToAuthorizationEndpoint = c =>
+      {
+        var url = QueryHelpers.AddQueryString(c.RedirectUri, "prompt", link ? "select_account consent" : "select_account");
+        c.Response.Redirect(link ? QueryHelpers.AddQueryString(url, "access_type", "offline") : url);
+        return Task.CompletedTask;
+      };
+      o.Events.OnCreatingTicket = async c =>
+      {
+        var services = c.HttpContext.RequestServices;
+        var google = services.GetRequiredService<GoogleClient>();
+        var ct = c.HttpContext.RequestAborted;
+        if (!link)
+        {
+          var subject = await google.Subject(c.AccessToken!, ct);
+          c.Identity!.AddClaim(new Claim(ClaimTypes.NameIdentifier, subject));
+          c.Properties.IsPersistent = true;
+          return;
+        }
+        var login = await c.HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        var owner = login.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(owner) || owner != c.Properties.Items["owner"] || string.IsNullOrWhiteSpace(c.RefreshToken))
+          throw new InvalidOperationException("Autorização incompleta.");
+        var result = await google.Mine(c.AccessToken!, ct);
+        await services.GetRequiredService<Channels>().Save(owner, result.Channel, c.RefreshToken, ct);
+      };
+      if (link) o.Events.OnTicketReceived = c =>
+      {
+        c.HandleResponse();
+        c.Response.Redirect("/api/channels");
+        return Task.CompletedTask;
+      };
+      o.Events.OnRemoteFailure = c =>
+      {
+        c.HandleResponse();
+        c.Response.Redirect("/?error=oauth");
+        return Task.CompletedTask;
+      };
+    });
+  }
+var app = builder.Build();
+if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
+  throw new InvalidOperationException("API em desenvolvimento local.");
+await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
+app.UseExceptionHandler(error => error.Run(c => Results.Problem(statusCode: 500).ExecuteAsync(c)));
+app.Use(async (c, next) =>
+{
+  c.Response.Headers.CacheControl = "no-store";
+  c.Response.Headers["Referrer-Policy"] = "no-referrer";
+  c.Response.Headers["X-Frame-Options"] = "DENY";
+  if (!c.Request.IsHttps || (!HttpMethods.IsGet(c.Request.Method) && c.Request.Headers["X-SchizoSync"] != "1"))
+  {
+    c.Response.StatusCode = 403; return;
+  }
+  await next();
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapGet("/health", async (NpgsqlDataSource db, CancellationToken ct) =>
+{
+  await using var cmd = db.CreateCommand("SELECT 1");
+  await cmd.ExecuteScalarAsync(ct);
+  return Results.Ok(new { status = "ok", googleConfigured = ready });
+});
+app.MapGet("/", (HttpContext c) => Results.Content(
+    "<meta charset=utf-8><title>SchizoSync API</title><h1>SchizoSync · API local</h1>" +
+    (c.Request.Query.ContainsKey("error") ? "<p>Não foi possível concluir a autorização.</p>" : "") +
+    (!ready ? "Configure Google:ClientSecret no User Secrets." : c.User.Identity?.IsAuthenticated == true ?
+    "<a href='/connect'>Conectar canal do YouTube</a> · <a href='/api/channels'>Canais</a>" :
+    "<a href='/login'>Entrar com Google</a>"), "text/html"));
+app.MapGet("/login", () => ready ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, ["login"]) : Results.StatusCode(503));
+app.MapGet("/connect", (ClaimsPrincipal user) => ready ? Results.Challenge(
+    new AuthenticationProperties { RedirectUri = "/", Items = { ["owner"] = Owner(user) } }, ["youtube"]) : Results.StatusCode(503)).RequireAuthorization();
+var api = app.MapGroup("/api").RequireAuthorization();
+api.MapPost("/logout", () => Results.SignOut(authenticationSchemes: [CookieAuthenticationDefaults.AuthenticationScheme]));
+api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
+api.MapDelete("/channels/{id}", async (string id, ClaimsPrincipal user, Channels store, CancellationToken ct) =>
+    await store.Remove(Owner(user), id, ct) ? Results.NoContent() : Results.NotFound());
+api.MapGet("/channels/{id}/statistics", async (string id, ClaimsPrincipal user, Channels store, GoogleClient google, CancellationToken ct) =>
+{
+  var refresh = await store.Read(Owner(user), id, ct);
+  if (refresh == null) return Results.NotFound();
+  if (!ready) return Results.StatusCode(503);
+  try
+  {
+    var token = await google.Renew(refresh, ct);
+    if (token == null) return Results.Conflict(new { code = "reconnect" });
+    var result = await google.Mine(token, ct);
+    return result.Channel.Id == id ? Results.Ok(result.Statistics) : Results.Conflict(new { code = "channel_mismatch" });
+  }
+  catch (HttpRequestException) { return Results.StatusCode(502); }
+});
+app.Run();
+static string Owner(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+public partial class Program;
