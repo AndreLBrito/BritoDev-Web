@@ -19,7 +19,9 @@ No cliente web do Google já usado pelo projeto, mantenha as origens do Angular 
 
 Em **Gerenciar Segredos do Usuário** do projeto SchizoSync.Api, adicione a chave `Google:ClientSecret` com o segredo do mesmo cliente. Preserve a chave de conexão. Nunca coloque o segredo no Angular, no Git ou na conversa. Reinicie a API e abra [a página local](https://localhost:7282/). O certificado de desenvolvimento precisa ser confiável no navegador.
 
-Execute `npm run build` na raiz antes de iniciar a API. Abra [o painel integrado](https://localhost:7282/pt-br/social-manager/#youtube). A API serve o Angular compilado na mesma origem HTTPS e usa o cookie do login. O modo local da porta 4282 mantém o armazenamento do navegador separado. Para trazer perfis e roteiros, use Backup e restaure em um espaço vazio. Os arquivos de mídia precisam ser escolhidos novamente.
+Execute `npm run build` na raiz antes de iniciar a API. Abra [o painel integrado](https://localhost:7282/pt-br/social-manager/#youtube). A API serve o Angular compilado na mesma origem HTTPS e usa o cookie do login. O modo local da porta 4282 mantém o armazenamento do navegador separado. Para trazer perfis e roteiros, use Backup e restaure em um espaço vazio. Ao mudar de origem, selecione os arquivos de mídia novamente. Em navegadores compatíveis, o IndexedDB guarda referências locais por conta e rascunho. O backup não inclui permissões nem arquivos de mídia.
+
+O consumo global em Administração e a rota GET /api/usage exigem workspaces.is_admin habilitado pelo administrador do banco para a conta correspondente. O padrão é false.
 
 Entre com a conta pessoal. Depois use **Conectar canal do YouTube** para cada identidade. O cookie identifica o usuário do SchizoSync e a autorização de canal não substitui esse login. Os tokens de renovação são protegidos com Data Protection por usuário e canal. A chave do Data Protection precisa ser preservada para ler os dados após reiniciar.
 

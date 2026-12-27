@@ -108,6 +108,8 @@ public class OAuthTests
 
     var workspace = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
     var data = new { version = 1, active = "", profiles = Array.Empty<object>(), posts = Array.Empty<object>(), languages = new[] { "pt-BR" }, events = Array.Empty<object>() };
+    Assert.False(workspace.GetProperty("admin").GetBoolean());
+    Assert.Equal(HttpStatusCode.Forbidden, (await first.GetAsync("/api/usage")).StatusCode);
     var update = new { account = workspace.GetProperty("account"), revision = 0, data };
     first.DefaultRequestHeaders.Add("X-SchizoSync", "1");
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);

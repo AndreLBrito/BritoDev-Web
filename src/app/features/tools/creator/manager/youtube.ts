@@ -276,6 +276,16 @@ export class Youtube implements OnDestroy, OnChanges {
   period = 7;
   search = '';
   order = 'views';
+  ascending = false;
+  get directionLabel() {
+    if (this.order === 'date')
+      return this.ascending
+        ? this.l('Mais antigos', 'Oldest', 'Más antiguos')
+        : this.l('Mais recentes', 'Newest', 'Más recientes');
+    return this.ascending
+      ? this.l('Menor primeiro', 'Lowest first', 'Menor primero')
+      : this.l('Maior primeiro', 'Highest first', 'Mayor primero');
+  }
   sort = ['date', 'views', 'likes', 'comments'] as const;
   postId = '';
   privacy = 'private';
@@ -655,11 +665,15 @@ export class Youtube implements OnDestroy, OnChanges {
       this.selected?.list
         .filter((v) => !this.filter || v.privacy === this.filter)
         .filter((v) => v.title.toLowerCase().includes(this.search.toLowerCase()))
-        .sort((a, b) =>
-          this.order === 'date'
-            ? b.date.localeCompare(a.date)
-            : (b.counts[this.order as 'views'] ?? -1) - (a.counts[this.order as 'views'] ?? -1),
-        ) ?? []
+        .sort((a, b) => {
+          const direction = this.ascending ? 1 : -1;
+          if (this.order === 'date') return direction * a.date.localeCompare(b.date);
+          const key = this.order as 'views' | 'likes' | 'comments';
+          const x = a.counts[key],
+            y = b.counts[key];
+          if (x == null || y == null) return Number(x == null) - Number(y == null);
+          return direction * (x - y);
+        }) ?? []
     );
   }
   async run(fn: () => Promise<void>) {

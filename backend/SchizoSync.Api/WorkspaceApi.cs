@@ -13,6 +13,7 @@ public static class WorkspaceApi
         CREATE TABLE IF NOT EXISTS workspaces(
             owner_id text PRIMARY KEY, account uuid UNIQUE NOT NULL DEFAULT gen_random_uuid(),
             revision bigint NOT NULL DEFAULT 0, document jsonb, updated timestamptz DEFAULT now());
+        ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false;
         CREATE TABLE IF NOT EXISTS sessions(
             id uuid PRIMARY KEY, owner_id text NOT NULL, agent text NOT NULL, seen timestamptz NOT NULL DEFAULT now(),
             expires timestamptz NOT NULL);
@@ -74,7 +75,7 @@ public static class WorkspaceApi
       ensure.Parameters.AddWithValue(Owner(user));
       await ensure.ExecuteNonQueryAsync(ct);
       await using var cmd = db.CreateCommand("""
-            SELECT json_build_object('account',account,'revision',revision,'data',document)::text FROM workspaces WHERE owner_id=$1
+            SELECT json_build_object('account',account,'admin',is_admin,'revision',revision,'data',document)::text FROM workspaces WHERE owner_id=$1
             """);
       cmd.Parameters.AddWithValue(Owner(user));
       return Results.Content((string)(await cmd.ExecuteScalarAsync(ct))!, "application/json");

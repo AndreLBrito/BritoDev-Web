@@ -351,3 +351,18 @@ footer svg {
   width: 0.85rem;
   height: 0.85rem;
 }
+
+.template-picker {
+  display: grid;
+  gap: 0.6rem;
+}
+.template-body {
+  padding: 1rem;
+  border-left: 3px solid currentColor;
+  background: #090b1380;
+  border-radius: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.template-body p {
+  white-space: pre-wrap;
+}

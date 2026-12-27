@@ -49,6 +49,7 @@ export class BrowserRepository implements WorkspaceRepository {
 
 export const serverMode = location.origin === 'https://localhost:7282';
 export class ServerRepository implements WorkspaceRepository {
+  admin = false;
   account = '';
   revision = 0;
   pending = 0;
@@ -57,6 +58,7 @@ export class ServerRepository implements WorkspaceRepository {
     const response = await fetch('/api/workspace', { redirect: 'error' });
     if (!response.ok) throw Error(String(response.status));
     const row = await response.json();
+    this.admin = row.admin === true;
     this.account = row.account;
     this.revision = row.revision;
     return row.data ? restore(row.data) : empty();

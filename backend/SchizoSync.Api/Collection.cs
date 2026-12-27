@@ -99,13 +99,16 @@ public sealed class Collection(IServiceScopeFactory scopes, NpgsqlDataSource db,
       cmd.Parameters.AddWithValue(WorkspaceApi.Owner(user)); cmd.Parameters.AddWithValue(id); cmd.Parameters.AddWithValue(video ?? "");
       return Results.Content((string)(await cmd.ExecuteScalarAsync(ct))!, "application/json");
     });
-    api.MapGet("/usage", async (NpgsqlDataSource db, IConfiguration config, CancellationToken ct) =>
+    api.MapGet("/usage", async (ClaimsPrincipal user, NpgsqlDataSource db, IConfiguration config, CancellationToken ct) =>
     {
+      await using var access = db.CreateCommand("SELECT is_admin FROM workspaces WHERE owner_id=$1");
+      access.Parameters.AddWithValue(WorkspaceApi.Owner(user));
+      if (await access.ExecuteScalarAsync(ct) is not true) return Results.StatusCode(403);
       await using var cmd = db.CreateCommand($"SELECT category,calls FROM api_usage WHERE day={CallBudget.Today}");
       await using var rows = await cmd.ExecuteReaderAsync(ct);
       var usage = new Dictionary<string, int>();
       while (await rows.ReadAsync(ct)) usage[rows.GetString(0)] = rows.GetInt32(1);
-      return new[] { "data", "reports", "upload" }.Select(key => new { key, calls = usage.GetValueOrDefault(key), limit = CallBudget.Limit(config, key) });
+      return Results.Ok(new[] { "data", "reports", "upload" }.Select(key => new { key, calls = usage.GetValueOrDefault(key), limit = CallBudget.Limit(config, key) }));
     });
   }
 }

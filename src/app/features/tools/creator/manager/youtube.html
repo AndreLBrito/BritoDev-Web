@@ -1154,6 +1154,9 @@
                   }
                 </select></label
               >
+              <button (click)="ascending = !ascending">
+                <span aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span> {{ directionLabel }}
+              </button>
             </div>
             <div class="scroll">
               <table>

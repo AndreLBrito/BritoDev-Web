@@ -50,6 +50,16 @@
           }
         </button>
       }
+      @if (server?.account) {
+        <button [class.active]="view === 'sessions'" (click)="go('sessions')">
+          <svg lucideBriefcaseBusiness></svg>{{ t.sessions }}
+        </button>
+        @if (server?.admin) {
+          <button [class.active]="view === 'admin'" (click)="go('admin')">
+            <svg lucideChartColumn></svg>{{ t.admin }}
+          </button>
+        }
+      }
     </nav>
   </aside>
   <div class="main">
@@ -58,7 +68,13 @@
         <small>{{ server ? t.cloud : t.local }} · {{ zone }}</small>
         <h1>{{ view === 'youtube' ? 'YouTube Analytics' : t[view] }}<span>.</span></h1>
       </div>
-      @if (view !== 'edit' && view !== 'profiles' && view !== 'youtube') {
+      @if (
+        view !== 'sessions' &&
+        view !== 'admin' &&
+        view !== 'edit' &&
+        view !== 'profiles' &&
+        view !== 'youtube'
+      ) {
         <label
           >{{ view === 'library' ? t.profile : t.active
           }}<select [ngModel]="db.active" (ngModelChange)="switchProfile($event)">
@@ -86,9 +102,6 @@
     } @else if (ready()) {
       @if (server) {
         <div class="row">
-          <button (click)="account()" [attr.aria-expanded]="accountOpen()">
-            {{ t.sessions }} {{ accountOpen() ? '−' : '+' }}
-          </button>
           @if (!server.revision) {
             <button (click)="go('backup')">{{ t.migrate }}</button>
           }
@@ -96,17 +109,22 @@
             <button (click)="exportBackup()">{{ t.download }}</button>
           }
         </div>
-        @if (accountOpen()) {
+        @if (view === 'sessions') {
           <section>
             <h2>{{ t.cloud }}</h2>
             @for (session of sessions(); track session.id) {
               <div class="row">
                 <small
-                  >{{ session.current ? t.thisSession : session.agent }} ·
+                  >{{ session.current ? t.thisSession : session.agent }} · {{ t.expires }}
                   {{ session.expires | date: 'dd/MM/yyyy HH:mm' }}</small
                 ><button (click)="endSession(session.id, session.current)">{{ t.signOut }}</button>
               </div>
             }
+          </section>
+        }
+        @if (view === 'admin' && server.admin) {
+          <section>
+            <h2>API · YouTube</h2>
             <p>{{ t.dailyCalls }}</p>
             @for (item of usage(); track item.key) {
               <div class="row">
@@ -151,7 +169,7 @@
               accept="video/*,image/jpeg,image/webp,image/png,.srt,.yaml,.yml,.json"
               (change)="batch(batchFiles)"
             />
-            <button (click)="batchFiles.click()">{{ t.batch }}</button>
+            <button (click)="pickMedia(batchFiles)">{{ t.batch }}</button>
             <input
               hidden
               type="file"
@@ -488,11 +506,46 @@
                     ></textarea>
                   </label>
                   @if (owner; as profile) {
-                    <div class="row">
-                      @for (x of profile.templates; track $index) {
-                        <button (click)="p.plan.descricao = x.body; touch()">{{ x.name }}</button>
-                      }
-                    </div>
+                    @if (profile.templates.length) {
+                      <div
+                        class="template-picker"
+                        tabindex="-1"
+                        (keydown.escape)="previewTemplate = undefined"
+                      >
+                        <small>{{ t.templates }}</small>
+                        <div class="row">
+                          @for (x of profile.templates; track $index) {
+                            <button
+                              (mouseenter)="previewTemplate = x"
+                              (focus)="previewTemplate = x"
+                              (click)="previewTemplate = x"
+                              [class.active]="previewTemplate === x"
+                            >
+                              {{ x.name }}
+                            </button>
+                          }
+                        </div>
+                        @if (previewTemplate; as model) {
+                          <div class="template-body">
+                            <strong>{{ model.name }}</strong>
+                            <p>{{ model.body }}</p>
+                            <div class="row">
+                              <button
+                                class="primary"
+                                (click)="
+                                  p.plan.descricao = model.body;
+                                  previewTemplate = undefined;
+                                  touch()
+                                "
+                              >
+                                {{ p.plan.descricao ? t.useTemplate : t.apply }}
+                              </button>
+                              <button (click)="previewTemplate = undefined">{{ t.close }}</button>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    }
                   }
                   <label
                     >{{ t.hashtags
@@ -517,7 +570,7 @@
                 </section>
                 <section>
                   <h2>{{ t.files }}</h2>
-                  <small>{{ t.privacy }}</small>
+                  <small>{{ canRemember ? t.remembered : t.privacy }}</small>
                   @for (k of kinds; track k) {
                     <div class="row">
                       <input
@@ -533,11 +586,16 @@
                         "
                         (change)="attach(k, pick)"
                       />
-                      <button (click)="pick.click()">+ {{ t[k] }}</button>
+                      <button (click)="pickMedia(pick, k)">+ {{ t[k] }}</button>
                       @if (p.files[k]) {
                         <small class="grow" [class.fail]="!urls[k]"
-                          >{{ !urls[k] ? t.reselect + ' · ' : '' }}{{ p.files[k] }}</small
-                        ><button (click)="attach(k)" [attr.aria-label]="t.remove + ' ' + t[k]">
+                          >{{ !urls[k] && !prompts()[k] ? t.reselect + ' · ' : '' }}{{ p.files[k]
+                          }}{{ urls[k] && transient(p, k) ? ' · ' + t.temporary : '' }}</small
+                        >
+                        @if (prompts()[k]; as ref) {
+                          <button (click)="restoreFile(p, k, ref)">{{ t.grantFiles }}</button>
+                        }
+                        <button (click)="attach(k)" [attr.aria-label]="t.remove + ' ' + t[k]">
                           ×
                         </button>
                       }
@@ -648,16 +706,23 @@
                 @if (network !== 'YouTube') {
                   <section>
                     <div class="row">
-                      <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
+                      {{ t.actualStage }} · {{ network }}
+                      <span class="badge">{{ t[p.states[network] || 'draft'] }}</span>
                     </div>
                     <small>{{ t.manual }}</small>
-                    <select [attr.aria-label]="t.states" [(ngModel)]="stage">
-                      @for (s of stages; track s) {
-                        <option [value]="s">{{ t[s] }}</option>
-                      }
-                    </select>
+                    <label
+                      >{{ t.newStage
+                      }}<select [(ngModel)]="stage">
+                        <option value="" disabled>{{ t.chooseStage }}</option>
+                        @for (s of stages; track s) {
+                          <option [disabled]="s === (p.states[network] || 'draft')" [value]="s">
+                            {{ t[s] }}
+                          </option>
+                        }
+                      </select></label
+                    >
                     <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
-                    <button class="primary" [disabled]="!target" (click)="updateStatus()">
+                    <button class="primary" [disabled]="!target || !stage" (click)="updateStatus()">
                       {{ t.update }}
                     </button>
                   </section>

@@ -136,6 +136,14 @@ Testes com dados reais exigem comparação com o Studio pelo proprietário e aut
 
 Validar atribuição, cancelamentos, reembolsos e prevenção de duplicidade antes de liberar comissões. Percentuais e benefícios ainda estão em aberto.
 
+## Melhorias de interface concluídas
+
+- [x] Em **Arquivos locais**, salvar neste dispositivo as referências ao vídeo, à capa e à legenda SRT por rascunho. Ao reabrir, recuperar automaticamente os arquivos disponíveis. Se necessário, pedir apenas permissão de acesso. Solicitar nova seleção só para o arquivo que não puder ser recuperado, inclusive em navegadores sem suporte.
+- [x] Na lista de vídeos, permitir escolher o critério e inverter a ordem com um clique em ↑/↓. Para data, indicar **Mais recentes** ou **Mais antigos**, sem texto explicativo.
+- [x] No editor de publicações, identificar os botões abaixo da descrição com o título **Modelos de descrição**. Mostrar uma prévia do texto ao passar o mouse ou focar pelo teclado. Permitir conferir a prévia também no celular. Deixar claro que aplicar o modelo substitui a descrição atual.
+- [x] Retirar **Sessões e consumo** do cabeçalho compartilhado. Mover as sessões para **Conta e segurança**, identificar a data de expiração e separar o consumo global da API em uma área administrativa.
+- [x] No editor, identificar o status atual de cada rede no SchizoSync e rotular o seletor como **Novo status**. Evitar sugerir uma mudança por padrão e esclarecer que o registro manual não publica nem agenda na rede.
+
 ## Rotina de entrega
 
 - [ ] Para cada entrega, testar o cenário de aceite, incluir regressões automatizadas quando aplicável e verificar desktop, celular e idiomas afetados.

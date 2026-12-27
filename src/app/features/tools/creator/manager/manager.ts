@@ -1,3 +1,12 @@
+import {
+  canRemember,
+  chooseMedia,
+  mediaRef,
+  recover,
+  reference,
+  type LocalHandle,
+  type Reference,
+} from './local-media';
 import { Youtube } from './youtube';
 import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
@@ -94,25 +103,18 @@ export class Manager implements OnDestroy {
   );
   readonly usage = signal<{ key: string; calls: number; limit: number }[]>([]);
   private source?: Window | null;
-  readonly accountOpen = signal(false);
+  previewTemplate?: { name: string; body: string };
   get saveLabel() {
     return this.server ? (this.server.pending ? this.t.saving : this.t.synced) : this.t.saved;
   }
-  async account() {
-    this.accountOpen.update((x) => !x);
-    if (!this.accountOpen()) return;
+  async account(admin: boolean) {
     try {
-      const [sessions, usage] = await Promise.all(
-        ['/api/sessions', '/api/usage'].map(async (path) => {
-          const r = await fetch(path);
-          if (!r.ok) throw Error();
-          return r.json();
-        }),
-      );
-      this.sessions.set(sessions);
-      this.usage.set(usage);
+      const response = await fetch(admin ? '/api/usage' : '/api/sessions');
+      if (!response.ok) throw Error();
+      if (admin) this.usage.set(await response.json());
+      else this.sessions.set(await response.json());
     } catch {
-      this.message.set(this.t.conflict);
+      this.message.set(this.t.loadError);
     }
   }
   async endSession(id: string, current: boolean) {
@@ -202,7 +204,7 @@ export class Manager implements OnDestroy {
     'bridge',
     'backup',
   ] as const;
-  view: (typeof this.tabs)[number] = 'queue';
+  view: 'sessions' | 'admin' | (typeof this.tabs)[number] = 'queue';
   db = empty();
   ready = signal(false);
   saved = signal('');
@@ -289,7 +291,7 @@ export class Manager implements OnDestroy {
   templateName = '';
   templateBody = '';
   yaml = '';
-  stage: Stage = 'planned';
+  stage: Stage | '' = '';
   note = '';
   filterDate = '';
   query = '';
@@ -612,7 +614,11 @@ export class Manager implements OnDestroy {
       else this.newPost();
       return;
     }
+    this.previewTemplate = undefined;
+    if (tab === 'sessions' || tab === 'admin') void this.account(tab === 'admin');
     this.view = tab;
+    if (tab === 'edit' && this.post && canRemember)
+      for (const k of kinds) void this.restoreFile(this.post, k);
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
   switchProfile(id: string) {
@@ -708,6 +714,7 @@ export class Manager implements OnDestroy {
     this.touch();
   }
   edit(item: Post, n?: Network) {
+    this.prompts.set({});
     this.post = item;
     this.network = n ?? this.selected[0];
     this.resetStatus();
@@ -715,7 +722,8 @@ export class Manager implements OnDestroy {
     this.go('edit');
   }
   resetStatus() {
-    this.stage = 'planned';
+    this.stage = '';
+    this.previewTemplate = undefined;
     this.note = '';
     this.message.set('');
   }
@@ -763,9 +771,10 @@ export class Manager implements OnDestroy {
     this.touch();
   }
   updateStatus() {
+    if (!this.stage || this.stage === (this.post?.states[this.network] || 'draft')) return;
     if (!record(this.db, this.post!, this.network, this.stage, this.note))
       return this.message.set(this.t.invalidState);
-    this.note = '';
+    this.resetStatus();
     this.touch();
     this.message.set(this.t.recorded);
   }
@@ -781,6 +790,7 @@ export class Manager implements OnDestroy {
   remove(p: Post) {
     if (!confirm(this.t.remove + ' · ' + (p.plan.titulo || this.t.draft) + '?')) return;
     this.release(p.id);
+    for (const k of kinds) this.remember(p, k, null);
     this.db.posts = this.db.posts.filter((x) => x !== p);
     if (this.post === p) this.post = undefined;
     this.go('queue');
@@ -804,9 +814,62 @@ export class Manager implements OnDestroy {
     for (const url of Object.values(this.files.get(id) ?? {})) URL.revokeObjectURL(url);
     this.files.delete(id);
   }
-  attach(kind: Kind, input?: HTMLInputElement) {
+  readonly canRemember = canRemember;
+  readonly prompts = signal<Partial<Record<Kind, Reference>>>({});
+  readonly temporary = new Set<string>();
+  private fileKey(p: Post, k: Kind) {
+    return JSON.stringify([this.server?.account || 'local', p.id, k]);
+  }
+  private remember(p: Post, k: Kind, ref: Reference | null) {
+    const key = this.fileKey(p, k);
+    this.temporary.delete(key);
+    if (this.post === p) this.prompts.update((v) => ({ ...v, [k]: undefined }));
+    if (!canRemember) return;
+    if (!ref && p.files[k]) this.temporary.add(key);
+    void mediaRef(key, ref).catch(() => {
+      this.temporary.add(key);
+      this.prompts.update((v) => ({ ...v }));
+    });
+  }
+  transient(p: Post, k: Kind) {
+    return this.temporary.has(this.fileKey(p, k));
+  }
+  private closed = false;
+  async restoreFile(p: Post, k: Kind, prompt?: Reference) {
+    const name = p.files[k];
+    if (!name || this.files.get(p.id)?.[k] || this.transient(p, k)) return;
+    try {
+      const ref = prompt ?? (await mediaRef(this.fileKey(p, k)));
+      if (!ref || ref.name !== name) return;
+      const file = await recover(ref, !!prompt);
+      if (this.closed || this.post !== p || p.files[k] !== name || this.urls[k]) return;
+      if (file && file !== 'prompt') {
+        this.files.set(p.id, { ...this.urls, [k]: URL.createObjectURL(file) });
+      }
+      this.prompts.update((v) => ({ ...v, [k]: file === 'prompt' ? ref : undefined }));
+    } catch {
+      if (this.post === p) this.prompts.update((v) => ({ ...v, [k]: undefined }));
+    }
+  }
+  async pickMedia(input: HTMLInputElement, kind?: Kind) {
+    if (!canRemember) {
+      input.click();
+      return;
+    }
+    const post = this.post;
+    try {
+      const list = await chooseMedia(kind ? this.t[kind] : this.t.batch, kind);
+      if (kind) {
+        if (post && post === this.post && list.length) this.attach(kind, undefined, list[0]);
+      } else await this.batch(input, list);
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      input.click();
+    }
+  }
+  attach(kind: Kind, input?: HTMLInputElement, picked?: { handle: LocalHandle; file: File }) {
     const p = this.post!,
-      file = input?.files?.[0],
+      file = picked?.file ?? input?.files?.[0],
       urls = this.urls;
     if (input) input.value = '';
     if (input && !file) return;
@@ -817,10 +880,11 @@ export class Manager implements OnDestroy {
     else delete urls[kind];
     this.files.set(p.id, urls);
     p.files[kind] = file?.name ?? '';
+    this.remember(p, kind, picked ? reference(picked.handle, picked.file) : null);
     this.touch();
   }
-  async batch(input: HTMLInputElement) {
-    const files = Array.from(input.files ?? []);
+  async batch(input: HTMLInputElement, picked?: { handle: LocalHandle; file: File }[]) {
+    const files = picked?.map((x) => x.file) ?? Array.from(input.files ?? []);
     input.value = '';
     if (!files.length) return;
     const selectedProfile = this.active;
@@ -849,6 +913,8 @@ export class Manager implements OnDestroy {
           const file = group[k];
           if (file) {
             post.files[k] = file.name;
+            const handle = picked?.find((x) => x.file === file)?.handle;
+            this.remember(post, k, handle ? reference(handle, file) : null);
             urls[k] = URL.createObjectURL(file);
           }
         }
@@ -967,6 +1033,7 @@ export class Manager implements OnDestroy {
     }
   }
   ngOnDestroy() {
+    this.closed = true;
     window.removeEventListener('beforeunload', this.beforeLeave);
     window.removeEventListener('message', this.receive);
     if (this.icon) {
