@@ -34,6 +34,8 @@ import {
 } from './youtube-data';
 import {
   calls,
+  publishPath,
+  serverGrant,
   authorize,
   loadGoogle,
   identity,
@@ -55,6 +57,7 @@ interface Account {
   incomplete?: boolean;
   reports?: Map<string, Partial<Day> | 'loading' | 'failed'>;
   days: Day[];
+  samples?: Sample[];
   issue: string;
 }
 const prefix = 'social.yt.v1.';
@@ -165,7 +168,15 @@ export class Youtube implements OnDestroy, OnChanges {
       interactions: this.l('Interações', 'Interactions', 'Interacciones'),
     };
   }
+  private lastWorkspace?: Workspace;
   ngOnChanges() {
+    if (this.backend && this.db && this.lastWorkspace !== this.db) {
+      this.lastWorkspace = this.db;
+      this.savedChannels = this.savedChannels.map((row) => {
+        const link = this.db.bindings?.find((b) => b.id === row.id);
+        return { ...row, alias: link?.alias ?? '', localId: link?.localId ?? '' };
+      });
+    }
     if (this.visible && this.editor && this.draft) {
       const p = this.draft;
       const c = destination(p, this.profile, 'YouTube');
@@ -299,7 +310,7 @@ export class Youtube implements OnDestroy, OnChanges {
       });
   }, 900000);
   constructor() {
-    this.storeChannels(this.savedChannels);
+    if (!this.backend) this.storeChannels(this.savedChannels);
     for (const k of Object.keys(localStorage).filter(
       (k) => k.startsWith(prefix) && k.includes('/'),
     )) {
@@ -341,7 +352,7 @@ export class Youtube implements OnDestroy, OnChanges {
       const errors: string[] = [];
       for (const row of rows) {
         const auth: Auth = { serverId: row.id, token: '', until: Number.MAX_SAFE_INTEGER };
-        const saved = this.saved(row.id);
+        const saved = this.db.bindings?.find((b) => b.id === row.id) ?? this.saved(row.id);
         try {
           const info = await identity(auth);
           if (info.id !== row.id) throw Error('channel');
@@ -352,7 +363,7 @@ export class Youtube implements OnDestroy, OnChanges {
           this.accounts.push(account);
           await this.sync(account, true);
         } catch (e) {
-          if (!saved)
+          if (!this.saved(row.id))
             this.storeChannels(
               upsert(this.savedChannels, {
                 ...row,
@@ -374,10 +385,6 @@ export class Youtube implements OnDestroy, OnChanges {
         this.accounts[0];
       if (selected) this.choose(selected);
       this.error.set(errors.join(' · '));
-      if (rows.length)
-        void loadGoogle()
-          .then(() => this.ready.set(true))
-          .catch(() => this.ready.set(false));
     });
   }
   logout() {
@@ -570,6 +577,17 @@ export class Youtube implements OnDestroy, OnChanges {
       ? this.report(this.selected!, this.days, shift(s.start, -1), this.video?.id)
       : undefined;
   }
+  private videoSamples: Sample[] = [];
+  private async samples(id: string, video = ''): Promise<Sample[]> {
+    try {
+      const r = await fetch(
+        '/api/channels/' + encodeURIComponent(id) + '/samples?video=' + encodeURIComponent(video),
+      );
+      return r.ok ? await r.json() : [];
+    } catch {
+      return [];
+    }
+  }
   get deltas() {
     const c = this.current!;
     return differences(
@@ -579,7 +597,9 @@ export class Youtube implements OnDestroy, OnChanges {
             views: Math.max(0, (c.counts.views ?? 0) - h * 5),
             subs: c.counts.subs && c.counts.subs - Math.round(h / 4),
           }))
-        : history(this.selected!.info.id, this.video?.id),
+        : this.backend
+          ? ((this.video ? this.videoSamples : this.selected!.samples) ?? [])
+          : history(this.selected!.info.id, this.video?.id),
       c.counts,
     );
   }
@@ -685,7 +705,9 @@ export class Youtube implements OnDestroy, OnChanges {
     this.tab = 'home';
   }
   private readonly directoryKey = prefix + 'channels';
-  savedChannels = readDirectory(localStorage.getItem(this.directoryKey));
+  savedChannels: SavedChannel[] = this.backend
+    ? []
+    : readDirectory(localStorage.getItem(this.directoryKey));
   pending?: Account;
   expected?: SavedChannel;
   editing?: SavedChannel;
@@ -710,7 +732,7 @@ export class Youtube implements OnDestroy, OnChanges {
     return this.savedChannels.find((c) => c.id === id);
   }
   private storeChannels(rows: SavedChannel[]) {
-    localStorage.setItem(this.directoryKey, JSON.stringify(rows));
+    if (!this.backend) localStorage.setItem(this.directoryKey, JSON.stringify(rows));
     this.savedChannels = rows;
   }
   private reason(e: unknown) {
@@ -821,6 +843,13 @@ export class Youtube implements OnDestroy, OnChanges {
     )
       throw Error('channel');
     this.storeChannels(upsert(this.savedChannels, row));
+    if (this.backend) {
+      this.db.bindings = [
+        ...(this.db.bindings ?? []).filter((link) => link.id !== row.id),
+        { id: row.id, alias: row.alias, localId: row.localId },
+      ];
+      this.save.emit();
+    }
     this.cancelConnection();
     if (!a) return;
     if (a.auth) this.sessions.save(a.info.id, a.auth);
@@ -875,6 +904,10 @@ export class Youtube implements OnDestroy, OnChanges {
     for (const key of Object.keys(localStorage))
       if (key.startsWith(this.uploadKey(row.id, ''))) localStorage.removeItem(key);
     this.storeChannels(this.savedChannels.filter((c) => c.id !== row.id));
+    if (this.backend && this.db.bindings) {
+      this.db.bindings = this.db.bindings.filter((link) => link.id !== row.id);
+      this.save.emit();
+    }
     for (const key of Object.keys(localStorage))
       if (key.startsWith(historyKey(row.id))) localStorage.removeItem(key);
     const a = this.account(row.id);
@@ -924,7 +957,8 @@ export class Youtube implements OnDestroy, OnChanges {
     a.issue = '';
     a.reports = undefined;
     a.incomplete = true;
-    this.remember(a);
+    if (auth.serverId) a.samples = await this.samples(a.info.id);
+    else this.remember(a);
     try {
       await this.page(a, false);
     } catch (e) {
@@ -962,7 +996,7 @@ export class Youtube implements OnDestroy, OnChanges {
     a.incomplete = result.missing || (more && !!a.incomplete);
     a.next = result.next;
     a.list = more ? [...a.list, ...result.items] : result.items;
-    for (const v of result.items) this.remember(a, v);
+    if (!this.backend) for (const v of result.items) this.remember(a, v);
   }
   open(v: Entity) {
     this.tab = 'home';
@@ -974,6 +1008,7 @@ export class Youtube implements OnDestroy, OnChanges {
     this.video = v;
     this.videoDays = [];
     const a = this.selected!;
+    this.videoSamples = a.auth?.serverId ? await this.samples(a.info.id, v.id) : [];
     this.videoDays = a.auth
       ? await daily(a.auth, a.info.id, v.id)
       : a.days.map((d) => ({ ...d, views: Math.floor(d.views / 10) }));
@@ -1044,6 +1079,13 @@ export class Youtube implements OnDestroy, OnChanges {
     void this.run(() =>
       navigator.locks.request(key, { ifAvailable: true }, async (lock) => {
         if (!lock) throw Error('Upload');
+        if (this.backend) {
+          const res = await fetch(publishPath(this.selected!.info.id, p.id) + 'pending', {
+            method: 'DELETE',
+            headers: { 'X-SchizoSync': '1' },
+          });
+          if (!res.ok) throw Error('API ' + res.status);
+        }
         if (localStorage.getItem(key)?.startsWith('pending:')) localStorage.removeItem(key);
         if (this.interrupted?.key === key) this.interrupted = undefined;
         this.progress.set(null);
@@ -1117,7 +1159,9 @@ export class Youtube implements OnDestroy, OnChanges {
         )
       )
         return;
-      const auth = await authorize(this.client, true, !!urls.srt);
+      const auth = this.backend
+        ? await serverGrant(a.info.id, p.id, !!urls.srt)
+        : await authorize(this.client, true, !!urls.srt);
       const get = async (url: string) => {
         if (!url.startsWith('blob:')) throw Error('URL');
         return (await fetch(url)).blob();
@@ -1190,7 +1234,7 @@ export class Youtube implements OnDestroy, OnChanges {
           localStorage.setItem(key, result.id);
           this.interrupted = undefined;
         } catch (e) {
-          if (!state.location && !state.uncertain) localStorage.removeItem(key);
+          if (!this.backend && !state.location && !state.uncertain) localStorage.removeItem(key);
           else if (state.location && !state.uncertain) this.interrupted = state;
           else this.interrupted = undefined;
           this.receipt = this.l(
@@ -1239,7 +1283,9 @@ export class Youtube implements OnDestroy, OnChanges {
       if (!a.auth || a.info.id !== this.lastChannel) return;
       const auth =
         this.retry.srt || this.retry.cover
-          ? await authorize(this.client, true, !!this.retry.srt)
+          ? this.backend
+            ? await serverGrant(a.info.id, this.lastPost, !!this.retry.srt)
+            : await authorize(this.client, true, !!this.retry.srt)
           : a.auth;
       if ((await identity(auth)).id !== this.lastChannel) throw Error('channel');
       await this.verify(auth);

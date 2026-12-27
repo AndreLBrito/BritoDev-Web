@@ -36,7 +36,7 @@
         }
       </div>
     } @else if (!editor && localDev) {
-      <a [href]="'https://localhost:7282/' + lang + '/social-manager/#youtube'"
+      <a [href]="'https://localhost:7282/' + lang.toLowerCase() + '/social-manager/#youtube'"
         >{{
           l(
             'Abrir painel com conexão persistente',

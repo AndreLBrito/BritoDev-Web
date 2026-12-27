@@ -64,6 +64,7 @@ const event = z.strictObject({
 });
 const schema = z.strictObject({
   version: z.literal(1),
+  bindings: z.array(z.strictObject({ id: text, alias: text, localId: text })).optional(),
   languages: z.array(text).default([]),
   active: text,
   profiles: z.array(profile),

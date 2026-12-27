@@ -32,4 +32,22 @@ Entre com a conta pessoal. Depois use **Conectar canal do YouTube** para cada id
 - `DELETE /api/channels/{id}` remove o vínculo local. A revogação no Google é separada.
 - `POST /api/logout` encerra a sessão local.
 
-As operações de escrita exigem o cabeçalho `X-SchizoSync: 1`. O frontend permanece independente. O envio ainda usa a autorização separada do navegador e requer a origem JavaScript https://localhost:7282 no cliente Google. Ainda faltam migrações versionadas, isolamento por perfil, revogação remota e configuração de produção.
+As operações de escrita exigem o cabeçalho `X-SchizoSync: 1`. A aplicação está restrita a desenvolvimento.
+
+## Conta e sincronização
+
+Em **Sessões e consumo**, confira as sessões autenticadas e encerre a atual ou outra sessão. A sessão dura até 14 dias. O encerramento de sessão preserva os vínculos do YouTube e a coleta. Para excluir o vínculo use Configurações do YouTube no painel.
+
+O documento JSONB da conta inclui perfis, vínculos, preferências de canal, modelos, rascunhos, datas, estados e histórico. Cada gravação verifica a conta e a revisão. Reabra a página para carregar edições de outro dispositivo. Se outra aba gravou primeiro, baixe o backup do trabalho local antes de atualizar. Vídeos, capas e legendas continuam locais e precisam ser anexados novamente após recarregar.
+
+Em **Backup**, com os dois endereços em execução, escolha **Importar do navegador · 4282** para trazer os dados de http://127.0.0.1:4282. Autorize a transferência no navegador original e confira a prévia. A opção 7282 lê o IndexedDB anterior da própria origem HTTPS. A confirmação substitui o espaço da conta. Exporte uma cópia antes se já houver conteúdo. Para outras origens, use exportação e importação JSON.
+
+## Coleta e limites
+
+Com o processo .NET e PostgreSQL ligados, o serviço coleta totais por canal e pelos 50 vídeos mais recentes a cada 15 minutos. Retém 30 dias de amostras. As diferenças de 12, 24 e 48 horas precisam de uma amostra próxima do início de cada janela. Suspensão do computador ou acesso revogado podem gerar lacunas. Os relatórios têm cache de dez minutos.
+
+Os limites locais diários são configuráveis em Budget:reports, Budget:data e Budget:upload. Contam chamadas de relatórios, consultas da Data API e operações de início de envio e anexos. Os blocos de mídia não consomem esse contador. A janela usa a data do Pacífico. Esses limites não representam o saldo oficial de unidades de cota do Google Cloud.
+
+## Publicação
+
+O botão de envio pede autorização de escrita em janela separada. Usa o mesmo retorno OAuth de YouTube com escopos temporários, vinculados à sessão e ao canal. O servidor encaminha blocos ao Google, protege o endereço retomável no banco e evita duplicar envios por rascunho e canal. Mantenha a aba aberta até concluir a transferência e os anexos. A programação usa a data nativa do YouTube. Confira no Studio antes de descartar qualquer envio interrompido.

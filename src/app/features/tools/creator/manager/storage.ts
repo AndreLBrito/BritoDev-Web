@@ -46,3 +46,35 @@ export class BrowserRepository implements WorkspaceRepository {
     });
   }
 }
+
+export const serverMode = location.origin === 'https://localhost:7282';
+export class ServerRepository implements WorkspaceRepository {
+  account = '';
+  revision = 0;
+  pending = 0;
+  private queue = Promise.resolve();
+  async load() {
+    const response = await fetch('/api/workspace', { redirect: 'error' });
+    if (!response.ok) throw Error(String(response.status));
+    const row = await response.json();
+    this.account = row.account;
+    this.revision = row.revision;
+    return row.data ? restore(row.data) : empty();
+  }
+  save(workspace: Workspace) {
+    const data = structuredClone(workspace);
+    this.pending++;
+    this.queue = this.queue.then(async () => {
+      const response = await fetch('/api/workspace', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-SchizoSync': '1' },
+        body: JSON.stringify({ account: this.account, revision: this.revision, data }),
+        redirect: 'error',
+        keepalive: JSON.stringify(data).length < 20000,
+      });
+      if (!response.ok) throw Error(String(response.status));
+      this.revision = (await response.json()).revision;
+    });
+    return this.queue.finally(() => this.pending--);
+  }
+}

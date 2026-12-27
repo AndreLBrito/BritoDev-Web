@@ -3,6 +3,7 @@ using System.Text.Json;
 
 public sealed class GoogleClient(HttpClient http, IConfiguration config)
 {
+  internal Task<HttpResponseMessage> Send(HttpRequestMessage request, CancellationToken ct) => http.SendAsync(request, ct);
   public const string TokenUrl = "https://oauth2.googleapis.com/token";
 
   internal async Task<JsonElement> Read(string url, string token, CancellationToken ct)

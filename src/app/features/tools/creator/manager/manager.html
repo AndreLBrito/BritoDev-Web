@@ -9,7 +9,9 @@
       <img src="icons/schizosync.png" alt="" width="36" height="36" />Schizo<span>Sync</span>
     </button>
 
-    <button class="primary" (click)="newPost()"><svg lucideArrowRight></svg>{{ t.new }}</button>
+    <button [disabled]="!!server && !server.account" class="primary" (click)="newPost()">
+      <svg lucideArrowRight></svg>{{ t.new }}
+    </button>
     <nav>
       @for (tab of tabs; track tab) {
         <button [class.active]="view === tab" (click)="go(tab)">
@@ -53,7 +55,7 @@
   <div class="main">
     <header>
       <div>
-        <small>{{ t.local }} · {{ zone }}</small>
+        <small>{{ server ? t.cloud : t.local }} · {{ zone }}</small>
         <h1>{{ view === 'youtube' ? 'YouTube Analytics' : t[view] }}<span>.</span></h1>
       </div>
       @if (view !== 'edit' && view !== 'profiles' && view !== 'youtube') {
@@ -68,7 +70,7 @@
         >
       }
       @if (view !== 'youtube' || warning()) {
-        <small>{{ warning() ? t.storage : saved() }}</small>
+        <small>{{ warning() ? (server ? t.conflict : t.storage) : saved() }}</small>
       }
     </header>
     @if (message()) {
@@ -76,7 +78,46 @@
         {{ message() }}<button [attr.aria-label]="t.close" (click)="message.set('')">×</button>
       </div>
     }
-    @if (ready()) {
+    @if (ready() && server && !server.account) {
+      <section class="welcome">
+        <h2>{{ t.cloud }}</h2>
+        <a href="/login">{{ t.serverLogin }} →</a>
+      </section>
+    } @else if (ready()) {
+      @if (server) {
+        <div class="row">
+          <button (click)="account()" [attr.aria-expanded]="accountOpen()">
+            {{ t.sessions }} {{ accountOpen() ? '−' : '+' }}
+          </button>
+          @if (!server.revision) {
+            <button (click)="go('backup')">{{ t.migrate }}</button>
+          }
+          @if (warning()) {
+            <button (click)="exportBackup()">{{ t.download }}</button>
+          }
+        </div>
+        @if (accountOpen()) {
+          <section>
+            <h2>{{ t.cloud }}</h2>
+            @for (session of sessions(); track session.id) {
+              <div class="row">
+                <small
+                  >{{ session.current ? t.thisSession : session.agent }} ·
+                  {{ session.expires | date: 'dd/MM/yyyy HH:mm' }}</small
+                ><button (click)="endSession(session.id, session.current)">{{ t.signOut }}</button>
+              </div>
+            }
+            <p>{{ t.dailyCalls }}</p>
+            @for (item of usage(); track item.key) {
+              <div class="row">
+                <span>{{ item.key }} · {{ item.calls }} / {{ item.limit }}</span
+                ><progress [max]="item.limit" [value]="item.calls"></progress>
+              </div>
+            }
+          </section>
+        }
+      }
+
       @if (view === 'queue') {
         @if (!profiles.length) {
           <section class="welcome">
@@ -739,7 +780,14 @@
         @case ('backup') {
           <section>
             <h2>{{ t.backup }} · v1</h2>
-            <p>{{ t.backupInfo }}</p>
+            <p>{{ server ? t.cloudBackup : t.backupInfo }}</p>
+            @if (server) {
+              <p>{{ t.browserFiles }}</p>
+              <div class="row">
+                <button (click)="migrate(true)">{{ t.migrate }} · 4282</button
+                ><button (click)="migrate(false)">{{ t.migrate }} · 7282</button>
+              </div>
+            }
             <div class="row">
               <button class="primary" (click)="exportBackup()">{{ t.download }}</button>
               <input

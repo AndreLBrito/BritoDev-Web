@@ -1,6 +1,7 @@
 import { Youtube } from './youtube';
+import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -30,7 +31,12 @@ import {
   calendar,
   type Network,
 } from '../plan';
-import { BrowserRepository, type WorkspaceRepository } from './storage';
+import {
+  serverMode,
+  ServerRepository,
+  BrowserRepository,
+  type WorkspaceRepository,
+} from './storage';
 import {
   groupFiles,
   empty,
@@ -58,6 +64,7 @@ import { words } from './words';
 @Component({
   selector: 'app-manager',
   imports: [
+    DatePipe,
     FormsModule,
     Youtube,
     NgTemplateOutlet,
@@ -80,7 +87,96 @@ export class Manager implements OnDestroy {
   readonly i18n = inject(LanguageService);
   readonly lang = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
   readonly t = words(this.lang);
-  readonly repository: WorkspaceRepository = new BrowserRepository();
+  readonly server = serverMode ? new ServerRepository() : undefined;
+  readonly repository: WorkspaceRepository = this.server ?? new BrowserRepository();
+  readonly sessions = signal<{ id: string; current: boolean; agent: string; expires: string }[]>(
+    [],
+  );
+  readonly usage = signal<{ key: string; calls: number; limit: number }[]>([]);
+  private source?: Window | null;
+  readonly accountOpen = signal(false);
+  get saveLabel() {
+    return this.server ? (this.server.pending ? this.t.saving : this.t.synced) : this.t.saved;
+  }
+  async account() {
+    this.accountOpen.update((x) => !x);
+    if (!this.accountOpen()) return;
+    try {
+      const [sessions, usage] = await Promise.all(
+        ['/api/sessions', '/api/usage'].map(async (path) => {
+          const r = await fetch(path);
+          if (!r.ok) throw Error();
+          return r.json();
+        }),
+      );
+      this.sessions.set(sessions);
+      this.usage.set(usage);
+    } catch {
+      this.message.set(this.t.conflict);
+    }
+  }
+  async endSession(id: string, current: boolean) {
+    if (!confirm(this.t.signOut + '?')) return;
+    try {
+      const r = await fetch(current ? '/api/logout' : '/api/sessions/' + id, {
+        method: current ? 'POST' : 'DELETE',
+        headers: { 'X-SchizoSync': '1' },
+      });
+      if (!r.ok) throw Error();
+      if (current) location.reload();
+      else this.sessions.update((rows) => rows.filter((row) => row.id !== id));
+    } catch {
+      this.message.set(this.t.conflict);
+    }
+  }
+  private beforeLeave = (event: BeforeUnloadEvent) => {
+    if (this.server?.pending) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+  };
+  private receive = (event: MessageEvent) => {
+    if (
+      !this.server?.account ||
+      !this.source ||
+      event.source !== this.source ||
+      event.origin !== 'http://127.0.0.1:4282' ||
+      event.data?.type !== 'workspace-transfer'
+    )
+      return;
+    this.source = null;
+    try {
+      this.backup = restore(event.data.workspace);
+      if (!this.backup.profiles.length && !this.backup.posts.length && !this.backup.events.length) {
+        this.backup = undefined;
+        this.message.set(this.t.emptyBrowser);
+        return;
+      }
+      this.message.set(this.t.imported);
+    } catch {
+      this.message.set(this.t.conflict);
+    }
+  };
+  async migrate(old: boolean) {
+    if (old) {
+      this.source = window.open(
+        'http://127.0.0.1:4282/' + this.lang.toLowerCase() + '/social-manager/#transfer',
+        '_blank',
+      );
+      return;
+    }
+    try {
+      this.backup = await new BrowserRepository().load();
+      if (!this.backup.profiles.length && !this.backup.posts.length && !this.backup.events.length) {
+        this.backup = undefined;
+        this.message.set(this.t.emptyBrowser);
+        return;
+      }
+      this.message.set(this.t.imported);
+    } catch {
+      this.message.set(this.t.storage);
+    }
+  }
   readonly media = media.subtitles[this.lang].path;
   readonly images = images.editor[this.lang].path;
   readonly links = {
@@ -213,13 +309,37 @@ export class Manager implements OnDestroy {
     this.i18n.setLanguage(this.lang);
     this.i18n.setPage('manager');
     if (location.hash === '#youtube') this.view = 'youtube';
+    window.addEventListener('beforeunload', this.beforeLeave);
+    window.addEventListener('message', this.receive);
     this.repository
       .load()
       .then((data) => {
         this.db = data;
-        this.saved.set(this.t.saved);
+        if (
+          !this.server &&
+          location.hash === '#transfer' &&
+          window.opener &&
+          confirm(this.t.transfer)
+        ) {
+          window.opener.postMessage(
+            {
+              type: 'workspace-transfer',
+              workspace: {
+                ...data,
+                bindings: readDirectory(localStorage.getItem('social.yt.v1.channels')).map(
+                  ({ id, alias, localId }) => ({ id, alias, localId }),
+                ),
+              },
+            },
+            'https://localhost:7282',
+          );
+          window.close();
+        }
+        this.saved.set(this.saveLabel);
       })
-      .catch(() => this.warning.set(true))
+      .catch((e) => {
+        if (e?.message !== '401') this.warning.set(true);
+      })
       .finally(() => this.ready.set(true));
   }
   get active() {
@@ -397,9 +517,9 @@ export class Manager implements OnDestroy {
             this.warning.set(true);
             throw Error();
           }
-          this.saved.set(this.t.saved);
+          this.saved.set(this.saveLabel);
           result = 'saved';
-          this.message.set(this.t.saved + ' · ' + r.profile.name);
+          this.message.set(this.saveLabel + ' · ' + r.profile.name);
         } catch {
           this.message.set(this.t.invalidAI);
         }
@@ -476,7 +596,7 @@ export class Manager implements OnDestroy {
     this.saved.set(this.t.saving);
     this.repository
       .save(this.db)
-      .then(() => this.saved.set(this.t.saved))
+      .then(() => this.saved.set(this.saveLabel))
       .catch(() => this.warning.set(true));
   }
   touch() {
@@ -828,12 +948,13 @@ export class Manager implements OnDestroy {
       .join(', ');
   }
   async replace() {
-    if (!this.backup || !confirm(this.t.replace)) return;
+    if (!this.backup || !confirm(this.server ? this.t.replaceServer : this.t.replace)) return;
     const data = this.backup;
     try {
       await this.repository.save(data);
       this.releaseFiles();
       this.db = data;
+      this.saved.set(this.saveLabel);
       this.post = undefined;
       this.backup = undefined;
       this.editingChannel = undefined;
@@ -846,6 +967,8 @@ export class Manager implements OnDestroy {
     }
   }
   ngOnDestroy() {
+    window.removeEventListener('beforeunload', this.beforeLeave);
+    window.removeEventListener('message', this.receive);
     if (this.icon) {
       this.icon.type = 'image/svg+xml';
       this.icon.href = 'icons/favicon.svg';

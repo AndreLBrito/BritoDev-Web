@@ -56,7 +56,10 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
       if (resource == "channels") return Results.Ok(access.Identity);
       var url = Target(resource, id, query, access.Identity.GetProperty("items")[0]);
       if (url == null) return Results.BadRequest();
+      var reportKey = (owner, id, url);
+      if (resource == "reports" && cache.TryGetValue<JsonElement>(reportKey, out var cached)) return Results.Ok(cached);
       var result = await google.Read(url, access.Token, ct);
+      if (resource == "reports") cache.Set(reportKey, result, TimeSpan.FromMinutes(10));
       if (resource == "videos") return Results.Ok(new
       {
         items = result.GetProperty("items").EnumerateArray()
@@ -69,6 +72,7 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
       cache.Remove(key);
       return Results.Conflict(new { code = "reconnect" });
     }
+    catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.TooManyRequests) { return Results.StatusCode(429); }
     catch (HttpRequestException) { return Results.StatusCode(502); }
   }
 }

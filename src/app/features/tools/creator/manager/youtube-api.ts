@@ -2,6 +2,7 @@ import { transfer, type Transfer } from './youtube-transfer';
 import { measures, pacific, shift, type Day, type Sample } from './youtube-data';
 export interface Auth {
   serverId?: string;
+  post?: string;
   token: string;
   until: number;
 }
@@ -54,6 +55,44 @@ export function authorize(id: string, upload = false, captions = false) {
 const api = 'https://www.googleapis.com/youtube/v3/';
 const upload = 'https://www.googleapis.com/upload/youtube/v3/';
 export const calls = { data: 0, analytics: 0, upload: 0 };
+export function publishPath(id: string, post: string) {
+  return '/api/channels/' + encodeURIComponent(id) + '/publish/' + encodeURIComponent(post) + '/';
+}
+export function serverGrant(id: string, post: string, captions: boolean): Promise<Auth> {
+  return new Promise((resolve, reject) => {
+    const popup = window.open(
+      '/api/channels/' + encodeURIComponent(id) + '/publish/authorize?captions=' + captions,
+      '_blank',
+      'popup,width=530,height=720',
+    );
+    if (!popup) {
+      reject(Error('popup_failed'));
+      return;
+    }
+    const start = Date.now();
+    const cleanup = () => {
+      clearInterval(timer);
+      window.removeEventListener('message', onResult);
+    };
+    const onResult = (event: MessageEvent) => {
+      if (
+        event.source !== popup ||
+        event.origin !== location.origin ||
+        event.data !== 'schizo-authorized'
+      )
+        return;
+      cleanup();
+      resolve({ serverId: id, post, token: '', until: Date.now() + 45 * 60000 });
+    };
+    const timer = setInterval(() => {
+      if (popup.closed || Date.now() - start > 300000) {
+        cleanup();
+        reject(Error('popup_closed'));
+      }
+    }, 750);
+    window.addEventListener('message', onResult);
+  });
+}
 export async function request(auth: Auth, url: string, options: RequestInit = {}) {
   if (auth.until <= Date.now()) throw Error('401');
   calls[
@@ -64,7 +103,18 @@ export async function request(auth: Auth, url: string, options: RequestInit = {}
         : 'data'
   ]++;
   let res: Response;
-  if (auth.serverId) {
+  if (auth.serverId && auth.post && options.method === 'POST' && url.startsWith(upload)) {
+    const action = url.startsWith(upload + 'videos?')
+      ? 'start'
+      : url.startsWith(upload + 'thumbnails/')
+        ? 'cover'
+        : 'caption';
+    res = await fetch(publishPath(auth.serverId, auth.post) + action + new URL(url).search, {
+      ...options,
+      headers: { ...options.headers, 'X-SchizoSync': '1' },
+      redirect: 'error',
+    });
+  } else if (auth.serverId) {
     const target = new URL(url);
     const resource = target.pathname.split('/').at(-1);
     if (
@@ -258,7 +308,10 @@ export async function sendVideo(
       },
     );
     const location = init.headers.get('Location');
-    if (!location && video.size <= 64 * 1024 * 1024) {
+    if (a.serverId) {
+      if (!location || !a.post || !location.startsWith(publishPath(a.serverId, a.post)))
+        throw Error('Location');
+    } else if (!location && video.size <= 64 * 1024 * 1024) {
       state.uncertain = true;
       const boundary = crypto.randomUUID();
       const body = new Blob([
@@ -283,7 +336,7 @@ export async function sendVideo(
       progress(100);
       return data;
     }
-    if (!location || new URL(location).origin !== 'https://www.googleapis.com')
+    if (!location || (!a.serverId && new URL(location).origin !== 'https://www.googleapis.com'))
       throw Error('Location');
     state.location = location;
   }
@@ -295,9 +348,11 @@ export async function sendVideo(
       calls.upload++;
       const result = await fetch(location, {
         method: 'PUT',
-        headers: { ...headers, Authorization: 'Bearer ' + a.token },
+        headers: a.serverId
+          ? { ...headers, 'X-SchizoSync': '1' }
+          : { ...headers, Authorization: 'Bearer ' + a.token },
         body,
-        credentials: 'omit',
+        credentials: a.serverId ? 'same-origin' : 'omit',
         redirect: 'error',
         signal: AbortSignal.timeout(120000),
       }).catch((e) => {
@@ -326,6 +381,18 @@ export async function addCover(a: Auth, id: string, file: Blob) {
   });
 }
 export async function addCaption(a: Auth, id: string, file: Blob, language: string) {
+  if (a.serverId && a.post) {
+    const res = await fetch(
+      publishPath(a.serverId, a.post) +
+        'caption?videoId=' +
+        encodeURIComponent(id) +
+        '&language=' +
+        encodeURIComponent(language),
+      { method: 'POST', body: file, headers: { 'X-SchizoSync': '1' }, redirect: 'error' },
+    );
+    if (!res.ok) throw Error('SRT ' + res.status);
+    return;
+  }
   const boundary = crypto.randomUUID();
   const body = new Blob([
     '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n',

@@ -1,0 +1,119 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Npgsql;
+using NpgsqlTypes;
+
+public static class WorkspaceApi
+{
+  public static async Task Initialize(NpgsqlDataSource db)
+  {
+    await using var cmd = db.CreateCommand("""
+        CREATE TABLE IF NOT EXISTS workspaces(
+            owner_id text PRIMARY KEY, account uuid UNIQUE NOT NULL DEFAULT gen_random_uuid(),
+            revision bigint NOT NULL DEFAULT 0, document jsonb, updated timestamptz DEFAULT now());
+        CREATE TABLE IF NOT EXISTS sessions(
+            id uuid PRIMARY KEY, owner_id text NOT NULL, agent text NOT NULL, seen timestamptz NOT NULL DEFAULT now(),
+            expires timestamptz NOT NULL);
+        CREATE TABLE IF NOT EXISTS measurements(
+            owner_id text NOT NULL, channel_id text NOT NULL, video text NOT NULL, sampled timestamptz NOT NULL,
+            views bigint, subs bigint, likes bigint, comments bigint,
+            PRIMARY KEY(owner_id,channel_id,video,sampled),
+            FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
+        CREATE TABLE IF NOT EXISTS api_usage(day date NOT NULL, category text NOT NULL, calls integer NOT NULL, PRIMARY KEY(day,category));
+        CREATE TABLE IF NOT EXISTS publications(
+            owner_id text NOT NULL, channel_id text NOT NULL, post uuid NOT NULL, transfer uuid NOT NULL UNIQUE,
+            destination text, video_id text, created timestamptz DEFAULT now(),
+            PRIMARY KEY(owner_id,channel_id,post),
+            FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
+        DELETE FROM sessions WHERE expires<now();
+        """);
+    await cmd.ExecuteNonQueryAsync();
+  }
+
+  public static string Owner(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+  public static Guid Session(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue("sid")!);
+  public static async Task Register(ClaimsPrincipal user, HttpContext ctx)
+  {
+    var id = Guid.NewGuid();
+    var agent = ctx.Request.Headers.UserAgent.ToString();
+    await using var cmd = ctx.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+        INSERT INTO sessions(id,owner_id,agent,expires) VALUES($1,$2,$3,now()+interval '14 days')
+        """);
+    cmd.Parameters.AddWithValue(id);
+    cmd.Parameters.AddWithValue(Owner(user));
+    cmd.Parameters.AddWithValue(agent[..Math.Min(agent.Length, 200)]);
+    await cmd.ExecuteNonQueryAsync(ctx.RequestAborted);
+    ((ClaimsIdentity)user.Identity!).AddClaim(new Claim("sid", id.ToString()));
+  }
+
+  public static async Task Validate(CookieValidatePrincipalContext c)
+  {
+    if (c.Principal?.FindFirst("sid") == null)
+    {
+      await Register(c.Principal!, c.HttpContext);
+      c.ShouldRenew = true;
+      return;
+    }
+    await using var cmd = c.HttpContext.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+    "SELECT 1 FROM sessions WHERE id=$1 AND owner_id=$2 AND expires>now()");
+    cmd.Parameters.AddWithValue(Session(c.Principal));
+    cmd.Parameters.AddWithValue(Owner(c.Principal));
+    if (await cmd.ExecuteScalarAsync(c.HttpContext.RequestAborted) == null) c.RejectPrincipal();
+  }
+
+  public static void Map(RouteGroupBuilder api)
+  {
+    api.MapGet("/workspace", async (ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct) =>
+    {
+      await using var ensure = db.CreateCommand("INSERT INTO workspaces(owner_id) VALUES($1) ON CONFLICT DO NOTHING");
+      ensure.Parameters.AddWithValue(Owner(user));
+      await ensure.ExecuteNonQueryAsync(ct);
+      await using var cmd = db.CreateCommand("""
+            SELECT json_build_object('account',account,'revision',revision,'data',document)::text FROM workspaces WHERE owner_id=$1
+            """);
+      cmd.Parameters.AddWithValue(Owner(user));
+      return Results.Content((string)(await cmd.ExecuteScalarAsync(ct))!, "application/json");
+    });
+    api.MapPut("/workspace", async (Update update, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct) =>
+    {
+      var data = update.Data;
+      if (data.ValueKind != JsonValueKind.Object || !data.TryGetProperty("version", out var v) || v.ToString() != "1" ||
+          new[] { "profiles", "posts", "events", "languages" }.Any(k => !data.TryGetProperty(k, out var a) || a.ValueKind != JsonValueKind.Array)
+          || !data.TryGetProperty("active", out var active) || active.ValueKind != JsonValueKind.String) return Results.BadRequest();
+      await using var cmd = db.CreateCommand("""
+            UPDATE workspaces SET document=$1,revision=revision+1,updated=now()
+            WHERE owner_id=$2 AND account=$3 AND revision=$4 RETURNING revision
+            """);
+      cmd.Parameters.AddWithValue(NpgsqlDbType.Jsonb, data.GetRawText());
+      cmd.Parameters.AddWithValue(Owner(user)); cmd.Parameters.AddWithValue(update.Account); cmd.Parameters.AddWithValue(update.Revision);
+      return await cmd.ExecuteScalarAsync(ct) is long revision ? Results.Ok(new { revision }) : Results.Conflict();
+    });
+    api.MapGet("/sessions", async (ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct) =>
+    {
+      await using var cmd = db.CreateCommand("SELECT id,agent,expires FROM sessions WHERE owner_id=$1 AND expires>now() ORDER BY seen DESC");
+      cmd.Parameters.AddWithValue(Owner(user));
+      await using var rows = await cmd.ExecuteReaderAsync(ct);
+      List<object> sessions = [];
+      while (await rows.ReadAsync(ct)) sessions.Add(new { id = rows.GetGuid(0), agent = rows.GetString(1), expires = rows.GetDateTime(2), current = rows.GetGuid(0) == Session(user) });
+      return sessions;
+    });
+    api.MapDelete("/sessions/{id:guid}", async (Guid id, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct) =>
+    {
+      await End(db, user, id, ct);
+      return Results.NoContent();
+    });
+    api.MapPost("/logout", async (ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct) =>
+    {
+      await End(db, user, Session(user), ct);
+      return Results.SignOut(authenticationSchemes: [CookieAuthenticationDefaults.AuthenticationScheme]);
+    });
+  }
+  private static async Task End(NpgsqlDataSource db, ClaimsPrincipal user, Guid id, CancellationToken ct)
+  {
+    await using var cmd = db.CreateCommand("DELETE FROM sessions WHERE owner_id=$1 AND id=$2");
+    cmd.Parameters.AddWithValue(Owner(user)); cmd.Parameters.AddWithValue(id); await cmd.ExecuteNonQueryAsync(ct);
+  }
+  public record Update(Guid Account, long Revision, JsonElement Data);
+}

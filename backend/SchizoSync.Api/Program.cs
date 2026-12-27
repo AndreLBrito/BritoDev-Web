@@ -11,7 +11,9 @@ var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
 builder.Services.AddSingleton<Channels>();
-builder.Services.AddHttpClient<GoogleClient>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddTransient<CallBudget>();
+if (ready && builder.Configuration["Collection:Disabled"] != "true") builder.Services.AddHostedService<Collection>();
+builder.Services.AddHttpClient<GoogleClient>().AddHttpMessageHandler<CallBudget>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddMemoryCache(); builder.Services.AddScoped<YouTubeDashboard>(); builder.Services.AddAuthorization();
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -19,6 +21,9 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
       o.Cookie.Name = "__Host-SchizoSync";
       o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
       o.Cookie.SameSite = SameSiteMode.Lax;
+      o.SlidingExpiration = false;
+      o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext);
+      o.Events.OnValidatePrincipal = WorkspaceApi.Validate;
       o.ExpireTimeSpan = TimeSpan.FromDays(14);
       o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     });
@@ -48,6 +53,13 @@ if (ready)
       o.Events.OnRedirectToAuthorizationEndpoint = c =>
       {
         var url = QueryHelpers.AddQueryString(c.RedirectUri, "prompt", link ? "select_account consent" : "select_account");
+        if (c.Properties.Items.ContainsKey("publish"))
+        {
+          var uri = new Uri(url);
+          var fields = QueryHelpers.ParseQuery(uri.Query).ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+          fields["scope"] = "https://www.googleapis.com/auth/youtube.readonly https://www.googleapis.com/auth/youtube.upload" + (c.Properties.Items["captions"] == "1" ? " https://www.googleapis.com/auth/youtube.force-ssl" : "");
+          c.Response.Redirect(QueryHelpers.AddQueryString(uri.GetLeftPart(UriPartial.Path), fields)); return Task.CompletedTask;
+        }
         c.Response.Redirect(link ? QueryHelpers.AddQueryString(url, "access_type", "offline") : url);
         return Task.CompletedTask;
       };
@@ -65,15 +77,23 @@ if (ready)
         }
         var login = await c.HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         var owner = login.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrWhiteSpace(owner) || owner != c.Properties.Items["owner"] || string.IsNullOrWhiteSpace(c.RefreshToken))
+        if (string.IsNullOrWhiteSpace(owner) || owner != c.Properties.Items["owner"])
           throw new InvalidOperationException("Autorização incompleta.");
         var result = await google.Mine(c.AccessToken!, ct);
+        if (c.Properties.Items.TryGetValue("publish", out var expected))
+        {
+          if (result.Channel.Id != expected || c.Properties.Items["session"] != WorkspaceApi.Session(login.Principal!).ToString()) throw new InvalidOperationException("Canal inválido");
+          services.GetRequiredService<IMemoryCache>().Set(("publish", WorkspaceApi.Session(login.Principal!), expected), c.AccessToken!, TimeSpan.FromMinutes(45));
+          return;
+        }
+        if (string.IsNullOrWhiteSpace(c.RefreshToken)) throw new InvalidOperationException();
         await services.GetRequiredService<Channels>().Save(owner, result.Channel, c.RefreshToken, ct); services.GetRequiredService<IMemoryCache>().Remove((owner, result.Channel.Id));
       };
       if (link) o.Events.OnTicketReceived = c =>
       {
         c.HandleResponse();
-        c.Response.Redirect("/pt-br/social-manager/#youtube");
+        if (c.Properties!.Items.ContainsKey("publish")) c.Response.Redirect("/authorized");
+        else c.Response.Redirect("/pt-br/social-manager/#youtube");
         return Task.CompletedTask;
       };
       o.Events.OnRemoteFailure = c =>
@@ -88,6 +108,7 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
   throw new InvalidOperationException("API em desenvolvimento local.");
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
+await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 app.UseExceptionHandler(error => error.Run(c => Results.Problem(statusCode: 500).ExecuteAsync(c)));
 app.Use(async (c, next) =>
 {
@@ -121,11 +142,14 @@ app.MapGet("/", (HttpContext c) => Results.Content(
     (!ready ? "Configure Google:ClientSecret no User Secrets." : c.User.Identity?.IsAuthenticated == true ?
     "<a href='/pt-br/social-manager/#youtube'>Painel</a> · <a href='/connect'>Conectar canal do YouTube</a> · <a href='/api/channels'>Canais</a>" :
     "<a href='/login'>Entrar com Google</a>"), "text/html"));
+app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
 app.MapGet("/login", () => ready ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/pt-br/social-manager/#youtube" }, ["login"]) : Results.StatusCode(503));
 app.MapGet("/connect", (ClaimsPrincipal user) => ready ? Results.Challenge(
     new AuthenticationProperties { RedirectUri = "/", Items = { ["owner"] = Owner(user) } }, ["youtube"]) : Results.StatusCode(503)).RequireAuthorization();
 var api = app.MapGroup("/api").RequireAuthorization();
-api.MapPost("/logout", () => Results.SignOut(authenticationSchemes: [CookieAuthenticationDefaults.AuthenticationScheme]));
+WorkspaceApi.Map(api);
+Collection.Map(api);
+Publishing.Map(api);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
 api.MapGet("/channels/{id}/youtube/{resource}", (string id, string resource, ClaimsPrincipal user, HttpRequest request, YouTubeDashboard dashboard, CancellationToken ct) => dashboard.Read(Owner(user), id, resource, request.Query, ct));
 api.MapDelete("/channels/{id}", async (string id, ClaimsPrincipal user, Channels store, IMemoryCache cache, CancellationToken ct) => { cache.Remove((Owner(user), id)); return await store.Remove(Owner(user), id, ct) ? Results.NoContent() : Results.NotFound(); });

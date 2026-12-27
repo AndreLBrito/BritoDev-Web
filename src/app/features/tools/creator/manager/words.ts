@@ -1,4 +1,47 @@
 const labels = {
+  replaceServer: [
+    'Substituir os perfis, rascunhos e histórico da conta pela cópia selecionada?',
+    'Replace account profiles, drafts and history with this copy?',
+    '¿Reemplazar perfiles, borradores e historial de la cuenta con esta copia?',
+  ],
+  cloudBackup: [
+    'Confira a cópia antes de substituir os dados da conta. A origem permanece intacta.',
+    'Review the copy before replacing account data. The original stays intact.',
+    'Revisa la copia antes de reemplazar los datos. El original se conserva.',
+  ],
+  emptyBrowser: [
+    'Nenhum dado local encontrado.',
+    'No browser data found.',
+    'No se encontraron datos locales.',
+  ],
+  cloud: ['Conta SchizoSync', 'SchizoSync account', 'Cuenta SchizoSync'],
+  synced: ['Sincronizado', 'Synced', 'Sincronizado'],
+  conflict: [
+    'Sincronização interrompida. Baixe um backup antes de recarregar.',
+    'Sync stopped. Download a backup before reloading.',
+    'Sincronización detenida. Descarga una copia antes de recargar.',
+  ],
+  serverLogin: ['Entrar com Google', 'Sign in with Google', 'Entrar con Google'],
+  sessions: ['Sessões e consumo', 'Sessions and usage', 'Sesiones y consumo'],
+  signOut: ['Encerrar sessão', 'Sign out', 'Cerrar sesión'],
+  thisSession: ['Esta sessão', 'Current session', 'Esta sesión'],
+  migrate: ['Importar do navegador', 'Import from browser', 'Importar del navegador'],
+  transfer: [
+    'Enviar uma cópia para revisão na sua conta SchizoSync?',
+    'Send a copy to review in your SchizoSync account?',
+    '¿Enviar una copia para revisar en tu cuenta SchizoSync?',
+  ],
+  dailyCalls: [
+    'Chamadas de hoje · limite local do projeto',
+    'Calls today · local project limit',
+    'Llamadas de hoy · límite local del proyecto',
+  ],
+  browserFiles: [
+    'Arquivos de mídia continuam neste dispositivo.',
+    'Media files stay on this device.',
+    'Los archivos multimedia permanecen en este dispositivo.',
+  ],
+
   youtube: ['YouTube', 'YouTube', 'YouTube'],
   directAI: ['Gravação direta', 'Direct saving', 'Guardado directo'],
   directHelp: [
