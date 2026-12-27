@@ -350,3 +350,41 @@ option {
 .coverage b {
   color: var(--color-lime);
 }
+
+.publish-panel {
+  gap: 0.7rem;
+  margin: 0.5rem 0 1rem;
+  border-color: #b9f55855;
+}
+.publish-panel > .row,
+.publish-actions,
+.destination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.publish-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.publish-fields label,
+.publish-fields select {
+  min-width: 0;
+  width: 100%;
+}
+.publish-error {
+  padding: 0.7rem 1rem;
+  background: #ff766612;
+  border-left: 3px solid currentColor;
+}
+.publish-panel [role='status'] {
+  color: var(--color-lime);
+}
+@media (max-width: 640px) {
+  .publish-actions button {
+    width: 100%;
+  }
+}

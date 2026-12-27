@@ -50,4 +50,4 @@ Os limites locais diários são configuráveis em Budget:reports, Budget:data e 
 
 ## Publicação
 
-O botão de envio pede autorização de escrita em janela separada. Usa o mesmo retorno OAuth de YouTube com escopos temporários, vinculados à sessão e ao canal. O servidor encaminha blocos ao Google, protege o endereço retomável no banco e evita duplicar envios por rascunho e canal. Mantenha a aba aberta até concluir a transferência e os anexos. A programação usa a data nativa do YouTube. Confira no Studio antes de descartar qualquer envio interrompido.
+O primeiro envio pede autorização em janela separada. O servidor guarda o token de renovação protegido por conta e canal. Enviar legendas exige permissão adicional. Os próximos envios reutilizam a autorização enquanto estiver válida. O servidor encaminha blocos ao Google, protege o endereço retomável no banco e evita duplicar envios por rascunho e canal. Mantenha a aba aberta até concluir a transferência e os anexos. A programação usa a data nativa do YouTube. Confira no Studio antes de descartar qualquer envio interrompido.

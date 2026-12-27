@@ -12,6 +12,7 @@ public static class Publishing
   public static void Map(RouteGroupBuilder api)
   {
     var routes = api.MapGroup("/channels/{id}/publish");
+    routes.MapGet("/permission", async (string id, bool captions, ClaimsPrincipal user, PublishingAccess access, CancellationToken ct) => Results.Ok(new { authorized = await access.Token(WorkspaceApi.Owner(user), id, captions, ct) != null }));
     routes.MapGet("/authorize", async (string id, bool captions, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
     {
       var owner = WorkspaceApi.Owner(user);
@@ -27,7 +28,7 @@ public static class Publishing
     routes.MapMethods("/{post:guid}/{actionName}", ["POST", "PUT", "DELETE"], Send);
   }
   private static async Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
-      GoogleClient google, Channels channels, NpgsqlDataSource db, IMemoryCache cache, IDataProtectionProvider protection, CancellationToken ct)
+      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache, IDataProtectionProvider protection, CancellationToken ct)
   {
     var user = context.User;
     var owner = WorkspaceApi.Owner(user);
@@ -45,7 +46,8 @@ public static class Publishing
       await clear.ExecuteNonQueryAsync(ct);
       return Results.NoContent();
     }
-    if (!cache.TryGetValue<string>(("publish", WorkspaceApi.Session(user), id), out var token)) return Results.Unauthorized();
+    var token = await access.Token(owner, id, actionName == "caption", ct);
+    if (token == null) return Results.Unauthorized();
     var protector = protection.CreateProtector("upload.v1", owner, id, post.ToString());
     var init = actionName == "start" && request.Method == "POST";
     var chunk = request.Method == "PUT" && Guid.TryParse(actionName, out _);
@@ -115,6 +117,7 @@ public static class Publishing
       if (response.Headers.TryGetValues("Range", out var ranges)) context.Response.Headers.Range = ranges.First();
       return Results.StatusCode(308);
     }
+    if ((int)response.StatusCode is 401 or 403) cache.Remove(("publish", owner, id));
     if (!response.IsSuccessStatusCode)
     {
       if (init)

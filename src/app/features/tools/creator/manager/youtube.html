@@ -17,7 +17,7 @@
   @let refreshLabel = l('Atualizar', 'Refresh', 'Actualizar');
   @let connectLabel = l('Conectar canal', 'Connect channel', 'Conectar canal');
   @let detailTitle = l('Detalhes', 'Details', 'Detalles');
-  @if (error()) {
+  @if (error() && !editor) {
     <p role="alert">{{ error() }}</p>
   }
   @if (busy()) {
@@ -142,39 +142,54 @@
         }
       </section>
     } @else if (editor) {
-      <section>
+      <section class="publish-panel">
         <div class="row">
-          <h2>YouTube</h2>
+          <h2>{{ l('Publicar no YouTube', 'Publish on YouTube', 'Publicar en YouTube') }}</h2>
           <button (click)="go('settings'); configure.emit()">
             {{ selected && !sample ? settings : link }} ↗
           </button>
         </div>
         @if (selected; as a) {
           @if (!sample) {
-            <div class="row">
-              @for (ac of accounts; track ac.info.id) {
-                <button [class.active]="ac === a" (click)="choose(ac)">{{ ac.info.title }}</button>
-              }
-            </div>
-            <p>{{ profile?.name }} → {{ a.info.title }} · {{ a.info.handle }} · {{ a.info.id }}</p>
             @if (post; as p) {
-              <small>{{
-                l(
-                  'Envio sem notificação aos inscritos. Selecione a privacidade e confira o destino antes de autorizar.',
-                  'Subscribers will not be notified. Check visibility and destination before authorizing.',
-                  'Envío sin notificar a suscriptores. Revisa privacidad y destino antes de autorizar.'
-                )
-              }}</small>
               @if (!matches(p)) {
-                <p role="alert">{{ target(p).name }} ≠ {{ a.info.handle }} · {{ a.info.id }}</p>
+                <p role="alert">
+                  {{
+                    l(
+                      'Escolha o canal conectado que corresponde ao destino acima.',
+                      'Select the connected channel matching the destination above.',
+                      'Elige el canal conectado correspondiente al destino.'
+                    )
+                  }}
+                </p>
+                <div class="row">
+                  @for (ac of accounts; track ac.info.id) {
+                    <button [class.active]="a === ac" (click)="choose(ac)">
+                      {{ ac.info.title }}
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="destination">
+                  <b>{{ a.info.title }}</b> {{ a.info.handle }}
+                  <small
+                    >{{
+                      p.files.video ||
+                        l('Anexe o vídeo abaixo', 'Attach a video below', 'Adjunta el vídeo abajo')
+                    }}
+                    @if (p.files.cover) {
+                      · {{ p.files.cover }}
+                    }
+                    @if (p.files.srt) {
+                      · {{ p.files.srt }}
+                    }
+                  </small>
+                </div>
               }
-              <p>{{ fields(p).titulo }}</p>
-              <p class="description">{{ description(p) }}</p>
-              <p>{{ p.files.video }} · {{ p.files.cover }} · {{ p.files.srt }}</p>
-              <div class="row">
+              <div class="publish-fields">
                 <label
                   >{{ t.visibility
-                  }}<select [(ngModel)]="privacy">
+                  }}<select [(ngModel)]="privacy" (ngModelChange)="error.set('')">
                     <option value="private">{{ t.private }}</option>
                     <option value="unlisted">{{ t.unlisted }}</option>
                     <option value="public">{{ t.everyone }}</option>
@@ -194,28 +209,39 @@
                 }
               </div>
               @if (privacy === 'schedule') {
-                <p>
-                  {{ fields(p).data || '—' }} · {{ zone }} ·
-                  {{
-                    l(
-                      'Defina uma data futura no editor.',
-                      'Set a future date in the editor.',
-                      'Elige una fecha futura en el editor.'
-                    )
-                  }}
-                </p>
+                <label
+                  >{{ t.data }} · {{ zone
+                  }}<input
+                    type="datetime-local"
+                    [ngModel]="fields(p).data"
+                    (ngModelChange)="schedule(p, $event)"
+                /></label>
               }
-              <button
-                class="primary"
-                [disabled]="!kids || !matches(p) || !files.get(p.id)?.video || lastPost === p.id"
-                (click)="publish()"
-              >
-                {{
-                  canResume(p)
-                    ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
-                    : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
-                }}
-              </button>
+              @if (scheduleInvalid(p) && error() !== dateHint) {
+                <p role="alert">{{ dateHint }}</p>
+              }
+              @if (sent(p)) {
+                <strong role="status">{{ t[p.states.YouTube || 'sent'] }} · YouTube</strong>
+              } @else {
+                <div class="publish-actions">
+                  <small>{{
+                    l(
+                      'Sem notificar inscritos. Confira o destino antes de enviar.',
+                      'Subscribers will not be notified. Check the channel.',
+                      'Sin notificar a suscriptores. Comprueba el canal.'
+                    )
+                  }}</small>
+                  <button class="primary" (click)="publish()">
+                    {{
+                      busy()
+                        ? l('Aguarde…', 'Please wait…', 'Espera…')
+                        : canResume(p)
+                          ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
+                          : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
+                    }}
+                  </button>
+                </div>
+              }
             }
             @if (post; as current) {
               @if (!busy() && pendingUpload(current)) {
@@ -230,13 +256,16 @@
                 </button>
               }
             }
+            @if (sending()) {
+              <strong role="status">{{ sending() }}</strong>
+            }
             @if (progress() !== null) {
               <div role="status">
                 <progress max="100" [value]="progress() ?? 0"></progress> {{ progress() }}%
               </div>
             }
-            @if (receipt && lastChannel === a.info.id) {
-              <p>{{ receipt }}</p>
+            @if (receipt && lastChannel === a.info.id && (!lastId || lastPost === post?.id)) {
+              <p role="status">{{ receipt }}</p>
               @if (lastId) {
                 <a
                   [href]="'https://studio.youtube.com/video/' + lastId + '/edit'"
@@ -275,6 +304,9 @@
               }}</small>
             }
           }
+        }
+        @if (error()) {
+          <p role="alert" class="publish-error">{{ error() }}</p>
         }
       </section>
     } @else {

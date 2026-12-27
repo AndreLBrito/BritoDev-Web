@@ -205,6 +205,41 @@
           </button>
         </div>
       }
+      @if (view === 'edit' && network === 'YouTube' && post?.plan?.redes?.YouTube) {
+        <div class="destination">
+          <label
+            >{{ t.channel }} · {{ network }}
+            <select [ngModel]="target?.id || ''" (ngModelChange)="selectChannel($event)">
+              <option value="">{{ t.choose }}</option>
+              @for (c of channels; track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select></label
+          >
+        </div>
+      }
+      @defer (
+        when view==='youtube'||(view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube)
+      ) {
+        <app-youtube
+          [visible]="
+            view === 'youtube' ||
+            (view === 'edit' && network === 'YouTube' && !!post?.plan?.redes?.YouTube)
+          "
+          [editor]="view === 'edit'"
+          [draftContext]="
+            view === 'edit' && post
+              ? { post: post, updated: post.updated, channel: target?.id }
+              : undefined
+          "
+          (configure)="go('youtube')"
+          [activeProfile]="db.active"
+          [lang]="lang"
+          [db]="db"
+          [files]="files"
+          (save)="save()"
+        />
+      }
       @switch (view) {
         @case ('queue') {
           <section class="stack">
@@ -527,15 +562,17 @@
                       </button>
                     }
                   </div>
-                  <label
-                    >{{ t.channel }} · {{ network }}
-                    <select [ngModel]="target?.id || ''" (ngModelChange)="selectChannel($event)">
-                      <option value="">{{ t.choose }}</option>
-                      @for (c of channels; track c.id) {
-                        <option [value]="c.id">{{ c.name }}</option>
-                      }
-                    </select></label
-                  >
+                  @if (network !== 'YouTube') {
+                    <label
+                      >{{ t.channel }} · {{ network }}
+                      <select [ngModel]="target?.id || ''" (ngModelChange)="selectChannel($event)">
+                        <option value="">{{ t.choose }}</option>
+                        @for (c of channels; track c.id) {
+                          <option [value]="c.id">{{ c.name }}</option>
+                        }
+                      </select></label
+                    >
+                  }
                   @if (target; as c) {
                     <small
                       >{{ t.language }} · {{ languageLabel(c.language || owner?.language || '')
@@ -608,23 +645,23 @@
                     }
                   </div>
                 </section>
-                <section>
-                  <div class="row">
-                    <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
-                  </div>
-                  @if (network !== 'YouTube') {
+                @if (network !== 'YouTube') {
+                  <section>
+                    <div class="row">
+                      <span class="badge">{{ t[p.states[network] || 'draft'] }}</span> {{ network }}
+                    </div>
                     <small>{{ t.manual }}</small>
-                  }
-                  <select [attr.aria-label]="t.states" [(ngModel)]="stage">
-                    @for (s of stages; track s) {
-                      <option [value]="s">{{ t[s] }}</option>
-                    }
-                  </select>
-                  <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
-                  <button class="primary" [disabled]="!target" (click)="updateStatus()">
-                    {{ t.update }}
-                  </button>
-                </section>
+                    <select [attr.aria-label]="t.states" [(ngModel)]="stage">
+                      @for (s of stages; track s) {
+                        <option [value]="s">{{ t[s] }}</option>
+                      }
+                    </select>
+                    <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
+                    <button class="primary" [disabled]="!target" (click)="updateStatus()">
+                      {{ t.update }}
+                    </button>
+                  </section>
+                }
               </div>
             </div>
           }
@@ -812,28 +849,6 @@
             }
           </section>
         }
-      }
-      @defer (
-        when view==='youtube'||(view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube)
-      ) {
-        <app-youtube
-          [visible]="
-            view === 'youtube' ||
-            (view === 'edit' && network === 'YouTube' && !!post?.plan?.redes?.YouTube)
-          "
-          [editor]="view === 'edit'"
-          [draftContext]="
-            view === 'edit' && post
-              ? { post: post, updated: post.updated, channel: target?.id }
-              : undefined
-          "
-          (configure)="go('youtube')"
-          [activeProfile]="db.active"
-          [lang]="lang"
-          [db]="db"
-          [files]="files"
-          (save)="save()"
-        />
       }
     }
     <footer>

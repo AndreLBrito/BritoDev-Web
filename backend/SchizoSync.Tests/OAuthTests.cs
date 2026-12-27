@@ -58,7 +58,7 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
     var query = QueryHelpers.ParseQuery(start.Headers.Location!.Query);
     Assert.Equal("S256", query["code_challenge_method"]);
-    if (path.Contains("authorize")) Assert.Contains("youtube.upload", query["scope"].ToString()); else if (scheme == "youtube") Assert.Equal("offline", query["access_type"]);
+    if (path.Contains("authorize")) { Assert.Contains("youtube.upload", query["scope"].ToString()); Assert.Equal("offline", query["access_type"]); } else if (scheme == "youtube") Assert.Equal("offline", query["access_type"]);
     using var response = await client.GetAsync(QueryHelpers.AddQueryString("/oauth/" + scheme + "?code=test", "state", query["state"].ToString()));
     Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     Assert.DoesNotContain("error", response.Headers.Location!.ToString());
@@ -114,6 +114,10 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.Conflict, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);
     Assert.Contains("pt-BR", await first.GetStringAsync("/api/workspace"));
     await Authorize(first, "/api/channels/UCsecond/publish/authorize?captions=true", "youtube");
+    const string permission = "/api/channels/UCsecond/publish/permission?captions=true";
+    Assert.Contains("true", await first.GetStringAsync(permission));
+    factory.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove(("publish", google.Owner, "UCsecond"));
+    Assert.Contains("true", await first.GetStringAsync(permission));
     var route = "/api/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
     async Task<HttpResponseMessage> Start()
     {
@@ -136,6 +140,7 @@ public class OAuthTests
     google.Owner = Guid.NewGuid().ToString();
     await Authorize(second, "/login", "login");
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(dashboard + "channels")).StatusCode);
+    Assert.Contains("false", await second.GetStringAsync(permission));
     Assert.DoesNotContain("pt-BR", await second.GetStringAsync("/api/workspace"));
     Assert.Equal("[]", await second.GetStringAsync("/api/channels"));
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(stats)).StatusCode);

@@ -671,6 +671,7 @@ export class Youtube implements OnDestroy, OnChanges {
     } catch (e) {
       this.error.set(this.reason(e));
     } finally {
+      this.sending.set('');
       this.pruneSessions();
       this.busy.set(false);
       this.loadTotals();
@@ -748,6 +749,25 @@ export class Youtube implements OnDestroy, OnChanges {
         'Esse canal local já tem um vínculo. Remova o vínculo anterior nas configurações.',
         'This local channel is already linked. Unlink it first in settings.',
         'Este canal ya está vinculado. Elimina el vínculo anterior en configuración.',
+      );
+    if (msg === 'date') return this.dateHint;
+    if (msg === 'invalid')
+      return this.l(
+        'Confira o título (1 a 100 caracteres), a descrição e o público infantil.',
+        'Check title (1–100 characters), description and audience.',
+        'Comprueba título (1–100 caracteres), descripción y audiencia.',
+      );
+    if (msg === 'access_denied')
+      return this.l(
+        'Autorização não concluída. Confira o canal e as permissões no Google.',
+        'Check the channel and permissions in Google.',
+        'Revisa el canal y los permisos en Google.',
+      );
+    if (msg.startsWith('permission') || msg.includes('Failed to fetch') || msg.includes('timeout'))
+      return this.l(
+        'Não foi possível verificar o acesso. Confira a sessão e a conexão.',
+        'Check your session and connection.',
+        'Comprueba la sesión y la conexión.',
       );
     if (msg.startsWith('401'))
       return this.l(
@@ -1093,6 +1113,51 @@ export class Youtube implements OnDestroy, OnChanges {
       }),
     );
   }
+  readonly sending = signal('');
+  private async permission(id: string, post: string, srt: boolean) {
+    this.sending.set(
+      this.l(
+        'Verificando permissão de envio…',
+        'Checking upload permission…',
+        'Verificando permiso…',
+      ),
+    );
+    const prompt = () =>
+      this.sending.set(
+        this.l(
+          'Conclua a autorização na janela do Google.',
+          'Complete authorization in the Google window.',
+          'Completa la autorización en Google.',
+        ),
+      );
+    if (this.backend) return serverGrant(id, post, srt, prompt);
+    prompt();
+    return authorize(this.client, true, srt);
+  }
+  scheduleInvalid(p: Post) {
+    this.clock();
+    return this.privacy === 'schedule' && !(Date.parse(this.fields(p).data) > Date.now() + 60000);
+  }
+  get dateHint() {
+    return this.l(
+      'Escolha um horário com mais de um minuto de antecedência ou altere a privacidade.',
+      'Choose a time more than one minute ahead or change visibility.',
+      'Elige una hora con más de un minuto de antelación o cambia la visibilidad.',
+    );
+  }
+  schedule(p: Post, value: string) {
+    const network = p.plan.redes.YouTube;
+    if (network?.data) network.data = value;
+    else p.plan.data = value;
+    p.updated = new Date().toISOString();
+    this.error.set('');
+    this.save.emit();
+  }
+  sent(p: Post) {
+    return (
+      this.lastPost === p.id || ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
+    );
+  }
   publish() {
     return this.run(async () => {
       if (this.retry.cover || this.retry.srt)
@@ -1108,10 +1173,17 @@ export class Youtube implements OnDestroy, OnChanges {
         urls = { ...this.files.get(p.id) },
         f = this.fields(p),
         lang = this.language;
+      if (!urls.video)
+        throw Error(
+          this.l(
+            'Anexe o vídeo no editor. Após recarregar a página, selecione o arquivo novamente.',
+            'Attach the video again after reloading the editor.',
+            'Vuelve a adjuntar el vídeo después de recargar el editor.',
+          ),
+        );
       if (
         !a.auth ||
         !this.matches(p) ||
-        !urls.video ||
         this.lastPost === p.id ||
         ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
       )
@@ -1139,6 +1211,14 @@ export class Youtube implements OnDestroy, OnChanges {
             'Completa o descarta el envío anterior.',
           ),
         );
+      if (!this.kids)
+        throw Error(
+          this.l(
+            'Informe se o vídeo é feito para crianças.',
+            'Select the intended audience.',
+            'Indica si es para niños.',
+          ),
+        );
       const meta = metadata(f.titulo, this.description(p), this.privacy, this.kids, f.data);
       if (
         !confirm(
@@ -1151,7 +1231,9 @@ export class Youtube implements OnDestroy, OnChanges {
             p.files.cover,
             p.files.srt,
             meta.status.privacyStatus,
-            meta.status.publishAt,
+            meta.status.publishAt
+              ? new Date(meta.status.publishAt).toLocaleString(this.lang) + ' · ' + this.zone
+              : '',
             this.l('Enviar ao YouTube?', 'Upload to YouTube?', '¿Enviar a YouTube?'),
           ]
             .filter(Boolean)
@@ -1159,9 +1241,14 @@ export class Youtube implements OnDestroy, OnChanges {
         )
       )
         return;
-      const auth = this.backend
-        ? await serverGrant(a.info.id, p.id, !!urls.srt)
-        : await authorize(this.client, true, !!urls.srt);
+      const auth = await this.permission(a.info.id, p.id, !!urls.srt);
+      this.sending.set(
+        this.l(
+          'Validando vídeo e destino…',
+          'Checking video and destination…',
+          'Verificando vídeo y destino…',
+        ),
+      );
       const get = async (url: string) => {
         if (!url.startsWith('blob:')) throw Error('URL');
         return (await fetch(url)).blob();
@@ -1226,6 +1313,9 @@ export class Youtube implements OnDestroy, OnChanges {
           );
         }
         localStorage.setItem(key, state.marker);
+        this.sending.set(
+          this.l('Enviando ao YouTube…', 'Uploading to YouTube…', 'Enviando a YouTube…'),
+        );
         this.progress.set(0);
         let result;
         try {
@@ -1257,6 +1347,13 @@ export class Youtube implements OnDestroy, OnChanges {
           this.progress.set(null);
         }
 
+        this.sending.set(
+          this.l(
+            'Vídeo recebido. Conferindo processamento…',
+            'Received. Checking processing…',
+            'Recibido. Comprobando el procesamiento…',
+          ),
+        );
         this.lastId = result.id;
         this.lastPost = p.id;
         this.lastChannel = a.info.id;
@@ -1283,9 +1380,7 @@ export class Youtube implements OnDestroy, OnChanges {
       if (!a.auth || a.info.id !== this.lastChannel) return;
       const auth =
         this.retry.srt || this.retry.cover
-          ? this.backend
-            ? await serverGrant(a.info.id, this.lastPost, !!this.retry.srt)
-            : await authorize(this.client, true, !!this.retry.srt)
+          ? await this.permission(a.info.id, this.lastPost, !!this.retry.srt)
           : a.auth;
       if ((await identity(auth)).id !== this.lastChannel) throw Error('channel');
       await this.verify(auth);
@@ -1295,7 +1390,19 @@ export class Youtube implements OnDestroy, OnChanges {
     const v = await checkVideo(auth, this.lastId);
     if (!v || v.id !== this.lastId || v.snippet.channelId !== this.lastChannel)
       throw Error('videoId');
-    this.receipt = [v.id, v.status.privacyStatus, v.status.uploadStatus, v.status.publishAt]
+    this.receipt = [
+      v.status.publishAt
+        ? this.l('Agendado no YouTube', 'Scheduled on YouTube', 'Programado en YouTube')
+        : this.l(
+            'Vídeo recebido pelo YouTube',
+            'YouTube received the video',
+            'Vídeo recibido por YouTube',
+          ),
+      v.id,
+      v.status.privacyStatus,
+      v.status.uploadStatus,
+      v.status.publishAt ? new Date(v.status.publishAt).toLocaleString(this.lang) : '',
+    ]
       .filter(Boolean)
       .join(' · ');
     const p = this.db.posts.find((post) => post.id === this.lastPost);

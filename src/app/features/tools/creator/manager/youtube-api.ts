@@ -58,7 +58,24 @@ export const calls = { data: 0, analytics: 0, upload: 0 };
 export function publishPath(id: string, post: string) {
   return '/api/channels/' + encodeURIComponent(id) + '/publish/' + encodeURIComponent(post) + '/';
 }
-export function serverGrant(id: string, post: string, captions: boolean): Promise<Auth> {
+export async function serverGrant(
+  id: string,
+  post: string,
+  captions: boolean,
+  onPrompt: () => void,
+): Promise<Auth> {
+  const base = '/api/channels/' + encodeURIComponent(id) + '/publish/';
+  const grant = () => ({ serverId: id, post, token: '', until: Date.now() + 45 * 60000 });
+  const authorized = async () => {
+    const r = await fetch(base + 'permission?captions=' + captions, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!r.ok) throw Error('permission ' + r.status);
+    return (await r.json()).authorized === true;
+  };
+  if (await authorized()) return grant();
+  onPrompt();
   return new Promise((resolve, reject) => {
     const popup = window.open(
       '/api/channels/' + encodeURIComponent(id) + '/publish/authorize?captions=' + captions,
@@ -75,21 +92,38 @@ export function serverGrant(id: string, post: string, captions: boolean): Promis
       window.removeEventListener('message', onResult);
     };
     const onResult = (event: MessageEvent) => {
-      if (
-        event.source !== popup ||
-        event.origin !== location.origin ||
-        event.data !== 'schizo-authorized'
-      )
-        return;
-      cleanup();
-      resolve({ serverId: id, post, token: '', until: Date.now() + 45 * 60000 });
-    };
-    const timer = setInterval(() => {
-      if (popup.closed || Date.now() - start > 300000) {
+      if (event.source !== popup || event.origin !== location.origin) return;
+      if (event.data === 'schizo-denied') {
         cleanup();
-        reject(Error('popup_closed'));
+        reject(Error('access_denied'));
+        return;
       }
-    }, 750);
+      if (event.data === 'schizo-authorized') void verify(true);
+    };
+    let checking = false;
+    async function verify(ended: boolean) {
+      if (checking) return;
+      checking = true;
+      try {
+        if (await authorized()) {
+          cleanup();
+          resolve(grant());
+          return;
+        }
+        if (ended) {
+          cleanup();
+          reject(Error('popup_closed'));
+        }
+      } catch (e) {
+        if (ended) {
+          cleanup();
+          reject(e);
+        }
+      } finally {
+        checking = false;
+      }
+    }
+    const timer = setInterval(() => void verify(popup.closed || Date.now() - start > 120000), 2000);
     window.addEventListener('message', onResult);
   });
 }
