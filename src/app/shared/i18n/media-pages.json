@@ -3,240 +3,240 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/gravar-tela",
       "label": "Gravador de tela",
-      "title": "Gravador de tela | BritoDev",
-      "description": "Grave uma aba, janela ou tela com microfone, áudio compartilhado e câmera opcionais."
+      "title": "Gravador de tela online grátis com áudio e câmera | BritoDev",
+      "description": "Grave uma aba, janela ou tela inteira com opções de áudio e câmera."
     },
     "en": {
       "path": "en/tools/screen-recorder",
       "label": "Screen recorder",
-      "title": "Screen recorder | BritoDev",
-      "description": "Record a tab, window or screen with optional microphone, shared audio and camera."
+      "title": "Free Online Screen Recorder with Audio and Camera | BritoDev",
+      "description": "Record a tab, window or screen with optional audio and a camera."
     },
     "es": {
       "path": "es/herramientas/grabar-pantalla",
       "label": "Grabador de pantalla",
-      "title": "Grabador de pantalla | BritoDev",
-      "description": "Graba una pestaña, ventana o pantalla con micrófono, audio compartido y cámara opcionales."
+      "title": "Grabar pantalla con audio y cámara gratis en línea | BritoDev",
+      "description": "Graba una pestaña, una ventana o la pantalla completa con audio y cámara opcionales."
     }
   },
   "record": {
     "pt-BR": {
       "path": "pt-br/ferramentas/gravar-audio",
       "label": "Gravar voz",
-      "title": "Gravar voz | BritoDev",
+      "title": "Gravar voz online grátis pelo microfone | BritoDev",
       "description": "Grave pelo microfone, ouça e baixe a gravação original ou edite antes de salvar."
     },
     "en": {
       "path": "en/tools/record-audio",
       "label": "Record voice",
-      "title": "Record voice | BritoDev",
-      "description": "Record your microphone, listen back and download the original or edit before saving."
+      "title": "Free Online Microphone and Voice Recorder | BritoDev",
+      "description": "Record your voice, listen to it and download or edit the recording."
     },
     "es": {
       "path": "es/herramientas/grabar-audio",
       "label": "Grabar voz",
-      "title": "Grabar voz | BritoDev",
-      "description": "Graba con el micrófono, escucha y descarga el original o edítalo antes de guardar."
+      "title": "Grabar voz con micrófono gratis en línea | BritoDev",
+      "description": "Graba voz, escucha el resultado y descarga o edita la grabación."
     }
   },
   "audio": {
     "pt-BR": {
       "path": "pt-br/ferramentas/editar-audio",
       "label": "Editor de áudio",
-      "title": "Editor de áudio | BritoDev",
-      "description": "Ajuste o volume, normalize a voz e edite trechos pela forma de onda."
+      "title": "Editor de áudio online grátis com cortes e ajuste de volume | BritoDev",
+      "description": "Edite áudio pela forma de onda, ajuste o volume e normalize a voz."
     },
     "en": {
       "path": "en/tools/audio-editor",
       "label": "Audio editor",
-      "title": "Audio editor | BritoDev",
-      "description": "Adjust volume, normalize speech and edit sections on the waveform."
+      "title": "Free Online Audio Editor with Waveform Trimming and Volume Tools | BritoDev",
+      "description": "Edit audio on a waveform, adjust volume and normalize speech."
     },
     "es": {
       "path": "es/herramientas/editar-audio",
       "label": "Editor de audio",
-      "title": "Editor de audio | BritoDev",
-      "description": "Ajusta el volumen, normaliza la voz y edita secciones en la forma de onda."
+      "title": "Editor de audio gratis en línea con recortes y ajuste de volumen | BritoDev",
+      "description": "Edita audio en la forma de onda, ajusta el volumen y normaliza la voz."
     }
   },
   "trimAudio": {
     "pt-BR": {
       "path": "pt-br/ferramentas/cortar-audio",
       "label": "Cortar áudio",
-      "title": "Cortar áudio | BritoDev",
-      "description": "Selecione um intervalo para manter ou excluir da gravação."
+      "title": "Cortar áudio online grátis por intervalo | BritoDev",
+      "description": "Selecione um intervalo e mantenha ou exclua o trecho escolhido de uma gravação."
     },
     "en": {
       "path": "en/tools/trim-audio",
       "label": "Trim audio",
-      "title": "Trim audio | BritoDev",
-      "description": "Select a range to keep or remove from a recording."
+      "title": "Free Online Audio Trimmer by Time Range | BritoDev",
+      "description": "Select an interval to keep or remove from an audio recording."
     },
     "es": {
       "path": "es/herramientas/cortar-audio",
       "label": "Cortar audio",
-      "title": "Cortar audio | BritoDev",
-      "description": "Selecciona un intervalo para conservarlo o eliminarlo de la grabación."
+      "title": "Recortar audio por intervalo gratis en línea | BritoDev",
+      "description": "Marca un intervalo para conservarlo o quitarlo de una grabación."
     }
   },
   "silence": {
     "pt-BR": {
       "path": "pt-br/ferramentas/remover-silencio",
       "label": "Remover silêncio",
-      "title": "Remover silêncio | BritoDev",
-      "description": "Ajuste o nível e a duração das pausas para limpar sua gravação."
+      "title": "Remover silêncio de áudio online grátis | BritoDev",
+      "description": "Detecte e elimine pausas ajustando o limite de volume e a duração mínima."
     },
     "en": {
       "path": "en/tools/remove-silence",
       "label": "Remove silence",
-      "title": "Remove silence | BritoDev",
-      "description": "Set the level and duration of pauses to clean up a recording."
+      "title": "Remove Silence from Audio Online for Free | BritoDev",
+      "description": "Detect and remove pauses with an adjustable volume threshold and minimum duration."
     },
     "es": {
       "path": "es/herramientas/eliminar-silencio",
       "label": "Eliminar silencio",
-      "title": "Eliminar silencio | BritoDev",
-      "description": "Ajusta el nivel y la duración de las pausas para limpiar la grabación."
+      "title": "Eliminar silencios del audio gratis en línea | BritoDev",
+      "description": "Detecta y quita pausas con umbral de volumen y duración mínima ajustables."
     }
   },
   "video": {
     "pt-BR": {
       "path": "pt-br/ferramentas/editar-video",
       "label": "Editor de vídeo",
-      "title": "Editor de vídeo | BritoDev",
+      "title": "Editor de vídeo online grátis com cortes e remoção de pausas | BritoDev",
       "description": "Apare o vídeo, exclua trechos ou remova pausas mantendo o som sincronizado."
     },
     "en": {
       "path": "en/tools/video-editor",
       "label": "Video editor",
-      "title": "Video editor | BritoDev",
-      "description": "Trim video, remove sections or cut pauses while keeping sound in sync."
+      "title": "Free Online Video Editor with Trimming and Pause Removal | BritoDev",
+      "description": "Trim videos, remove sections and keep the audio synchronized."
     },
     "es": {
       "path": "es/herramientas/editar-video",
       "label": "Editor de vídeo",
-      "title": "Editor de vídeo | BritoDev",
-      "description": "Recorta el vídeo, elimina secciones o quita pausas manteniendo el sonido sincronizado."
+      "title": "Editor de vídeo gratis en línea con recortes y eliminación de pausas | BritoDev",
+      "description": "Recorta vídeos, quita secciones o pausas y conserva el audio sincronizado."
     }
   },
   "trimVideo": {
     "pt-BR": {
       "path": "pt-br/ferramentas/cortar-video",
       "label": "Cortar vídeo",
-      "title": "Cortar vídeo | BritoDev",
+      "title": "Cortar vídeo online grátis por início e fim | BritoDev",
       "description": "Marque o início e o fim para salvar uma cena ou remover um trecho."
     },
     "en": {
       "path": "en/tools/trim-video",
       "label": "Trim video",
-      "title": "Trim video | BritoDev",
-      "description": "Mark the start and end to save a scene or remove a section."
+      "title": "Free Online Video Trimmer by Start and End Time | BritoDev",
+      "description": "Save a scene or remove it by setting the start and end points."
     },
     "es": {
       "path": "es/herramientas/cortar-video",
       "label": "Cortar vídeo",
-      "title": "Cortar vídeo | BritoDev",
-      "description": "Marca el inicio y el final para guardar una escena o eliminar una sección."
+      "title": "Recortar vídeo por inicio y fin gratis en línea | BritoDev",
+      "description": "Marca los tiempos para guardar o quitar una escena de un vídeo."
     }
   },
   "convertAudio": {
     "pt-BR": {
       "path": "pt-br/ferramentas/converter-audio",
       "label": "Converter áudio",
-      "title": "Converter áudio | BritoDev",
+      "title": "Converter áudio online grátis para MP3, WAV, OGG, AAC e FLAC | BritoDev",
       "description": "Converta arquivos para MP3, WAV, OGG, AAC ou FLAC no navegador."
     },
     "en": {
       "path": "en/tools/convert-audio",
       "label": "Convert audio",
-      "title": "Convert audio | BritoDev",
-      "description": "Convert files to MP3, WAV, OGG, AAC or FLAC in your browser."
+      "title": "Free Online Audio Converter for MP3, WAV, OGG, AAC and FLAC | BritoDev",
+      "description": "Convert audio files to MP3, WAV, OGG, AAC or FLAC in the browser."
     },
     "es": {
       "path": "es/herramientas/convertir-audio",
       "label": "Convertir audio",
-      "title": "Convertir audio | BritoDev",
-      "description": "Convierte archivos a MP3, WAV, OGG, AAC o FLAC en el navegador."
+      "title": "Convertir audio a MP3, WAV, OGG, AAC y FLAC gratis en línea | BritoDev",
+      "description": "Convierte archivos de audio entre MP3, WAV, OGG, AAC y FLAC."
     }
   },
   "convertVideo": {
     "pt-BR": {
       "path": "pt-br/ferramentas/converter-video",
       "label": "Conversor de mídia",
-      "title": "Conversor de mídia | BritoDev",
+      "title": "Converter vídeo e áudio online grátis para MP4, WebM e mais | BritoDev",
       "description": "Converta vídeos para MP4, WebM, MOV e MKV ou escolha um formato de áudio."
     },
     "en": {
       "path": "en/tools/convert-video",
       "label": "Media converter",
-      "title": "Media converter | BritoDev",
-      "description": "Convert video to MP4, WebM, MOV and MKV or choose an audio format."
+      "title": "Free Online Video and Audio Converter for MP4, WebM and More | BritoDev",
+      "description": "Convert videos to MP4, WebM, MOV or MKV or export them as audio."
     },
     "es": {
       "path": "es/herramientas/convertir-video",
       "label": "Conversor de medios",
-      "title": "Conversor de medios | BritoDev",
-      "description": "Convierte vídeos a MP4, WebM, MOV y MKV o elige un formato de audio."
+      "title": "Convertir vídeo y audio a MP4, WebM y más gratis en línea | BritoDev",
+      "description": "Convierte vídeos a MP4, WebM, MOV o MKV o expórtalos como audio."
     }
   },
   "extract": {
     "pt-BR": {
       "path": "pt-br/ferramentas/extrair-audio",
       "label": "Extrair áudio",
-      "title": "Extrair áudio | BritoDev",
+      "title": "Extrair áudio de vídeo online grátis | BritoDev",
       "description": "Salve a trilha sonora de um vídeo inteiro ou de um trecho."
     },
     "en": {
       "path": "en/tools/extract-audio",
       "label": "Extract audio",
-      "title": "Extract audio | BritoDev",
-      "description": "Save the soundtrack of a video or a selected clip."
+      "title": "Extract Audio from Video Online for Free | BritoDev",
+      "description": "Save the soundtrack from a whole video or from a selected clip."
     },
     "es": {
       "path": "es/herramientas/extraer-audio",
       "label": "Extraer audio",
-      "title": "Extraer audio | BritoDev",
-      "description": "Guarda la pista de sonido de un vídeo o de un fragmento."
+      "title": "Extraer audio de un vídeo gratis en línea | BritoDev",
+      "description": "Guarda la pista sonora de un vídeo completo o de un fragmento."
     }
   },
   "gif": {
     "pt-BR": {
       "path": "pt-br/ferramentas/video-para-gif",
       "label": "Vídeo para GIF",
-      "title": "Vídeo para GIF | BritoDev",
-      "description": "Selecione uma cena curta e ajuste a largura e os quadros por segundo."
+      "title": "Converter vídeo para GIF animado online grátis | BritoDev",
+      "description": "Crie um GIF de uma cena ajustando o intervalo, a largura e os quadros por segundo."
     },
     "en": {
       "path": "en/tools/video-to-gif",
       "label": "Video to GIF",
-      "title": "Video to GIF | BritoDev",
-      "description": "Select a short scene and adjust width and frame rate."
+      "title": "Convert Video to Animated GIF Online for Free | BritoDev",
+      "description": "Create a GIF from a short scene with adjustable width and frame rate."
     },
     "es": {
       "path": "es/herramientas/video-a-gif",
       "label": "Vídeo a GIF",
-      "title": "Vídeo a GIF | BritoDev",
-      "description": "Selecciona una escena breve y ajusta el ancho y los fotogramas por segundo."
+      "title": "Convertir vídeo a GIF animado gratis en línea | BritoDev",
+      "description": "Crea un GIF con un intervalo, un ancho y una frecuencia de fotogramas ajustables."
     }
   },
   "subtitles": {
     "pt-BR": {
       "path": "pt-br/ferramentas/gerar-legendas",
       "label": "Gerador de legendas",
-      "title": "Gerador de legendas | BritoDev",
-      "description": "Transcreva áudio ou vídeo e revise os tempos e textos antes de exportar SRT, VTT ou TXT."
+      "title": "Gerar legendas online grátis e exportar SRT, VTT ou TXT | BritoDev",
+      "description": "Transcreva áudio ou vídeo, revise o texto e exporte em SRT, VTT ou TXT."
     },
     "en": {
       "path": "en/tools/generate-subtitles",
       "label": "Subtitle generator",
-      "title": "Subtitle generator | BritoDev",
-      "description": "Transcribe audio or video and review timings and text before exporting SRT, VTT or TXT."
+      "title": "Free Online Subtitle Generator with SRT, VTT and TXT Export | BritoDev",
+      "description": "Transcribe audio or video and review the captions before exporting."
     },
     "es": {
       "path": "es/herramientas/generar-subtitulos",
       "label": "Generador de subtítulos",
-      "title": "Generador de subtítulos | BritoDev",
-      "description": "Transcribe audio o vídeo y revisa los tiempos y el texto antes de exportar SRT, VTT o TXT."
+      "title": "Generar subtítulos SRT, VTT o TXT gratis en línea | BritoDev",
+      "description": "Transcribe audio y vídeo y revisa los subtítulos antes de exportarlos."
     }
   }
 }

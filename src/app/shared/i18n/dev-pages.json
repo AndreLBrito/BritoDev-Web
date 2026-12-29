@@ -3,400 +3,424 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/formatar-json",
       "label": "Formatador de JSON",
-      "title": "Formatador de JSON | BritoDev",
-      "description": "Valide, formate ou compacte JSON diretamente no navegador."
+      "description": "Valide, formate ou compacte JSON diretamente no navegador.",
+      "title": "Formatar, validar e compactar JSON online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/format-json",
       "label": "JSON formatter",
-      "title": "JSON formatter | BritoDev",
-      "description": "Validate, format or minify JSON directly in the browser."
+      "description": "Validate, format or compact JSON in your browser.",
+      "title": "Free Online JSON Formatter, Validator and Minifier | BritoDev"
     },
     "es": {
       "path": "es/herramientas/formatear-json",
       "label": "Formateador de JSON",
-      "title": "Formateador de JSON | BritoDev",
-      "description": "Valida, formatea o compacta JSON en el navegador."
+      "description": "Valida, formatea y compacta JSON desde el navegador.",
+      "title": "Formatear, validar y compactar JSON gratis en línea | BritoDev"
     }
   },
   "base64": {
     "pt-BR": {
       "path": "pt-br/ferramentas/base64",
       "label": "Base64",
-      "title": "Base64 | BritoDev",
-      "description": "Codifique e decodifique texto em UTF-8, incluindo acentos e emojis."
+      "description": "Converta texto UTF-8 para Base64 e decodifique Base64 de volta para texto.",
+      "title": "Codificar e decodificar Base64 online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/base64",
       "label": "Base64",
-      "title": "Base64 | BritoDev",
-      "description": "Encode and decode UTF-8 text, including accents and emoji."
+      "description": "Convert UTF-8 text to Base64 and decode it back to text.",
+      "title": "Free Online Base64 Encoder and Decoder | BritoDev"
     },
     "es": {
       "path": "es/herramientas/base64",
       "label": "Base64",
-      "title": "Base64 | BritoDev",
-      "description": "Codifica y decodifica texto UTF-8, incluidos acentos y emojis."
+      "description": "Convierte texto UTF-8 a Base64 y recupera el texto original.",
+      "title": "Codificar y decodificar Base64 gratis en línea | BritoDev"
     }
   },
   "uuid": {
     "pt-BR": {
       "path": "pt-br/ferramentas/gerar-uuid",
       "label": "Gerador de UUID",
-      "title": "Gerador de UUID | BritoDev",
-      "description": "Gere identificadores UUID v4 individuais ou em lote para testes."
+      "description": "Gere identificadores UUID v4 individuais ou em lote para testes.",
+      "title": "Gerador de UUID v4 online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/generate-uuid",
       "label": "UUID generator",
-      "title": "UUID generator | BritoDev",
-      "description": "Generate individual or batch UUID v4 identifiers for testing."
+      "description": "Generate one or more UUID v4 identifiers for testing.",
+      "title": "Free Online UUID v4 Generator | BritoDev"
     },
     "es": {
       "path": "es/herramientas/generar-uuid",
       "label": "Generador de UUID",
-      "title": "Generador de UUID | BritoDev",
-      "description": "Genera identificadores UUID v4 individuales o por lotes para pruebas."
+      "description": "Genera identificadores UUID v4 individuales o en lote para pruebas.",
+      "title": "Generador de UUID v4 gratis en línea | BritoDev"
     }
   },
   "cpf": {
     "pt-BR": {
       "path": "pt-br/ferramentas/cpf",
       "label": "Gerador e validador de CPF",
-      "title": "Gerador e validador de CPF | BritoDev",
-      "description": "Gere números para testes e confira o formato e os dígitos verificadores de um CPF."
+      "description": "Gere CPFs para testes e confira o formato e os dígitos verificadores.",
+      "title": "Gerador e validador de CPF online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/cpf",
       "label": "CPF generator and validator",
-      "title": "CPF generator and validator | BritoDev",
-      "description": "Generate test numbers and check the format and check digits of a Brazilian CPF."
+      "description": "Generate test CPFs and check format and check digits.",
+      "title": "Free Online Brazilian CPF Generator and Validator | BritoDev"
     },
     "es": {
       "path": "es/herramientas/cpf",
       "label": "Generador y validador de CPF",
-      "title": "Generador y validador de CPF | BritoDev",
-      "description": "Genera números de prueba y verifica el formato y los dígitos de control de un CPF brasileño."
+      "description": "Genera CPF de prueba y comprueba el formato y los dígitos verificadores.",
+      "title": "Generar y validar CPF brasileño gratis en línea | BritoDev"
     }
   },
   "cnpj": {
     "pt-BR": {
       "path": "pt-br/ferramentas/cnpj",
       "label": "Gerador e validador de CNPJ",
-      "title": "Gerador e validador de CNPJ | BritoDev",
-      "description": "Gere e valide CNPJs numéricos ou alfanuméricos para testes."
+      "description": "Gere CNPJs para testes e valide o formato e os dígitos de versões numéricas ou alfanuméricas.",
+      "title": "Gerador e validador de CNPJ numérico e alfanumérico online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/cnpj",
       "label": "CNPJ generator and validator",
-      "title": "CNPJ generator and validator | BritoDev",
-      "description": "Generate and validate numeric or alphanumeric Brazilian CNPJs for testing."
+      "description": "Generate Brazilian company identifiers for testing or check their format and digits.",
+      "title": "Free Online Numeric and Alphanumeric CNPJ Generator and Validator | BritoDev"
     },
     "es": {
       "path": "es/herramientas/cnpj",
       "label": "Generador y validador de CNPJ",
-      "title": "Generador y validador de CNPJ | BritoDev",
-      "description": "Genera y valida CNPJ brasileños numéricos o alfanuméricos para pruebas."
+      "description": "Genera CNPJ de prueba y valida el formato y los dígitos de ambos tipos.",
+      "title": "Generar y validar CNPJ numérico y alfanumérico gratis en línea | BritoDev"
     }
   },
   "cep": {
     "pt-BR": {
       "path": "pt-br/ferramentas/cep",
       "label": "Formatador de CEP",
-      "title": "Formatador de CEP | BritoDev",
-      "description": "Verifique o formato de um CEP e adicione ou remova o hífen sem consultar endereços."
+      "description": "Verifique o formato do CEP e adicione ou remova o hífen.",
+      "title": "Formatar e verificar CEP online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/cep",
       "label": "CEP formatter",
-      "title": "CEP formatter | BritoDev",
-      "description": "Check Brazilian postal code formatting and add or remove the hyphen without an address lookup."
+      "description": "Check the format of a Brazilian CEP and add or remove the hyphen.",
+      "title": "Free Online Brazilian Postal Code Formatter | BritoDev"
     },
     "es": {
       "path": "es/herramientas/cep",
       "label": "Formateador de CEP",
-      "title": "Formateador de CEP | BritoDev",
-      "description": "Comprueba el formato del código postal brasileño y añade o elimina el guion sin consultar direcciones."
+      "description": "Comprueba el formato de un CEP y agrega o quita el guion.",
+      "title": "Formatear código postal brasileño gratis en línea | BritoDev"
     }
   },
   "data": {
     "pt-BR": {
       "path": "pt-br/ferramentas/conversor-de-dados",
       "label": "Conversor de dados",
-      "title": "Conversor de dados | BritoDev",
-      "description": "JSON → Tabela · JSON → Árvore · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+      "description": "Converta JSON, CSV, TSV, YAML e XML ou explore dados em tabela, árvore e JSONPath.",
+      "title": "Conversor de JSON, CSV, YAML e XML online grátis | BritoDev",
+      "keywords": "JSON → Tabela · JSON → Árvore · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
     },
     "en": {
       "path": "en/tools/data-converter",
       "label": "Data converter",
-      "title": "Data converter | BritoDev",
-      "description": "JSON → Table · JSON → Tree · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+      "description": "Convert between JSON, CSV, TSV, YAML and XML or view JSON as a table or tree.",
+      "title": "Free Online JSON, CSV, YAML and XML Converter | BritoDev",
+      "keywords": "JSON → Table · JSON → Tree · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
     },
     "es": {
       "path": "es/herramientas/conversor-de-datos",
       "label": "Conversor de datos",
-      "title": "Conversor de datos | BritoDev",
-      "description": "JSON → Tabla · JSON → Árbol · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
+      "description": "Convierte JSON, CSV, TSV, YAML y XML o explora JSON como tabla o árbol.",
+      "title": "Conversor de JSON, CSV, YAML y XML gratis en línea | BritoDev",
+      "keywords": "JSON → Tabla · JSON → Árbol · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
     }
   },
   "format": {
     "pt-BR": {
       "path": "pt-br/ferramentas/formatar-e-compactar-codigo",
       "label": "Formatar e compactar código",
-      "title": "Formatar e compactar código | BritoDev",
-      "description": "SQL · JavaScript · CSS · HTML · XML"
+      "description": "Indente ou compacte SQL, JavaScript, CSS, HTML e XML no navegador.",
+      "title": "Formatar e compactar SQL, JavaScript, CSS, HTML e XML online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/format-and-minify-code",
       "label": "Format and minify code",
-      "title": "Format and minify code | BritoDev",
-      "description": "SQL · JavaScript · CSS · HTML · XML"
+      "description": "Indent or compact SQL, JavaScript, CSS, HTML and XML in the browser.",
+      "title": "Free Online SQL, JavaScript, CSS, HTML and XML Formatter and Minifier | BritoDev"
     },
     "es": {
       "path": "es/herramientas/formatear-y-compactar-codigo",
       "label": "Formatear y compactar código",
-      "title": "Formatear y compactar código | BritoDev",
-      "description": "SQL · JavaScript · CSS · HTML · XML"
+      "description": "Organiza o compacta código SQL, JavaScript, CSS, HTML y XML.",
+      "title": "Formatear y minificar SQL, JavaScript, CSS, HTML y XML gratis en línea | BritoDev"
     }
   },
   "code": {
     "pt-BR": {
       "path": "pt-br/ferramentas/gerador-de-codigo",
       "label": "Gerador de código",
-      "title": "Gerador de código | BritoDev",
-      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+      "description": "Gere modelos C# e TypeScript a partir de JSON, converta XML ou SQL em C# e transforme cURL em código de requisição.",
+      "title": "Gerador de código online grátis para C#, TypeScript e mais | BritoDev",
+      "keywords": "JSON para C# · JSON to C# · JSON a C# · JSON Schema · C# record · SVG JSX · HttpClient · cURL fetch"
     },
     "en": {
       "path": "en/tools/code-generator",
       "label": "Code generator",
-      "title": "Code generator | BritoDev",
-      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+      "description": "Generate C# and TypeScript models from JSON or convert XML, SQL and cURL into code.",
+      "title": "Free Online C# and TypeScript Code Generator | BritoDev",
+      "keywords": "JSON para C# · JSON to C# · JSON a C# · JSON Schema · C# record · SVG JSX · HttpClient · cURL fetch"
     },
     "es": {
       "path": "es/herramientas/generador-de-codigo",
       "label": "Generador de código",
-      "title": "Generador de código | BritoDev",
-      "description": "JSON → TypeScript · JSON → C# · JSON → C# record · JSON → JSON Schema · XML → C# · CREATE TABLE → C# · SVG → JSX · cURL → fetch · cURL → C#"
+      "description": "Genera modelos C# y TypeScript desde JSON o convierte XML, SQL y cURL en código.",
+      "title": "Generador de código C# y TypeScript gratis en línea | BritoDev",
+      "keywords": "JSON para C# · JSON to C# · JSON a C# · JSON Schema · C# record · SVG JSX · HttpClient · cURL fetch"
     }
   },
   "db": {
     "pt-BR": {
       "path": "pt-br/ferramentas/ferramentas-sql",
       "label": "Ferramentas SQL",
-      "title": "Ferramentas SQL | BritoDev",
-      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+      "description": "Gere INSERT, UPDATE e CREATE TABLE a partir de JSON, importe CSV e monte listas IN e parâmetros SQL.",
+      "title": "Ferramentas SQL online grátis para gerar consultas e listas IN | BritoDev",
+      "keywords": "SQL IN UUID · SQL IN 123 · JSON INSERT UPDATE CREATE TABLE · CSV INSERT · SQL parameters · snake_case"
     },
     "en": {
       "path": "en/tools/sql-tools",
       "label": "SQL tools",
-      "title": "SQL tools | BritoDev",
-      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+      "description": "Generate SQL statements from JSON or CSV and build IN lists or parameters.",
+      "title": "Free Online SQL Tools for Query and IN List Generation | BritoDev",
+      "keywords": "SQL IN UUID · SQL IN 123 · JSON INSERT UPDATE CREATE TABLE · CSV INSERT · SQL parameters · snake_case"
     },
     "es": {
       "path": "es/herramientas/herramientas-sql",
       "label": "Herramientas SQL",
-      "title": "Herramientas SQL | BritoDev",
-      "description": "JSON → INSERT · JSON → UPDATE · JSON → CREATE TABLE · CSV → INSERT · SQL IN (text / UUID) · SQL IN (123) · @SQL parameters · SQL → snake_case"
+      "description": "Genera sentencias SQL desde JSON o CSV y construye listas IN y parámetros.",
+      "title": "Herramientas SQL gratis en línea para consultas y listas IN | BritoDev",
+      "keywords": "SQL IN UUID · SQL IN 123 · JSON INSERT UPDATE CREATE TABLE · CSV INSERT · SQL parameters · snake_case"
     }
   },
   "compare": {
     "pt-BR": {
       "path": "pt-br/ferramentas/comparar-textos-e-dados",
       "label": "Comparar textos e dados",
-      "title": "Comparar textos e dados | BritoDev",
-      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
+      "description": "Compare versões de texto, JSON e XML, cruze listas ou remova linhas duplicadas de CSV.",
+      "title": "Comparar textos, JSON, XML e listas online grátis | BritoDev",
+      "keywords": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
     },
     "en": {
       "path": "en/tools/compare-text-and-data",
       "label": "Compare text and data",
-      "title": "Compare text and data | BritoDev",
-      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicates"
+      "description": "Compare text, JSON and XML, find shared list items or remove duplicate CSV rows.",
+      "title": "Free Online Text, JSON, XML and List Comparison | BritoDev",
+      "keywords": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicates"
     },
     "es": {
       "path": "es/herramientas/comparar-texto-y-datos",
       "label": "Comparar texto y datos",
-      "title": "Comparar texto y datos | BritoDev",
-      "description": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
+      "description": "Compara versiones de textos, JSON y XML, cruza listas y elimina filas CSV duplicadas.",
+      "title": "Comparar textos, JSON, XML y listas gratis en línea | BritoDev",
+      "keywords": "Diff (text / SQL / schema) · Diff JSON · Diff XML · A − B · A ∩ B · CSV · Duplicados"
     }
   },
   "codec": {
     "pt-BR": {
       "path": "pt-br/ferramentas/codificacao-e-urls",
       "label": "Codificação e URLs",
-      "title": "Codificação e URLs | BritoDev",
-      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+      "description": "Codifique componentes de URL e entidades HTML, consulte pontos de código Unicode e leia o conteúdo de JWT.",
+      "title": "Codificar e decodificar URLs, HTML, Unicode e JWT online grátis | BritoDev",
+      "keywords": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
     },
     "en": {
       "path": "en/tools/encoding-and-urls",
       "label": "Encoding and URLs",
-      "title": "Encoding and URLs | BritoDev",
-      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+      "description": "Encode and decode URLs and HTML, inspect Unicode and read JWT payloads.",
+      "title": "Free Online URL, HTML, Unicode and JWT Encoding Tools | BritoDev",
+      "keywords": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
     },
     "es": {
       "path": "es/herramientas/codificacion-y-url",
       "label": "Codificación y URL",
-      "title": "Codificación y URL | BritoDev",
-      "description": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
+      "description": "Codifica URL y HTML, inspecciona caracteres Unicode y lee el contenido de JWT.",
+      "title": "Codificar y decodificar URL, HTML, Unicode y JWT gratis en línea | BritoDev",
+      "keywords": "URL encode · URL decode · URL → JSON · JSON → Query string · HTML encode · HTML decode · Escape JSON · Unescape JSON · Unicode → U+ · Unicode · JWT"
     }
   },
   "files": {
     "pt-BR": {
       "path": "pt-br/ferramentas/hash-e-base64-de-arquivos",
       "label": "Hash e Base64 de arquivos",
-      "title": "Hash e Base64 de arquivos | BritoDev",
-      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+      "description": "Calcule o hash SHA-256 ou SHA-512 de um arquivo ou obtenha sua representação em Base64 ou Data URL.",
+      "title": "Calcular hash SHA-256 e SHA-512 ou converter arquivo em Base64 online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/file-hash-and-base64",
       "label": "File hash and Base64",
-      "title": "File hash and Base64 | BritoDev",
-      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+      "description": "Calculate a file hash or convert a file into Base64 or a Data URL.",
+      "title": "Free Online SHA-256, SHA-512 and File Base64 Converter | BritoDev"
     },
     "es": {
       "path": "es/herramientas/hash-y-base64-de-archivos",
       "label": "Hash y Base64 de archivos",
-      "title": "Hash y Base64 de archivos | BritoDev",
-      "description": "SHA-256 · SHA-512 · Data URL · Base64"
+      "description": "Calcula el hash de un archivo u obtén su representación en Base64 o Data URL.",
+      "title": "Calcular SHA-256 y SHA-512 o convertir archivos a Base64 gratis en línea | BritoDev"
     }
   },
   "time": {
     "pt-BR": {
       "path": "pt-br/ferramentas/timestamp-cron-e-bases",
       "label": "Timestamp, CRON e bases",
-      "title": "Timestamp, CRON e bases | BritoDev",
-      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 datas locais · HH:mm → CRON · BIN / OCT / DEC / HEX"
+      "description": "Converta datas ISO 8601 e timestamps Unix, visualize execuções CRON e transforme números entre bases.",
+      "title": "Converter timestamp Unix, CRON e bases numéricas online grátis | BritoDev",
+      "keywords": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 datas locais · HH:mm → CRON · BIN / OCT / DEC / HEX"
     },
     "en": {
       "path": "en/tools/timestamp-cron-and-bases",
       "label": "Timestamp, CRON and bases",
-      "title": "Timestamp, CRON and bases | BritoDev",
-      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 local dates · HH:mm → CRON · BIN / OCT / DEC / HEX"
+      "description": "Convert timestamps and numeric bases or preview scheduled CRON runs.",
+      "title": "Free Online Unix Timestamp, CRON and Number Base Converter | BritoDev",
+      "keywords": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 local dates · HH:mm → CRON · BIN / OCT / DEC / HEX"
     },
     "es": {
       "path": "es/herramientas/timestamp-cron-y-bases",
       "label": "Timestamp, CRON y bases",
-      "title": "Timestamp, CRON y bases | BritoDev",
-      "description": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 fechas locales · HH:mm → CRON · BIN / OCT / DEC / HEX"
+      "description": "Convierte fechas ISO, timestamps Unix y bases numéricas o previsualiza ejecuciones CRON.",
+      "title": "Convertir timestamp Unix, CRON y bases numéricas gratis en línea | BritoDev",
+      "keywords": "Unix → ISO 8601 · ISO 8601 → Unix · CRON → 10 fechas locales · HH:mm → CRON · BIN / OCT / DEC / HEX"
     }
   },
   "text": {
     "pt-BR": {
       "path": "pt-br/ferramentas/texto-e-listas",
       "label": "Texto e listas",
-      "title": "Texto e listas | BritoDev",
-      "description": "Remover duplicadas · Remover espaços e linhas vazias · Ordenar · Inverter · Numerar linhas · Prefixo e sufixo · Substituir texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+      "description": "Remova duplicatas, ordene linhas, converta a grafia de identificadores e execute buscas com regex.",
+      "title": "Editar, ordenar e limpar textos e listas online grátis | BritoDev",
+      "keywords": "Remover duplicadas · Remover espaços e linhas vazias · Ordenar · Inverter · Numerar linhas · Prefixo e sufixo · Substituir texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
     },
     "en": {
       "path": "en/tools/text-and-lists",
       "label": "Text and lists",
-      "title": "Text and lists | BritoDev",
-      "description": "Remove duplicates · Trim and remove blank lines · Sort · Reverse · Number lines · Prefix and suffix · Replace text · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+      "description": "Remove duplicates, sort lines, change identifier casing and search with regular expressions.",
+      "title": "Free Online Text and List Cleanup Tools | BritoDev",
+      "keywords": "Remove duplicates · Trim and remove blank lines · Sort · Reverse · Number lines · Prefix and suffix · Replace text · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
     },
     "es": {
       "path": "es/herramientas/texto-y-listas",
       "label": "Texto y listas",
-      "title": "Texto y listas | BritoDev",
-      "description": "Eliminar duplicadas · Eliminar espacios y líneas vacías · Ordenar · Invertir · Numerar líneas · Prefijo y sufijo · Reemplazar texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
+      "description": "Elimina duplicados, ordena líneas, cambia nombres de identificadores o busca con expresiones regulares.",
+      "title": "Editar, ordenar y limpiar textos y listas gratis en línea | BritoDev",
+      "keywords": "Eliminar duplicadas · Eliminar espacios y líneas vacías · Ordenar · Invertir · Numerar líneas · Prefijo y sufijo · Reemplazar texto · \"a\", \"b\" · JSON array · Regex · camelCase · snake_case · kebab-case"
     }
   },
   "lookup": {
     "pt-BR": {
       "path": "pt-br/ferramentas/consultar-cep-e-municipios",
       "label": "Consultar CEP e municípios",
-      "title": "Consultar CEP e municípios | BritoDev",
-      "description": "CEP → Endereço · Endereço → CEP · UF → Municípios IBGE"
+      "description": "Busque um endereço pelo CEP, encontre CEPs por logradouro ou liste municípios por UF.",
+      "title": "Consultar CEP, endereço e municípios do IBGE online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/brazilian-postal-and-city-lookup",
       "label": "Brazilian postal and city lookup",
-      "title": "Brazilian postal and city lookup | BritoDev",
-      "description": "CEP → Address · Address → CEP · UF → IBGE cities"
+      "description": "Look up Brazilian addresses and ZIP codes or list municipalities by state.",
+      "title": "Free Online Brazilian Postal Code and Municipality Lookup | BritoDev"
     },
     "es": {
       "path": "es/herramientas/consultar-cep-y-municipios",
       "label": "Consultar CEP y municipios",
-      "title": "Consultar CEP y municipios | BritoDev",
-      "description": "CEP → Dirección · Dirección → CEP · UF → Municipios IBGE"
+      "description": "Busca direcciones por CEP, códigos por calle o municipios por estado.",
+      "title": "Consultar códigos postales y municipios brasileños gratis en línea | BritoDev"
     }
   },
   "docs": {
     "pt-BR": {
       "path": "pt-br/ferramentas/documentos-e-veiculos",
       "label": "Documentos e veículos",
-      "title": "Documentos e veículos | BritoDev",
-      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+      "description": "Gere amostras e valide dados como PIS/PASEP, CNH, RENAVAM, placas, inscrição estadual e GTIN.",
+      "title": "Validar documentos brasileiros e dados de veículos online grátis | BritoDev",
+      "keywords": "Documentos brasileiros · PIS/PASEP · CNH · título de eleitor · RENAVAM · placa Mercosul · inscrição estadual · EAN · GTIN · celular · DDD"
     },
     "en": {
       "path": "en/tools/brazilian-ids-and-vehicles",
       "label": "Brazilian IDs and vehicles",
-      "title": "Brazilian IDs and vehicles | BritoDev",
-      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+      "description": "Generate samples and validate Brazilian identifiers, plates, RENAVAM and GTIN values.",
+      "title": "Free Online Brazilian ID and Vehicle Data Validator | BritoDev",
+      "keywords": "Brazilian documents · PIS/PASEP · CNH · RENAVAM · Mercosur · drivers license · GTIN"
     },
     "es": {
       "path": "es/herramientas/documentos-y-vehiculos",
       "label": "Documentos y vehículos",
-      "title": "Documentos y vehículos | BritoDev",
-      "description": "PIS / PASEP · CNH · Título de eleitor · RENAVAM · Placa Mercosul · Placa ABC-1234 · Celular (DDD) · Inscrição estadual · EAN / GTIN"
+      "description": "Genera muestras y valida datos como CNH, RENAVAM, matrículas y GTIN.",
+      "title": "Validar documentos brasileños y datos de vehículos gratis en línea | BritoDev",
+      "keywords": "Documentos brasileños · PIS/PASEP · CNH · RENAVAM · Mercosur · inscripción estatal · GTIN"
     }
   },
   "mock": {
     "pt-BR": {
       "path": "pt-br/ferramentas/dados-ficticios-para-testes",
       "label": "Dados fictícios para testes",
-      "title": "Dados fictícios para testes | BritoDev",
-      "description": "Pessoas · Empresas"
+      "description": "Gere dados de teste para pessoas e empresas e exporte em JSON, CSV, SQL ou C#.",
+      "title": "Gerar dados fictícios de pessoas e empresas online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/brazilian-test-data",
       "label": "Brazilian test data",
-      "title": "Brazilian test data | BritoDev",
-      "description": "People · Companies"
+      "description": "Generate fictional records and export them as JSON, CSV, SQL or C#.",
+      "title": "Free Online Test Data Generator for Brazilian People and Companies | BritoDev"
     },
     "es": {
       "path": "es/herramientas/datos-ficticios-para-pruebas",
       "label": "Datos ficticios para pruebas",
-      "title": "Datos ficticios para pruebas | BritoDev",
-      "description": "Personas · Empresas"
+      "description": "Genera datos de prueba y expórtalos en JSON, CSV, SQL o C#.",
+      "title": "Generar datos ficticios de personas y empresas gratis en línea | BritoDev"
     }
   },
   "fiscal": {
     "pt-BR": {
       "path": "pt-br/ferramentas/chaves-e-xml-fiscal",
       "label": "Chaves e XML fiscal",
-      "title": "Chaves e XML fiscal | BritoDev",
-      "description": "NF-e · CT-e · MDF-e · NFC-e · Validar e decodificar chave · XML → JSON"
+      "description": "Valide e decodifique chaves de NF-e, NFC-e, CT-e e MDF-e ou converta XML fiscal para JSON.",
+      "title": "Validar chaves fiscais e converter XML de nota fiscal online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/brazilian-tax-keys-and-xml",
       "label": "Brazilian tax keys and XML",
-      "title": "Brazilian tax keys and XML | BritoDev",
-      "description": "NF-e · CT-e · MDF-e · NFC-e · Validate and decode key · XML → JSON"
+      "description": "Validate and decode fiscal keys or convert Brazilian invoice XML to JSON.",
+      "title": "Free Online Brazilian Fiscal Key Validator and XML Converter | BritoDev"
     },
     "es": {
       "path": "es/herramientas/claves-y-xml-fiscales",
       "label": "Claves y XML fiscales",
-      "title": "Claves y XML fiscales | BritoDev",
-      "description": "NF-e · CT-e · MDF-e · NFC-e · Validar y decodificar clave · XML → JSON"
+      "description": "Valida claves fiscales brasileñas y convierte XML de facturas a JSON.",
+      "title": "Validar claves fiscales y convertir XML de facturas gratis en línea | BritoDev"
     }
   },
   "tables": {
     "pt-BR": {
       "path": "pt-br/ferramentas/consultar-ncm-e-cnae",
       "label": "Consultar NCM e CNAE",
-      "title": "Consultar NCM e CNAE | BritoDev",
-      "description": "NCM · CNAE"
+      "description": "Busque a descrição de códigos de mercadorias NCM e de atividades econômicas CNAE.",
+      "title": "Consultar códigos NCM e CNAE online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/ncm-and-cnae-lookup",
       "label": "NCM and CNAE lookup",
-      "title": "NCM and CNAE lookup | BritoDev",
-      "description": "NCM · CNAE"
+      "description": "Find descriptions for Brazilian goods and economic activity codes.",
+      "title": "Free Online Brazilian NCM and CNAE Code Lookup | BritoDev"
     },
     "es": {
       "path": "es/herramientas/consultar-ncm-y-cnae",
       "label": "Consultar NCM y CNAE",
-      "title": "Consultar NCM y CNAE | BritoDev",
-      "description": "NCM · CNAE"
+      "description": "Busca descripciones de códigos de mercancías NCM y actividades económicas CNAE.",
+      "title": "Consultar códigos NCM y CNAE gratis en línea | BritoDev"
     }
   }
 }

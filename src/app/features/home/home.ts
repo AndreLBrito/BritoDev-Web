@@ -9,6 +9,8 @@ import { ProcessSection } from './sections/process-section/process-section';
 import { ProjectsSection } from './sections/projects-section/projects-section';
 import { ServicesSection } from './sections/services-section/services-section';
 
+import { ToolsSection } from './sections/tools-section/tools-section';
+
 @Component({
   imports: [
     AboutSection,
@@ -17,6 +19,7 @@ import { ServicesSection } from './sections/services-section/services-section';
     ProcessSection,
     ProjectsSection,
     ServicesSection,
+    ToolsSection,
   ],
   selector: 'app-home',
   templateUrl: './home.html',

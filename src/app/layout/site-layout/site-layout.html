@@ -2,6 +2,11 @@
   <app-header />
   <main id="main-content" tabindex="-1">
     <router-outlet />
+    @if (i18n.isTool() && i18n.page() !== 'catalog') {
+      @defer (on immediate) {
+        <app-tool-details />
+      }
+    }
   </main>
   <app-footer />
   <app-back-to-top />

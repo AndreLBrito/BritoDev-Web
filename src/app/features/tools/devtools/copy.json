@@ -19,7 +19,9 @@
     "valid": "Formato e dígitos válidos",
     "error": "Entrada inválida. Confira o formato e os valores.",
     "manual": "Selecione e copie o resultado manualmente.",
-    "download": "Baixar"
+    "download": "Baixar",
+    "jsonError": "JSON inválido na linha {line}, coluna {column}.",
+    "copyResult": "Copiar resultado"
   },
   "en": {
     "input": "Input",
@@ -41,7 +43,9 @@
     "valid": "Valid format and check digits",
     "error": "Invalid input. Check format and values.",
     "manual": "Select and copy manually.",
-    "download": "Download"
+    "download": "Download",
+    "jsonError": "Invalid JSON at line {line}, column {column}.",
+    "copyResult": "Copy result"
   },
   "es": {
     "input": "Entrada",
@@ -63,6 +67,8 @@
     "valid": "Formato y dígitos válidos",
     "error": "Entrada no válida. Revisa el formato y los valores.",
     "manual": "Selecciona y copia manualmente.",
-    "download": "Descargar"
+    "download": "Descargar",
+    "jsonError": "JSON no válido en la línea {line}, columna {column}.",
+    "copyResult": "Copiar resultado"
   }
 }

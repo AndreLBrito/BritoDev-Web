@@ -13,6 +13,7 @@ const locales = [
   {
     directory: 'pt-br',
     lang: 'pt-BR',
+    heading: 'Sistemas, APIs e integrações sob medida para sua operação',
     ogLocale: 'pt_BR',
     title: 'BritoDev | Desenvolvimento de software e integrações',
     description:
@@ -27,6 +28,7 @@ const locales = [
   {
     directory: 'es',
     lang: 'es',
+    heading: 'Sistemas, API e integraciones a medida para tu operación',
     ogLocale: 'es_ES',
     title: 'BritoDev | Desarrollo de software e integraciones',
     description:
@@ -42,6 +44,7 @@ const locales = [
   {
     directory: 'en',
     lang: 'en',
+    heading: 'Custom systems, APIs, and integrations',
     ogLocale: 'en_US',
     title: 'BritoDev | Software development and integrations',
     description:
@@ -65,7 +68,14 @@ for (const home of locales) {
   ]) {
     const tool = translations[home.lang];
     await generate(
-      { ...home, ...tool, directory: tool.path, socialDescription: tool.description },
+      {
+        ...home,
+        ...tool,
+        title: tool.title ?? tool.label + ' | BritoDev',
+        heading: translations === tools ? 'Teleprompter' : tool.label,
+        directory: tool.path,
+        socialDescription: tool.description,
+      },
       translations,
     );
   }
@@ -122,9 +132,19 @@ async function generate(locale, tools) {
 
   let html = sourceHtml
     .replace(/<html lang="[^"]+"([^>]*)>/i, `<html lang="${locale.lang}"$1>`)
-    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${locale.title}</title>`)
+    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(locale.title)}</title>`)
+    .replace(
+      '<app-root></app-root>',
+      () =>
+        `<div class="container localized-intro"><h1>${escapeHtml(locale.heading)}</h1><p>${escapeHtml(locale.description)}</p></div><app-root></app-root>`,
+    )
     .replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/i, `$1${url}$2`);
 
+  if (locale.title.startsWith('SchizoSync'))
+    html = html.replace(
+      'type="image/svg+xml" href="icons/favicon.svg"',
+      'type="image/png" href="icons/schizosync.png"',
+    );
   html = replaceMeta(html, 'name', 'description', locale.description);
   html = replaceMeta(html, 'property', 'og:locale', locale.ogLocale);
   html = replaceMeta(html, 'property', 'og:url', url);
@@ -140,6 +160,7 @@ async function generate(locale, tools) {
   );
 
   if (tools) {
+    html = html.replace(/<link rel="preload" as="image"[^>]*>/g, '');
     html = html.replace(
       /(hreflang="([^"]+)" href=")[^"]+"/g,
       (_, prefix, lang) => prefix + origin + '/' + (tools[lang] ?? tools['pt-BR']).path + '/"',
@@ -156,5 +177,13 @@ function replaceMeta(html, attribute, key, content) {
     `(<meta\\s+${attribute}="${escapedKey}"\\s+content=")[^"]*("\\s*\\/?>)`,
     'i',
   );
-  return html.replace(expression, `$1${content}$2`);
+  return html.replace(expression, (_, prefix, suffix) => prefix + escapeHtml(content) + suffix);
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 }

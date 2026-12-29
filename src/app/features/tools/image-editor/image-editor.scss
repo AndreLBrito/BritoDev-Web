@@ -135,7 +135,7 @@ label {
   display: block;
   min-width: 0;
 }
-input:not([type='checkbox']),
+input:not([type='checkbox']):not([hidden]),
 select {
   display: block;
   width: 100%;
@@ -213,4 +213,8 @@ img,
   .bar button {
     flex-shrink: 0;
   }
+}
+
+.file-picker {
+  display: none;
 }

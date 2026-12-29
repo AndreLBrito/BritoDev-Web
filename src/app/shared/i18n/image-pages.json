@@ -4,139 +4,139 @@
       "path": "pt-br/ferramentas",
       "label": "Ferramentas online gratuitas",
       "title": "Ferramentas online gratuitas | BritoDev",
-      "description": "Grave a tela, edite áudio, vídeo e imagens, gere legendas e leia roteiros no navegador."
+      "description": "Ferramentas gratuitas para desenvolvimento, validação de dados brasileiros e edição de imagens, áudio e vídeo."
     },
     "en": {
       "path": "en/tools",
       "label": "Free online tools",
       "title": "Free online tools | BritoDev",
-      "description": "Record your screen, edit audio, video and images, create subtitles and read scripts in your browser."
+      "description": "Free developer tools, Brazilian data validators and tools for editing images, audio and video."
     },
     "es": {
       "path": "es/herramientas",
       "label": "Herramientas gratuitas en línea",
       "title": "Herramientas gratuitas en línea | BritoDev",
-      "description": "Graba la pantalla, edita audio, vídeo e imágenes, genera subtítulos y lee guiones en el navegador."
+      "description": "Herramientas gratuitas de desarrollo, validación de datos brasileños y edición de imágenes, audio y vídeo."
     }
   },
   "editor": {
     "pt-BR": {
       "path": "pt-br/ferramentas/editor-de-imagens",
       "label": "Editor de imagens online",
-      "title": "Editor de imagens online | BritoDev",
+      "title": "Editor de imagens online grátis para recortar, girar e converter | BritoDev",
       "description": "Recorte, gire, redimensione, converta e comprima sua imagem em uma única edição."
     },
     "en": {
       "path": "en/tools/image-editor",
       "label": "Online image editor",
-      "title": "Online image editor | BritoDev",
-      "description": "Crop, rotate, resize, convert and compress your image in one edit."
+      "title": "Free Online Image Editor to Crop, Rotate and Convert | BritoDev",
+      "description": "Crop, rotate, resize, convert and compress an image in one place."
     },
     "es": {
       "path": "es/herramientas/editor-de-imagenes",
       "label": "Editor de imágenes en línea",
-      "title": "Editor de imágenes en línea | BritoDev",
-      "description": "Recorta, gira, redimensiona, convierte y comprime tu imagen en una sola edición."
+      "title": "Editor de imágenes gratis en línea para recortar, girar y convertir | BritoDev",
+      "description": "Recorta, gira, redimensiona, convierte y comprime una imagen en un solo editor."
     }
   },
   "compress": {
     "pt-BR": {
       "path": "pt-br/ferramentas/comprimir-imagem",
       "label": "Comprimir imagem",
-      "title": "Comprimir imagem | BritoDev",
-      "description": "Reduza o tamanho do arquivo ajustando a qualidade. Compare os tamanhos antes de baixar."
+      "title": "Comprimir imagem online grátis e reduzir o tamanho do arquivo | BritoDev",
+      "description": "Reduza o tamanho da imagem ajustando a qualidade e comparando o resultado."
     },
     "en": {
       "path": "en/tools/compress-image",
       "label": "Compress image",
-      "title": "Compress image | BritoDev",
-      "description": "Adjust quality to reduce file size. Compare sizes before downloading."
+      "title": "Compress Images Online for Free | BritoDev",
+      "description": "Adjust quality to reduce image file size and compare the result."
     },
     "es": {
       "path": "es/herramientas/comprimir-imagen",
       "label": "Comprimir imagen",
-      "title": "Comprimir imagen | BritoDev",
-      "description": "Ajusta la calidad para reducir el tamaño del archivo. Compara los tamaños antes de descargar."
+      "title": "Comprimir imágenes gratis en línea y reducir su tamaño | BritoDev",
+      "description": "Ajusta la calidad de la imagen para reducir el tamaño del archivo."
     }
   },
   "convert": {
     "pt-BR": {
       "path": "pt-br/ferramentas/converter-imagem",
       "label": "Converter imagem",
-      "title": "Converter imagem | BritoDev",
-      "description": "Escolha JPG, PNG, WebP ou AVIF. Para preservar a transparência, evite JPG."
+      "title": "Converter imagem online grátis para JPG, PNG, WebP e AVIF | BritoDev",
+      "description": "Converta imagens entre JPG, PNG, WebP e AVIF no navegador."
     },
     "en": {
       "path": "en/tools/convert-image",
       "label": "Convert image",
-      "title": "Convert image | BritoDev",
-      "description": "Choose JPG, PNG, WebP or AVIF. Avoid JPG to keep transparency."
+      "title": "Free Online JPG, PNG, WebP and AVIF Image Converter | BritoDev",
+      "description": "Convert images between JPG, PNG, WebP and AVIF."
     },
     "es": {
       "path": "es/herramientas/convertir-imagen",
       "label": "Convertir imagen",
-      "title": "Convertir imagen | BritoDev",
-      "description": "Elige JPG, PNG, WebP o AVIF. Evita JPG para conservar la transparencia."
+      "title": "Convertir imágenes a JPG, PNG, WebP y AVIF gratis en línea | BritoDev",
+      "description": "Convierte imágenes entre JPG, PNG, WebP y AVIF en el navegador."
     }
   },
   "resize": {
     "pt-BR": {
       "path": "pt-br/ferramentas/redimensionar-imagem",
       "label": "Redimensionar imagem",
-      "title": "Redimensionar imagem | BritoDev",
-      "description": "Defina a largura ou a altura em pixels e mantenha a proporção para evitar distorções."
+      "title": "Redimensionar imagem online grátis por largura e altura em pixels | BritoDev",
+      "description": "Altere as dimensões da imagem em pixels mantendo ou ajustando a proporção."
     },
     "en": {
       "path": "en/tools/resize-image",
       "label": "Resize image",
-      "title": "Resize image | BritoDev",
-      "description": "Set width or height in pixels and lock the aspect ratio to avoid distortion."
+      "title": "Free Online Image Resizer by Pixel Width and Height | BritoDev",
+      "description": "Resize images to new pixel dimensions with optional aspect ratio locking."
     },
     "es": {
       "path": "es/herramientas/redimensionar-imagen",
       "label": "Redimensionar imagen",
-      "title": "Redimensionar imagen | BritoDev",
-      "description": "Define el ancho o el alto en píxeles y mantén la proporción para evitar distorsiones."
+      "title": "Redimensionar imágenes en píxeles gratis en línea | BritoDev",
+      "description": "Cambia el ancho y el alto de una imagen con proporción ajustable."
     }
   },
   "crop": {
     "pt-BR": {
       "path": "pt-br/ferramentas/recortar-imagem",
       "label": "Recortar imagem",
-      "title": "Recortar imagem | BritoDev",
-      "description": "Arraste sobre a imagem para selecionar a área que deseja manter. Ajuste as bordas em pixels."
+      "title": "Recortar imagem online grátis com seleção em pixels | BritoDev",
+      "description": "Selecione a área da imagem que deseja preservar e ajuste as bordas em pixels."
     },
     "en": {
       "path": "en/tools/crop-image",
       "label": "Crop image",
-      "title": "Crop image | BritoDev",
-      "description": "Drag over the image to select the area to keep. Fine-tune the edges in pixels."
+      "title": "Free Online Image Cropper with Pixel Controls | BritoDev",
+      "description": "Select an area to keep and refine the crop edges in pixels."
     },
     "es": {
       "path": "es/herramientas/recortar-imagen",
       "label": "Recortar imagen",
-      "title": "Recortar imagen | BritoDev",
-      "description": "Arrastra sobre la imagen para seleccionar el área que deseas conservar. Ajusta los bordes en píxeles."
+      "title": "Recortar imágenes con precisión en píxeles gratis en línea | BritoDev",
+      "description": "Selecciona la zona que quieres conservar y ajusta los bordes en píxeles."
     }
   },
   "rotate": {
     "pt-BR": {
       "path": "pt-br/ferramentas/girar-imagem",
       "label": "Girar e espelhar imagem",
-      "title": "Girar e espelhar imagem | BritoDev",
-      "description": "Gire a foto em passos de 90° ou inverta a imagem na horizontal ou na vertical."
+      "title": "Girar e espelhar imagem online grátis | BritoDev",
+      "description": "Gire uma imagem em passos de 90° ou espelhe na horizontal ou na vertical."
     },
     "en": {
       "path": "en/tools/rotate-image",
       "label": "Rotate and flip image",
-      "title": "Rotate and flip image | BritoDev",
-      "description": "Rotate your photo in 90° steps or flip it horizontally or vertically."
+      "title": "Rotate and Flip Images Online for Free | BritoDev",
+      "description": "Rotate by 90° increments or flip horizontally and vertically."
     },
     "es": {
       "path": "es/herramientas/girar-imagen",
       "label": "Girar y voltear imagen",
-      "title": "Girar y voltear imagen | BritoDev",
-      "description": "Gira la foto en pasos de 90° o invierte la imagen horizontal o verticalmente."
+      "title": "Girar y voltear imágenes gratis en línea | BritoDev",
+      "description": "Gira imágenes en pasos de 90° o voltéalas horizontal o verticalmente."
     }
   }
 }

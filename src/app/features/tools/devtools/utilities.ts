@@ -1,19 +1,27 @@
 import { parse as parseShell } from 'shell-quote';
 import { base64 } from './transform';
 import { casing, print, convert } from './conversions';
+import { minifyMarkup, minifySql } from './minify';
 export async function format(op: string, s: string, min: boolean) {
-  if (op === 'sql') return (await import('sql-formatter')).format(s);
+  if (op === 'sql') {
+    const formatted = (await import('sql-formatter')).format(s);
+    return min ? minifySql(s) : formatted;
+  }
+  if (min && op === 'html') return minifyMarkup(s);
   if (op === 'pretty') {
     const { XMLBuilder, XMLParser, XMLValidator } = await import('fast-xml-parser');
     if (/<!DOCTYPE|<!ENTITY/i.test(s) || XMLValidator.validate(s) !== true) throw Error();
+    if (min) return minifyMarkup(s, true);
     const opts = {
       preserveOrder: true,
       ignoreAttributes: false,
       parseTagValue: false,
       processEntities: false,
       trimValues: false,
+      cdataPropName: '#cdata',
+      commentPropName: '#comment',
     };
-    return new XMLBuilder({ ...opts, format: !min }).build(new XMLParser(opts).parse(s));
+    return new XMLBuilder({ ...opts, format: true }).build(new XMLParser(opts).parse(s));
   }
   if (min && op === 'js')
     return (
