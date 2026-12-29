@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { LucideArrowUpRight } from '@lucide/angular';
 import { LanguageService } from '../../../../shared/i18n/language.service';
-import tools from '../../../../shared/i18n/dev-pages.json';
+import tools from '../../../../shared/i18n/dev-pages.json' with { type: 'json' };
 
 const copy = {
   'pt-BR': {

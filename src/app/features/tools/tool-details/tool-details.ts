@@ -1,37 +1,36 @@
-import { Component, computed, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { LanguageService } from '../../../shared/i18n/language.service';
-import guides from '../../../shared/i18n/tool-guides.json';
+import {
+  contactHref,
+  isToolPage,
+  pagePath,
+  relatedTools,
+  serviceForTool,
+  siteLabels,
+  siteOrigin,
+  sitePages,
+} from '../../../shared/i18n/site-pages';
 
 const copy = {
   'pt-BR': {
-    how: 'Como usar',
-    example: 'Exemplo',
-    faq: 'Perguntas frequentes',
     title: 'Precisa de uma ferramenta assim dentro do seu sistema?',
     text: 'Desenvolvo APIs, automações e sistemas web sob medida em C#/.NET.',
-    action: 'Falar sobre um projeto',
   },
   en: {
-    how: 'How to use',
-    example: 'Example',
-    faq: 'Frequently asked questions',
     title: 'Need a tool like this in your system?',
     text: 'I build custom APIs, automations and web systems in C#/.NET.',
-    action: 'Talk about a project',
   },
   es: {
-    how: 'Cómo usar',
-    example: 'Ejemplo',
-    faq: 'Preguntas frecuentes',
     title: '¿Necesitas una herramienta así en tu sistema?',
     text: 'Desarrollo API, automatizaciones y sistemas web a medida en C#/.NET.',
-    action: 'Hablar de un proyecto',
   },
 };
 
 interface Guide {
-  steps: string;
+  steps: string[];
   example?: string;
+  errors?: string[];
   faq: { question: string; answer: string }[];
 }
 
@@ -41,12 +40,59 @@ interface Guide {
   styleUrl: './tool-details.scss',
 })
 export class ToolDetails {
-  protected readonly i18n = inject(LanguageService);
+  private readonly document = inject(DOCUMENT);
+  private readonly guide = signal<Guide | null>(null);
+  private readonly i18n = inject(LanguageService);
   protected readonly copy = computed(() => copy[this.i18n.language()]);
-  protected readonly guide = computed(() => {
+  protected readonly labels = computed(() => siteLabels[this.i18n.language()]);
+  protected readonly page = computed(() => {
     const page = this.i18n.page();
-    return Object.hasOwn(guides, page)
-      ? (guides[page as keyof typeof guides][this.i18n.language()] as Guide)
-      : null;
+    const lang = this.i18n.language();
+    if (!isToolPage(page)) return null;
+    const url = siteOrigin + pagePath(page, lang);
+    const title = sitePages[page][lang].title;
+    const service = sitePages[serviceForTool(page)][lang];
+    return {
+      guide: this.guide(),
+      related: relatedTools(page).map((tool) => sitePages[tool][lang]),
+      service,
+      contact: contactHref(lang, page),
+      url,
+      linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url),
+      whatsapp: 'https://wa.me/?text=' + encodeURIComponent(title + ' ' + url),
+    };
   });
+  protected readonly message = signal('');
+
+  constructor() {
+    effect((onCleanup) => {
+      const page = this.i18n.page();
+      const lang = this.i18n.language();
+      const embedded = this.document.getElementById('tool-guide-data');
+      this.guide.set(null);
+      if (!isToolPage(page)) return;
+      const content = embedded?.textContent;
+      if (embedded?.dataset['page'] === page && embedded.dataset['lang'] === lang && content) {
+        this.guide.set(JSON.parse(content) as Guide);
+        return;
+      }
+      // Development and client-side navigation may have no document-specific data.
+      let active = true;
+      onCleanup(() => {
+        active = false;
+      });
+      void import('../../../shared/i18n/tool-guides.json').then((module) => {
+        if (active) this.guide.set(module.default[page][lang] as Guide);
+      });
+    });
+  }
+
+  protected async copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      this.message.set(this.labels().copied);
+    } catch {
+      this.message.set(this.labels().copyError);
+    }
+  }
 }

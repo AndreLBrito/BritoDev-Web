@@ -1,8 +1,9 @@
+import { AnalyticsService } from '../../../shared/analytics/analytics.service';
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
-import pages from '../../../shared/i18n/dev-pages.json';
+import pages from '../../../shared/i18n/dev-pages.json' with { type: 'json' };
 import ops from './operations.json';
 import copy from './copy.json';
 import { format, run } from './utilities';
@@ -38,6 +39,7 @@ const examples: Record<string, string> = {
 })
 export class Workbench {
   readonly i18n = inject(LanguageService);
+  private readonly analytics = inject(AnalyticsService);
   private data = inject(ActivatedRoute).snapshot.data;
   lang = this.data['language'] as SupportedLanguage;
   page = this.data['page'] as keyof typeof ops;
@@ -143,6 +145,7 @@ export class Workbench {
   }
   async execute(action = '') {
     if (this.busy()) return;
+    this.analytics.track('tool_use', { action: 'run' });
     this.clear();
     this.busy.set(true);
     try {

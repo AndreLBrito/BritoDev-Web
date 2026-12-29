@@ -1,7 +1,8 @@
+import { AnalyticsService } from '../../../shared/analytics/analytics.service';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
-import pages from '../../../shared/i18n/dev-pages.json';
+import pages from '../../../shared/i18n/dev-pages.json' with { type: 'json' };
 import { base64, check, generate, formatJson, JsonSyntaxError } from './transform';
 import copy from './copy.json';
 @Component({
@@ -11,6 +12,7 @@ import copy from './copy.json';
 })
 export class Devtools {
   readonly i18n = inject(LanguageService);
+  private readonly analytics = inject(AnalyticsService);
   private data = inject(ActivatedRoute).snapshot.data;
   readonly lang = this.data['language'] as SupportedLanguage;
   readonly page = this.data['page'] as 'cep' | 'cpf' | 'cnpj' | 'base64' | 'json' | 'uuid';
@@ -36,6 +38,7 @@ export class Devtools {
     this.failed.set(false);
   }
   run(other = false) {
+    this.analytics.track('tool_use', { action: 'run' });
     this.reset();
     try {
       const p = this.page;

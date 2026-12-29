@@ -1,21 +1,18 @@
-import dev from './dev-pages.json';
-import media from './media-pages.json';
 import { DOCUMENT } from '@angular/common';
 import { effect, inject, Injectable, signal } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import pages from './image-pages.json';
-import tools from './teleprompter.json';
+import {
+  contactHref,
+  isToolPage,
+  pagePath,
+  siteOrigin,
+  sitePages,
+  type PublicPage,
+  type SupportedLanguage,
+} from './site-pages';
 
-export type SupportedLanguage = 'pt-BR' | 'es' | 'en';
-type Page =
-  'home' | 'notFound' | 'teleprompter' | keyof typeof pages | keyof typeof media | keyof typeof dev;
-
-const siteOrigin = 'https://britodev.com.br';
-const languagePaths: Record<SupportedLanguage, string> = {
-  'pt-BR': '/pt-br/',
-  es: '/es/',
-  en: '/en/',
-};
+export type { SupportedLanguage } from './site-pages';
+type Page = PublicPage | 'notFound';
 
 const portuguese = {
   'language.label': 'Selecionar idioma',
@@ -685,36 +682,33 @@ export class LanguageService {
   }
 
   pathForLanguage(language: SupportedLanguage): string {
-    const tool = this.toolInfo(language);
-    return tool ? '/' + tool.path + '/' : languagePaths[language];
+    const page = this.currentPage();
+    return pagePath(page === 'notFound' ? 'home' : page, language);
   }
 
   toolPath(language = this.language()): string {
-    return '/' + pages.catalog[language].path + '/';
+    return pagePath('catalog', language);
   }
 
   toolsLabel(): string {
-    return tools[this.language()].label;
+    return { 'pt-BR': 'Ferramentas', en: 'Tools', es: 'Herramientas' }[this.language()];
   }
 
   isTool(): boolean {
-    return !!this.toolInfo(this.language());
+    const page = this.currentPage();
+    return page === 'catalog' || isToolPage(page);
   }
   readonly page = this.currentPage.asReadonly();
 
-  private toolInfo(language: SupportedLanguage) {
-    const page = this.currentPage();
-    if (page === 'home' || page === 'notFound') return null;
-    return page === 'teleprompter'
-      ? tools[language]
-      : { ...pages, ...media, ...dev }[page][language];
-  }
-
   currentPath(): string {
-    return languagePaths[this.language()];
+    return pagePath('home', this.language());
   }
 
   localizedAnchor(fragment: string): string {
+    if (fragment === 'contact') {
+      const page = this.currentPage();
+      return contactHref(this.language(), page === 'notFound' ? 'home' : page);
+    }
     return `${this.currentPath()}#${fragment}`;
   }
 
@@ -767,43 +761,34 @@ export class LanguageService {
   private applyDocumentLanguage(language: SupportedLanguage, page: Page): void {
     const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
     this.document.documentElement.lang = language;
-    const tool = this.toolInfo(language);
-    this.title.setTitle(
-      tool
-        ? 'title' in tool && typeof tool.title === 'string'
-          ? tool.title
-          : tool.label + ' | BritoDev'
-        : this.t(page === 'home' ? 'meta.homeTitle' : 'meta.notFoundTitle'),
-    );
-
-    const description = tool
-      ? tool.description
-      : page === 'home'
-        ? this.t('meta.description')
-        : this.t('notFound.text');
+    const info = page === 'notFound' ? null : sitePages[page][language];
+    this.title.setTitle(info?.title ?? this.t('meta.notFoundTitle'));
+    const description = info?.description ?? this.t('notFound.text');
     this.meta.updateTag({ content: description, name: 'description' });
     this.meta.updateTag({
-      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      content: description,
       property: 'og:description',
     });
     this.meta.updateTag({ content: this.title.getTitle(), property: 'og:title' });
     this.meta.updateTag({ content: canonicalUrl, property: 'og:url' });
     this.meta.updateTag({ content: this.getOpenGraphLocale(language), property: 'og:locale' });
-    this.meta.updateTag({ content: this.t('hero.photoAlt'), property: 'og:image:alt' });
+    this.meta.updateTag({ content: 'BritoDev', property: 'og:image:alt' });
     this.meta.updateTag({
-      content: this.isTool() ? description : this.t('meta.socialDescription'),
+      content: description,
       name: 'twitter:description',
     });
     this.meta.updateTag({ content: this.title.getTitle(), name: 'twitter:title' });
-    this.meta.updateTag({ content: this.t('hero.photoAlt'), name: 'twitter:image:alt' });
+    this.meta.updateTag({ content: 'BritoDev', name: 'twitter:image:alt' });
     this.updateCanonical(canonicalUrl);
     for (const link of this.document.querySelectorAll<HTMLLinkElement>('link[hreflang]')) {
       const code = link.hreflang;
       if (this.isSupportedLanguage(code)) link.href = siteOrigin + this.pathForLanguage(code);
       else if (code === 'x-default')
-        link.href = siteOrigin + (this.isTool() ? this.pathForLanguage('pt-BR') : '/');
+        link.href = siteOrigin + (page === 'home' ? '/' : this.pathForLanguage('pt-BR'));
     }
-    this.updateStructuredData(description);
+    // Preserve the structured data embedded by the build for this document.
+    const structured = this.document.getElementById('structured-data');
+    if (page === 'notFound') structured?.remove();
   }
 
   private updateCanonical(url: string): void {
@@ -815,74 +800,5 @@ export class LanguageService {
     if (language === 'pt-BR') return 'pt_BR';
     if (language === 'es') return 'es_ES';
     return 'en_US';
-  }
-
-  private updateStructuredData(description: string): void {
-    const element = this.document.getElementById('structured-data');
-    if (!element) return;
-
-    const language = this.selectedLanguage();
-    const canonicalUrl = `${siteOrigin}${this.pathForLanguage(language)}`;
-
-    element.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Organization',
-          '@id': 'https://britodev.com.br/#organization',
-          name: 'BritoDev',
-          url: 'https://britodev.com.br/',
-          description: this.t('meta.organizationDescription'),
-          email: 'contato@britodev.com.br',
-          founder: { '@id': 'https://britodev.com.br/#andre-brito' },
-          sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
-        },
-        {
-          '@type': 'Person',
-          '@id': 'https://britodev.com.br/#andre-brito',
-          name: 'André Brito',
-          jobTitle: this.t('meta.jobTitle'),
-          url: canonicalUrl,
-          image: 'https://britodev.com.br/images/andre-brito-studio.jpg',
-          email: 'contato@britodev.com.br',
-          worksFor: { '@id': 'https://britodev.com.br/#organization' },
-          knowsAbout: [
-            'C#',
-            '.NET',
-            'Angular',
-            'Delphi',
-            'Lazarus',
-            'APIs',
-            this.t('meta.integrations'),
-          ],
-          sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
-        },
-        {
-          '@type': 'ProfessionalService',
-          '@id': 'https://britodev.com.br/#service',
-          name: 'BritoDev',
-          url: canonicalUrl,
-          image: 'https://britodev.com.br/images/britodev-social.jpg',
-          email: 'contato@britodev.com.br',
-          areaServed: 'Brasil',
-          provider: { '@id': 'https://britodev.com.br/#andre-brito' },
-          serviceType: [
-            this.t('services.webTitle'),
-            this.t('services.apiTitle'),
-            this.t('services.automationTitle'),
-            this.t('services.maintenanceTitle'),
-          ],
-        },
-        {
-          '@type': 'WebPage',
-          '@id': `${canonicalUrl}#webpage`,
-          url: canonicalUrl,
-          name: this.title.getTitle(),
-          description,
-          inLanguage: language,
-          about: { '@id': 'https://britodev.com.br/#organization' },
-        },
-      ],
-    });
   }
 }
