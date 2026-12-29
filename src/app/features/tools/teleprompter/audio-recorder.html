@@ -1,6 +1,12 @@
 @let t = labels();
 @if (state() === 'idle') {
-  <button class="record" [disabled]="!supported" (click)="start()" [title]="t.record">
+  <button
+    class="record"
+    [disabled]="!supported"
+    data-tool-use="record"
+    (click)="start()"
+    [title]="t.record"
+  >
     <svg lucideMic></svg>{{ t.record }}
   </button>
   @if (takes().length) {

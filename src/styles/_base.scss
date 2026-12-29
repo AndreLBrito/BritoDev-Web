@@ -224,3 +224,39 @@ img {
 .localized-intro:has(~ app-root router-outlet + :not(app-tool-details)) {
   display: none;
 }
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0.65rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.breadcrumbs li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.breadcrumbs li + li::before {
+  content: ' / ';
+  margin-inline-end: 0.3rem;
+}
+
+.localized-intro section {
+  margin-block: 1.5rem;
+  max-width: 75ch;
+}
+
+.localized-intro pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.localized-intro h2,
+.localized-intro h3 {
+  margin-bottom: 0.45rem;
+}

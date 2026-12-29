@@ -1,7 +1,11 @@
 {
   "json": {
     "pt-BR": {
-      "steps": "Cole o JSON e escolha Formatar para ver a estrutura indentada ou Compactar para tirar espaços fora dos valores. Use Copiar resultado para levar a saída a outro editor.",
+      "steps": [
+        "Cole o JSON no campo de entrada.",
+        "Clique em Formatar para indentar ou em Compactar para reduzir espaços e quebras.",
+        "Confira a saída em outro campo e use Copiar resultado."
+      ],
       "example": "{ \"id\": 1 } → {\"id\":1} (compactado)",
       "faq": [
         {
@@ -12,10 +16,17 @@
           "question": "Por que o resultado fica em outro campo?",
           "answer": "Assim você pode comparar as versões e ajustar o JSON original sem precisar colá-lo de novo."
         }
+      ],
+      "errors": [
+        "Se aparecer linha e coluna do erro, confira vírgulas finais, chaves sem aspas e colchetes abertos. Use aspas duplas nas chaves e em textos."
       ]
     },
     "en": {
-      "steps": "Paste JSON, then choose Format to indent it or Compact to remove whitespace outside values. Use Copy result to keep the output.",
+      "steps": [
+        "Paste JSON in the input box.",
+        "Choose Format for indentation or Compact to remove whitespace.",
+        "Review the separate output and choose Copy result."
+      ],
       "example": "{ \"id\": 1 } → {\"id\":1}",
       "faq": [
         {
@@ -26,10 +37,17 @@
           "question": "Why is the result in a separate field?",
           "answer": "You can compare both versions and edit the original without pasting it again."
         }
+      ],
+      "errors": [
+        "If you get a line and column, check for trailing commas, unquoted keys and missing brackets. Use double quotes for keys and text."
       ]
     },
     "es": {
-      "steps": "Pega el JSON y elige Formatear para añadir sangría o Compactar para quitar espacios fuera de los valores. Copia el resultado con el botón correspondiente.",
+      "steps": [
+        "Pega el JSON en el cuadro de entrada.",
+        "Elige Formatear para indentar o Compactar para quitar espacios y saltos.",
+        "Revisa la salida separada y copia el resultado."
+      ],
       "example": "{ \"id\": 1 } → {\"id\":1}",
       "faq": [
         {
@@ -40,12 +58,17 @@
           "question": "¿Por qué se muestra el resultado en otro campo?",
           "answer": "Así puedes comparar las versiones y corregir el original sin volver a pegarlo."
         }
+      ],
+      "errors": [
+        "Si aparece una línea y columna, comprueba comas finales, claves sin comillas y corchetes incompletos. Usa comillas dobles para claves y textos."
       ]
     }
   },
   "base64": {
     "pt-BR": {
-      "steps": "Cole o texto e clique em Codificar. Para fazer o caminho inverso, cole a sequência Base64 e clique em Decodificar.",
+      "steps": [
+        "Cole o texto e clique em Codificar. Para fazer o caminho inverso, cole a sequência Base64 e clique em Decodificar."
+      ],
       "example": "Olá → T2zDoQ==",
       "faq": [
         {
@@ -59,7 +82,7 @@
       ]
     },
     "en": {
-      "steps": "Paste text and choose Encode. To reverse it, paste Base64 and choose Decode.",
+      "steps": ["Paste text and choose Encode. To reverse it, paste Base64 and choose Decode."],
       "example": "Olá → T2zDoQ==",
       "faq": [
         {
@@ -73,7 +96,9 @@
       ]
     },
     "es": {
-      "steps": "Pega el texto y elige Codificar. Para revertirlo, pega el Base64 y elige Decodificar.",
+      "steps": [
+        "Pega el texto y elige Codificar. Para revertirlo, pega el Base64 y elige Decodificar."
+      ],
       "example": "Olá → T2zDoQ==",
       "faq": [
         {
@@ -89,7 +114,9 @@
   },
   "uuid": {
     "pt-BR": {
-      "steps": "Informe a quantidade de identificadores, clique em Gerar UUID e copie ou baixe a lista.",
+      "steps": [
+        "Informe a quantidade de identificadores, clique em Gerar UUID e copie ou baixe a lista."
+      ],
       "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
       "faq": [
         {
@@ -103,7 +130,7 @@
       ]
     },
     "en": {
-      "steps": "Enter a quantity, generate UUIDs and copy or download the list.",
+      "steps": ["Enter a quantity, generate UUIDs and copy or download the list."],
       "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
       "faq": [
         {
@@ -117,7 +144,7 @@
       ]
     },
     "es": {
-      "steps": "Elige la cantidad, pulsa Generar UUID y copia o descarga la lista.",
+      "steps": ["Elige la cantidad, pulsa Generar UUID y copia o descarga la lista."],
       "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
       "faq": [
         {
@@ -133,7 +160,11 @@
   },
   "cpf": {
     "pt-BR": {
-      "steps": "Cole um CPF com ou sem pontuação e clique em Validar. Para gerar dados de teste, escolha a quantidade e use Gerar CPF.",
+      "steps": [
+        "Cole o CPF no campo de validação ou indique quantos CPFs de teste deseja gerar.",
+        "Clique em Validar ou Gerar CPF, conforme o objetivo.",
+        "Use a opção de máscara para copiar dados com ou sem pontuação."
+      ],
       "example": "000.000.000-00 → inválido",
       "faq": [
         {
@@ -144,10 +175,17 @@
           "question": "Posso gerar CPF sem máscara?",
           "answer": "Sim. Desmarque a máscara para obter apenas os dígitos."
         }
+      ],
+      "errors": [
+        "Sequências repetidas, como 000.000.000-00, são inválidas mesmo com onze dígitos. Confira o número completo e mantenha zeros à esquerda."
       ]
     },
     "en": {
-      "steps": "Enter a CPF with or without punctuation and select Validate. To create test values, choose a quantity and select Generate.",
+      "steps": [
+        "Paste the CPF to validate it, or set the number of test CPFs to generate.",
+        "Choose Validate or Generate CPF.",
+        "Use the punctuation option to match the format expected by your application."
+      ],
       "example": "000.000.000-00 → invalid",
       "faq": [
         {
@@ -158,10 +196,17 @@
           "question": "Can I generate digits without punctuation?",
           "answer": "Yes. Turn off the mask to get only the digits."
         }
+      ],
+      "errors": [
+        "Repeated sequences such as 000.000.000-00 are invalid even when eleven digits are present. Check all digits and retain leading zeros."
       ]
     },
     "es": {
-      "steps": "Pega un CPF con o sin puntuación y elige Validar. Para pruebas, elige la cantidad y pulsa Generar.",
+      "steps": [
+        "Pega el CPF para validarlo o indica cuántos CPF de prueba quieres generar.",
+        "Elige Validar o Generar CPF.",
+        "Ajusta la puntuación al formato que espera tu aplicación."
+      ],
       "example": "000.000.000-00 → inválido",
       "faq": [
         {
@@ -172,12 +217,19 @@
           "question": "¿Puedo generar un CPF sin puntuación?",
           "answer": "Sí. Desactiva la máscara para obtener solo los dígitos."
         }
+      ],
+      "errors": [
+        "Las secuencias repetidas como 000.000.000-00 son inválidas aunque tengan once dígitos. Comprueba el número y conserva los ceros iniciales."
       ]
     }
   },
   "cnpj": {
     "pt-BR": {
-      "steps": "Cole o CNPJ e clique em Validar. Para gerar amostras, escolha a quantidade e marque a opção alfanumérica quando precisar desse formato.",
+      "steps": [
+        "Cole o CNPJ completo, com ou sem pontuação.",
+        "Valide o formato e os dois dígitos finais ou escolha a quantidade de amostras de teste.",
+        "Ative a opção alfanumérica quando quiser exercitar campos que aceitam letras."
+      ],
       "example": "00.000.000/0000-00 → inválido",
       "faq": [
         {
@@ -188,10 +240,17 @@
           "question": "Quais dígitos mudam no formato alfanumérico?",
           "answer": "Os 12 primeiros caracteres admitem letras e números. Os dois dígitos verificadores continuam numéricos."
         }
+      ],
+      "errors": [
+        "Se o CNPJ alfanumérico estiver inválido, confira se os dois últimos caracteres são numéricos e se nenhum caractere foi perdido na cópia."
       ]
     },
     "en": {
-      "steps": "Enter a CNPJ and select Validate. For test data, choose a quantity and enable the alphanumeric option if needed.",
+      "steps": [
+        "Paste the complete CNPJ, with or without punctuation.",
+        "Check the format and final check digits or choose a size for a test batch.",
+        "Enable alphanumeric generation to exercise fields that accept letters."
+      ],
       "example": "00.000.000/0000-00 → invalid",
       "faq": [
         {
@@ -202,10 +261,17 @@
           "question": "Which characters can be letters in the alphanumeric format?",
           "answer": "The first 12 characters can be letters or digits. The two check digits remain numeric."
         }
+      ],
+      "errors": [
+        "If an alphanumeric CNPJ fails, check that its last two characters are digits and that the entire identifier was copied."
       ]
     },
     "es": {
-      "steps": "Pega el CNPJ y elige Validar. Para generar muestras, indica la cantidad y activa la opción alfanumérica si la necesitas.",
+      "steps": [
+        "Pega el CNPJ completo, con o sin puntuación.",
+        "Valida el formato y los dígitos finales o elige el tamaño del lote de prueba.",
+        "Activa el modo alfanumérico para probar campos que aceptan letras."
+      ],
       "example": "00.000.000/0000-00 → inválido",
       "faq": [
         {
@@ -216,12 +282,17 @@
           "question": "¿Qué caracteres pueden ser letras en el formato alfanumérico?",
           "answer": "Los primeros 12 caracteres pueden ser letras o números. Los dos dígitos verificadores siguen siendo numéricos."
         }
+      ],
+      "errors": [
+        "Si falla la validación alfanumérica, verifica que los dos últimos caracteres sean dígitos y que la copia esté completa."
       ]
     }
   },
   "cep": {
     "pt-BR": {
-      "steps": "Digite os oito dígitos, marque a opção de máscara se quiser acrescentar o hífen e clique em Formatar.",
+      "steps": [
+        "Digite os oito dígitos, marque a opção de máscara se quiser acrescentar o hífen e clique em Formatar."
+      ],
       "example": "01001000 → 01001-000",
       "faq": [
         {
@@ -235,7 +306,7 @@
       ]
     },
     "en": {
-      "steps": "Enter all eight digits, choose whether to include the hyphen and select Format.",
+      "steps": ["Enter all eight digits, choose whether to include the hyphen and select Format."],
       "example": "01001000 → 01001-000",
       "faq": [
         {
@@ -249,7 +320,7 @@
       ]
     },
     "es": {
-      "steps": "Escribe los ocho dígitos, elige si quieres el guion y pulsa Formatear.",
+      "steps": ["Escribe los ocho dígitos, elige si quieres el guion y pulsa Formatear."],
       "example": "01001000 → 01001-000",
       "faq": [
         {
@@ -265,7 +336,11 @@
   },
   "data": {
     "pt-BR": {
-      "steps": "Selecione o formato de origem e destino. Cole os dados e execute a conversão. Para filtrar um JSON, selecione JSONPath e informe a expressão.",
+      "steps": [
+        "Escolha a operação de acordo com o formato de entrada e saída.",
+        "Cole os dados. Para CSV com cabeçalho, coloque os nomes na primeira linha.",
+        "Execute e confira a saída. Em JSONPath, acrescente a expressão que seleciona o campo ou o array."
+      ],
       "example": "JSONPath $.id em {\"id\":1} → [1]",
       "faq": [
         {
@@ -276,10 +351,17 @@
           "question": "Qual visualização ajuda com objetos aninhados?",
           "answer": "A árvore JSON permite expandir os níveis de objetos e listas separadamente."
         }
+      ],
+      "errors": [
+        "Se no JSON → CSV faltar uma coluna, confira se a entrada é um objeto ou uma lista de objetos. Na operação CSV → JSON, verifique delimitador e cabeçalhos."
       ]
     },
     "en": {
-      "steps": "Select a conversion and paste your data. To filter JSON, select JSONPath and enter the expression.",
+      "steps": [
+        "Choose an operation that matches your input and desired output.",
+        "Paste the data. For CSV with a header, put the column names on the first line.",
+        "Run and check the output. In JSONPath, supply the expression that selects the field or array."
+      ],
       "example": "JSONPath $.id on {\"id\":1} → [1]",
       "faq": [
         {
@@ -290,10 +372,17 @@
           "question": "Which view helps with nested objects?",
           "answer": "The JSON tree lets you expand nested objects and arrays individually."
         }
+      ],
+      "errors": [
+        "For missing columns in JSON to CSV, check that the input is an object or array of objects. For CSV to JSON, check the delimiter and headers."
       ]
     },
     "es": {
-      "steps": "Elige la conversión y pega los datos. Para filtrar JSON, selecciona JSONPath y escribe la expresión.",
+      "steps": [
+        "Elige una operación según la entrada y la salida deseada.",
+        "Pega los datos. En CSV con encabezado, pon los nombres de columna en la primera línea.",
+        "Ejecuta y revisa el resultado. En JSONPath, añade la expresión que selecciona el campo o la lista."
+      ],
       "example": "JSONPath $.id en {\"id\":1} → [1]",
       "faq": [
         {
@@ -304,12 +393,17 @@
           "question": "¿Qué vista ayuda con los objetos anidados?",
           "answer": "El árbol JSON permite desplegar los niveles de objetos y listas por separado."
         }
+      ],
+      "errors": [
+        "Si faltan columnas de JSON a CSV, comprueba que la entrada sea un objeto o una lista de objetos. De CSV a JSON, revisa delimitador y encabezado."
       ]
     }
   },
   "format": {
     "pt-BR": {
-      "steps": "Escolha a linguagem, cole o código e clique em Formatar ou Compactar. Confira a saída antes de copiá-la.",
+      "steps": [
+        "Escolha a linguagem, cole o código e clique em Formatar ou Compactar. Confira a saída antes de copiá-la."
+      ],
       "example": "const total = 1 + 2; → const total=1+2;",
       "faq": [
         {
@@ -323,7 +417,9 @@
       ]
     },
     "en": {
-      "steps": "Select a language, paste your code and choose Format or Compact. Review the output before copying.",
+      "steps": [
+        "Select a language, paste your code and choose Format or Compact. Review the output before copying."
+      ],
       "example": "const n = 1 + 2; → const n=1+2;",
       "faq": [
         {
@@ -337,7 +433,9 @@
       ]
     },
     "es": {
-      "steps": "Elige el lenguaje, pega el código y pulsa Formatear o Compactar. Revisa la salida antes de copiarla.",
+      "steps": [
+        "Elige el lenguaje, pega el código y pulsa Formatear o Compactar. Revisa la salida antes de copiarla."
+      ],
       "example": "const n = 1 + 2; → const n=1+2;",
       "faq": [
         {
@@ -353,7 +451,11 @@
   },
   "code": {
     "pt-BR": {
-      "steps": "Escolha JSON → C#, cole um objeto representativo e execute. Revise os nomes e tipos das propriedades antes de usar no projeto.",
+      "steps": [
+        "Selecione JSON → C# para uma classe ou JSON → C# record para um record.",
+        "Cole um objeto de exemplo com os campos e tipos representativos.",
+        "Execute e revise nomes e tipos antes de inserir o código no projeto."
+      ],
       "example": "{\"nome\":\"Teste\",\"idade\":30} → string? Nome e int Idade",
       "faq": [
         {
@@ -364,10 +466,17 @@
           "question": "Como gero um record em vez de uma classe?",
           "answer": "Selecione a operação JSON → C# record antes de executar."
         }
+      ],
+      "errors": [
+        "Valores entre aspas viram texto. Para inferir um número, forneça 30 em vez de \"30\". Use uma amostra com os campos relevantes e confira propriedades opcionais."
       ]
     },
     "en": {
-      "steps": "Choose JSON to C#, paste a representative object and run the generator. Review the resulting property names and types.",
+      "steps": [
+        "Choose JSON to C# for a class or JSON to C# record.",
+        "Paste a representative object with the fields and types you need.",
+        "Run the converter and review its property names and types before copying the model."
+      ],
       "example": "{\"name\":\"Test\",\"age\":30} → string? Name and int Age",
       "faq": [
         {
@@ -378,10 +487,17 @@
           "question": "How do I generate a record instead of a class?",
           "answer": "Select the JSON to C# record operation before running the generator."
         }
+      ],
+      "errors": [
+        "Quoted values are treated as strings. Provide 30 instead of \"30\" to infer a number. Include representative fields and check optional properties."
       ]
     },
     "es": {
-      "steps": "Elige JSON a C#, pega un objeto representativo y ejecuta. Revisa los nombres y tipos de las propiedades.",
+      "steps": [
+        "Elige JSON a C# para una clase o JSON a C# record.",
+        "Pega un objeto con campos y tipos representativos.",
+        "Ejecuta el conversor y revisa los nombres y tipos antes de copiar el modelo."
+      ],
       "example": "{\"nombre\":\"Prueba\",\"edad\":30} → string? Nombre e int Edad",
       "faq": [
         {
@@ -392,12 +508,19 @@
           "question": "¿Cómo genero un record en lugar de una clase?",
           "answer": "Selecciona la operación JSON a C# record antes de ejecutar."
         }
+      ],
+      "errors": [
+        "Los valores entre comillas se interpretan como texto. Usa 30 en lugar de \"30\" para inferir un número. Incluye los campos relevantes y revisa los opcionales."
       ]
     }
   },
   "db": {
     "pt-BR": {
-      "steps": "Escolha uma operação. Para JSON → INSERT, cole um objeto ou uma lista de objetos, informe a tabela e execute.",
+      "steps": [
+        "Selecione JSON → INSERT, JSON → UPDATE ou outra operação SQL.",
+        "Cole o JSON ou CSV solicitado e informe a tabela. No UPDATE, confira a chave do WHERE.",
+        "Gere o texto SQL e revise nomes, tipos e filtros antes de executar no banco."
+      ],
       "example": "[{\"id\":1}] + tabela items → INSERT INTO \"items\" (\"id\") VALUES (1);",
       "faq": [
         {
@@ -408,10 +531,17 @@
           "question": "Qual coluna é usada no WHERE do UPDATE?",
           "answer": "O campo WHERE aponta para a chave do objeto usada para localizar a linha. O valor inicial é id."
         }
+      ],
+      "errors": [
+        "Um UPDATE precisa de uma chave presente em cada registro. Use o nome exato da propriedade de identificação e revise o WHERE em todas as instruções geradas."
       ]
     },
     "en": {
-      "steps": "Select an operation. For JSON to INSERT, paste an object or array, enter a table name and run.",
+      "steps": [
+        "Select JSON to INSERT, JSON to UPDATE or another SQL operation.",
+        "Paste the expected JSON or CSV and enter the table. For UPDATE, check the WHERE field.",
+        "Generate the SQL and review identifiers, types and conditions before executing it."
+      ],
       "example": "[{\"id\":1}] + items → INSERT INTO \"items\" (\"id\") VALUES (1);",
       "faq": [
         {
@@ -422,10 +552,17 @@
           "question": "Which column is used in the UPDATE WHERE clause?",
           "answer": "The WHERE field names the input key used to identify the row. It defaults to id."
         }
+      ],
+      "errors": [
+        "UPDATE needs the identifier field in every record. Use the exact property name and inspect the WHERE clause of every generated statement."
       ]
     },
     "es": {
-      "steps": "Elige una operación. Para JSON a INSERT, pega un objeto o una lista, escribe el nombre de la tabla y ejecuta.",
+      "steps": [
+        "Elige JSON a INSERT, JSON a UPDATE u otra operación SQL.",
+        "Pega el JSON o CSV esperado y escribe la tabla. Para UPDATE, revisa la clave del WHERE.",
+        "Genera el SQL y comprueba identificadores, tipos y filtros antes de ejecutarlo."
+      ],
       "example": "[{\"id\":1}] + items → INSERT INTO \"items\" (\"id\") VALUES (1);",
       "faq": [
         {
@@ -436,12 +573,17 @@
           "question": "¿Qué columna se usa en el WHERE de UPDATE?",
           "answer": "El campo WHERE indica la clave que identifica la fila. Por defecto se usa id."
         }
+      ],
+      "errors": [
+        "UPDATE necesita una clave en cada registro. Usa el nombre exacto de la propiedad y revisa el WHERE de todas las sentencias."
       ]
     }
   },
   "compare": {
     "pt-BR": {
-      "steps": "Escolha o tipo de comparação, cole as versões nos campos A e B e execute para identificar inclusões e remoções.",
+      "steps": [
+        "Escolha o tipo de comparação, cole as versões nos campos A e B e execute para identificar inclusões e remoções."
+      ],
       "example": "A: ativo → B: inativo → - ativo / + inativo",
       "faq": [
         {
@@ -455,7 +597,9 @@
       ]
     },
     "en": {
-      "steps": "Choose a comparison mode, paste both inputs and run to see additions and removals.",
+      "steps": [
+        "Choose a comparison mode, paste both inputs and run to see additions and removals."
+      ],
       "example": "A: active → B: inactive → - active / + inactive",
       "faq": [
         {
@@ -469,7 +613,7 @@
       ]
     },
     "es": {
-      "steps": "Elige el modo de comparación, pega las dos entradas y ejecuta para ver cambios.",
+      "steps": ["Elige el modo de comparación, pega las dos entradas y ejecuta para ver cambios."],
       "example": "A: activo → B: inactivo → - activo / + inactivo",
       "faq": [
         {
@@ -485,7 +629,9 @@
   },
   "codec": {
     "pt-BR": {
-      "steps": "Escolha a operação, como Codificar URL. Cole o valor de um parâmetro e execute para obter a sequência codificada.",
+      "steps": [
+        "Escolha a operação, como Codificar URL. Cole o valor de um parâmetro e execute para obter a sequência codificada."
+      ],
       "example": "Olá mundo → Ol%C3%A1%20mundo",
       "faq": [
         {
@@ -499,7 +645,7 @@
       ]
     },
     "en": {
-      "steps": "Select a mode such as URL encoding, paste the value of a parameter and run.",
+      "steps": ["Select a mode such as URL encoding, paste the value of a parameter and run."],
       "example": "Olá mundo → Ol%C3%A1%20mundo",
       "faq": [
         {
@@ -513,7 +659,7 @@
       ]
     },
     "es": {
-      "steps": "Elige una operación como codificar URL, pega un valor de parámetro y ejecuta.",
+      "steps": ["Elige una operación como codificar URL, pega un valor de parámetro y ejecuta."],
       "example": "Olá mundo → Ol%C3%A1%20mundo",
       "faq": [
         {
@@ -529,7 +675,9 @@
   },
   "files": {
     "pt-BR": {
-      "steps": "Selecione a operação, escolha um arquivo de até 50 MB e execute. Copie ou baixe o resultado.",
+      "steps": [
+        "Selecione a operação, escolha um arquivo de até 50 MB e execute. Copie ou baixe o resultado."
+      ],
       "example": "Arquivo contendo abc → SHA-256 começa com ba7816bf.",
       "faq": [
         {
@@ -543,7 +691,9 @@
       ]
     },
     "en": {
-      "steps": "Choose an operation and select a file up to 50 MB. Run it, then copy or download the output.",
+      "steps": [
+        "Choose an operation and select a file up to 50 MB. Run it, then copy or download the output."
+      ],
       "example": "File containing abc → SHA-256 starts with ba7816bf.",
       "faq": [
         {
@@ -557,7 +707,9 @@
       ]
     },
     "es": {
-      "steps": "Elige la operación, selecciona un archivo de hasta 50 MB y ejecuta. Copia o descarga el resultado.",
+      "steps": [
+        "Elige la operación, selecciona un archivo de hasta 50 MB y ejecuta. Copia o descarga el resultado."
+      ],
       "example": "Archivo con abc → el SHA-256 empieza con ba7816bf.",
       "faq": [
         {
@@ -573,7 +725,9 @@
   },
   "time": {
     "pt-BR": {
-      "steps": "Escolha a conversão. Para Unix → ISO, informe o timestamp e execute para obter uma data UTC.",
+      "steps": [
+        "Escolha a conversão. Para Unix → ISO, informe o timestamp e execute para obter uma data UTC."
+      ],
       "example": "1700000000 → 2023-11-14T22:13:20.000Z",
       "faq": [
         {
@@ -587,7 +741,9 @@
       ]
     },
     "en": {
-      "steps": "Choose a conversion. For Unix to ISO, enter the timestamp and run it to get a UTC date.",
+      "steps": [
+        "Choose a conversion. For Unix to ISO, enter the timestamp and run it to get a UTC date."
+      ],
       "example": "1700000000 → 2023-11-14T22:13:20.000Z",
       "faq": [
         {
@@ -601,7 +757,9 @@
       ]
     },
     "es": {
-      "steps": "Elige una conversión. Para Unix a ISO, escribe el timestamp y ejecuta para obtener una fecha UTC.",
+      "steps": [
+        "Elige una conversión. Para Unix a ISO, escribe el timestamp y ejecuta para obtener una fecha UTC."
+      ],
       "example": "1700000000 → 2023-11-14T22:13:20.000Z",
       "faq": [
         {
@@ -617,7 +775,9 @@
   },
   "text": {
     "pt-BR": {
-      "steps": "Escolha a operação. Para remover duplicatas, cole a lista com um item por linha e execute.",
+      "steps": [
+        "Escolha a operação. Para remover duplicatas, cole a lista com um item por linha e execute."
+      ],
       "example": "Linhas B, A, B → linhas B, A",
       "faq": [
         {
@@ -631,7 +791,7 @@
       ]
     },
     "en": {
-      "steps": "Choose an operation. To deduplicate a list, paste one item per line and run it.",
+      "steps": ["Choose an operation. To deduplicate a list, paste one item per line and run it."],
       "example": "Lines B, A, B → lines B, A",
       "faq": [
         {
@@ -645,7 +805,9 @@
       ]
     },
     "es": {
-      "steps": "Elige la operación. Para eliminar duplicados, pega un elemento por línea y ejecuta.",
+      "steps": [
+        "Elige la operación. Para eliminar duplicados, pega un elemento por línea y ejecuta."
+      ],
       "example": "Líneas B, A, B → líneas B, A",
       "faq": [
         {
@@ -661,7 +823,9 @@
   },
   "lookup": {
     "pt-BR": {
-      "steps": "Para buscar um endereço, selecione CEP → Endereço, digite o CEP e consulte. Para buscar por logradouro, informe também a cidade e a UF.",
+      "steps": [
+        "Para buscar um endereço, selecione CEP → Endereço, digite o CEP e consulte. Para buscar por logradouro, informe também a cidade e a UF."
+      ],
       "example": "01001-000 → Praça da Sé, São Paulo (SP)",
       "faq": [
         {
@@ -675,7 +839,9 @@
       ]
     },
     "en": {
-      "steps": "Choose the postal code operation and enter a CEP. For a street lookup, also enter the city and state.",
+      "steps": [
+        "Choose the postal code operation and enter a CEP. For a street lookup, also enter the city and state."
+      ],
       "example": "01001-000 → Praça da Sé, São Paulo (SP)",
       "faq": [
         {
@@ -689,7 +855,9 @@
       ]
     },
     "es": {
-      "steps": "Elige la consulta de CEP y escribe el código. Para buscar por calle, indica también la ciudad y el estado.",
+      "steps": [
+        "Elige la consulta de CEP y escribe el código. Para buscar por calle, indica también la ciudad y el estado."
+      ],
       "example": "01001-000 → Praça da Sé, São Paulo (SP)",
       "faq": [
         {
@@ -705,7 +873,9 @@
   },
   "docs": {
     "pt-BR": {
-      "steps": "Selecione o documento ou identificador. Informe o valor para validar ou use Gerar para criar amostras nas operações compatíveis.",
+      "steps": [
+        "Selecione o documento ou identificador. Informe o valor para validar ou use Gerar para criar amostras nas operações compatíveis."
+      ],
       "example": "Placa Mercosul ABC1D23 → formato válido",
       "faq": [
         {
@@ -719,7 +889,9 @@
       ]
     },
     "en": {
-      "steps": "Choose an identifier and enter a value to validate. Use Generate to get samples for supported operations.",
+      "steps": [
+        "Choose an identifier and enter a value to validate. Use Generate to get samples for supported operations."
+      ],
       "example": "Mercosur plate ABC1D23 → valid format",
       "faq": [
         {
@@ -733,7 +905,9 @@
       ]
     },
     "es": {
-      "steps": "Elige un identificador e ingresa el valor para validarlo. Usa Generar si la operación admite muestras.",
+      "steps": [
+        "Elige un identificador e ingresa el valor para validarlo. Usa Generar si la operación admite muestras."
+      ],
       "example": "Matrícula Mercosur ABC1D23 → formato válido",
       "faq": [
         {
@@ -749,7 +923,11 @@
   },
   "mock": {
     "pt-BR": {
-      "steps": "Escolha Pessoas ou Empresas, a UF, a quantidade e os campos. Defina o formato de saída e clique em Gerar.",
+      "steps": [
+        "Escolha pessoas ou empresas e informe a quantidade de registros e a UF.",
+        "Marque apenas os campos que seu fluxo de teste precisa.",
+        "Escolha JSON, CSV, SQL ou C# e gere a saída."
+      ],
       "example": "1 pessoa + campos id e UF + SP → [{\"id\":1,\"uf\":\"SP\"}]",
       "faq": [
         {
@@ -760,10 +938,17 @@
           "question": "Posso gerar dados com apenas alguns campos?",
           "answer": "Sim. Marque os campos que deseja incluir antes de gerar o lote."
         }
+      ],
+      "errors": [
+        "Se a saída estiver vazia, confira se algum campo está marcado. Em CSV, importe números de documento como texto para preservar zeros à esquerda."
       ]
     },
     "en": {
-      "steps": "Choose people or companies, a state, the number of records and the fields to include. Select an output format and generate.",
+      "steps": [
+        "Choose people or companies, the number of records and a Brazilian state.",
+        "Select the fields you need for your test workflow.",
+        "Choose JSON, CSV, SQL or C# and generate the output."
+      ],
       "example": "1 person + id and state + SP → [{\"id\":1,\"uf\":\"SP\"}]",
       "faq": [
         {
@@ -774,10 +959,17 @@
           "question": "Can I generate only a few fields?",
           "answer": "Yes. Select the fields you want before generating the batch."
         }
+      ],
+      "errors": [
+        "If the output is empty, make sure at least one field is selected. Import document numbers as text to retain leading zeros in spreadsheets."
       ]
     },
     "es": {
-      "steps": "Elige personas o empresas, el estado, la cantidad y los campos. Selecciona un formato y genera los datos.",
+      "steps": [
+        "Elige personas o empresas, la cantidad y el estado brasileño.",
+        "Marca los campos necesarios en tu flujo de prueba.",
+        "Elige JSON, CSV, SQL o C# y genera los datos."
+      ],
       "example": "1 persona + id y estado + SP → [{\"id\":1,\"uf\":\"SP\"}]",
       "faq": [
         {
@@ -788,12 +980,19 @@
           "question": "¿Puedo generar solo algunos campos?",
           "answer": "Sí. Marca los campos que quieres incluir antes de generar el lote."
         }
+      ],
+      "errors": [
+        "Si no hay salida, verifica que hayas marcado algún campo. Importa los números de documento como texto para conservar los ceros iniciales."
       ]
     }
   },
   "fiscal": {
     "pt-BR": {
-      "steps": "Escolha Validar / decodificar chave, cole o código de 44 dígitos e execute. Para analisar o conteúdo de um XML fiscal, selecione XML → JSON.",
+      "steps": [
+        "Para conferir o código, escolha Validar ou decodificar chave e cole os 44 dígitos.",
+        "Execute e confira os campos devolvidos, como UF, modelo e dígito verificador.",
+        "Para ler o conteúdo de uma nota, escolha XML → JSON e cole o XML completo."
+      ],
       "example": "Chave com 43 dígitos → inválida",
       "faq": [
         {
@@ -804,10 +1003,17 @@
           "question": "Quando a conversão para JSON é útil?",
           "answer": "Ela facilita a leitura da estrutura do XML em ferramentas que trabalham com objetos JSON."
         }
+      ],
+      "errors": [
+        "Não confunda a chave com o número da nota ou o conteúdo do QR Code. Se o XML falhar, use o documento original inteiro e confira se as tags estão fechadas."
       ]
     },
     "en": {
-      "steps": "Select key validation and enter all 44 digits. For an invoice file, select XML to JSON and paste its XML.",
+      "steps": [
+        "Select key validation or decoding and paste all 44 digits.",
+        "Run the check and review fields such as state, model and check digit.",
+        "To inspect a document, select XML to JSON and paste its complete XML."
+      ],
       "example": "43-digit key → invalid",
       "faq": [
         {
@@ -818,10 +1024,17 @@
           "question": "When is JSON conversion useful?",
           "answer": "It helps inspect the XML structure with tools that handle JSON objects."
         }
+      ],
+      "errors": [
+        "The invoice number and QR code are separate from the key. If XML conversion fails, use the complete original XML and check for unclosed tags."
       ]
     },
     "es": {
-      "steps": "Elige validar claves y escribe sus 44 dígitos. Para leer una factura, selecciona XML a JSON y pega el XML.",
+      "steps": [
+        "Elige validar o decodificar una clave e introduce los 44 dígitos.",
+        "Ejecuta y revisa campos como estado, modelo y dígito verificador.",
+        "Para leer el documento selecciona XML a JSON y pega el XML completo."
+      ],
       "example": "Clave de 43 dígitos → inválida",
       "faq": [
         {
@@ -832,12 +1045,17 @@
           "question": "¿Cuándo resulta útil convertir a JSON?",
           "answer": "Facilita la lectura de la estructura del XML con herramientas que usan objetos JSON."
         }
+      ],
+      "errors": [
+        "El número de factura y el QR son distintos de la clave. Si falla la conversión XML, pega el documento entero y comprueba el cierre de etiquetas."
       ]
     }
   },
   "tables": {
     "pt-BR": {
-      "steps": "Selecione NCM ou CNAE, informe o código e consulte. Confira a descrição retornada antes de aplicar a classificação.",
+      "steps": [
+        "Selecione NCM ou CNAE, informe o código e consulte. Confira a descrição retornada antes de aplicar a classificação."
+      ],
       "example": "CNAE 6201501 → desenvolvimento de programas de computador sob encomenda",
       "faq": [
         {
@@ -851,7 +1069,9 @@
       ]
     },
     "en": {
-      "steps": "Choose NCM or CNAE, enter a code and look it up. Check the description before applying the classification.",
+      "steps": [
+        "Choose NCM or CNAE, enter a code and look it up. Check the description before applying the classification."
+      ],
       "example": "CNAE 6201501 → custom software development",
       "faq": [
         {
@@ -865,7 +1085,9 @@
       ]
     },
     "es": {
-      "steps": "Elige NCM o CNAE, escribe el código y consulta. Verifica la descripción antes de aplicar la clasificación.",
+      "steps": [
+        "Elige NCM o CNAE, escribe el código y consulta. Verifica la descripción antes de aplicar la clasificación."
+      ],
       "example": "CNAE 6201501 → desarrollo de software por encargo",
       "faq": [
         {
@@ -881,7 +1103,9 @@
   },
   "screen": {
     "pt-BR": {
-      "steps": "Escolha as fontes de áudio e câmera e clique em iniciar. Selecione a área a compartilhar no navegador e pare a gravação para baixá-la.",
+      "steps": [
+        "Escolha as fontes de áudio e câmera e clique em iniciar. Selecione a área a compartilhar no navegador e pare a gravação para baixá-la."
+      ],
       "faq": [
         {
           "question": "Por que o áudio de uma aba pode ficar de fora?",
@@ -894,7 +1118,9 @@
       ]
     },
     "en": {
-      "steps": "Choose your audio and camera options, start recording and select what to share. Stop to download the recording.",
+      "steps": [
+        "Choose your audio and camera options, start recording and select what to share. Stop to download the recording."
+      ],
       "faq": [
         {
           "question": "How do I include tab audio?",
@@ -907,7 +1133,9 @@
       ]
     },
     "es": {
-      "steps": "Elige las fuentes, inicia la grabación y selecciona qué compartir. Detén la grabación para descargarla.",
+      "steps": [
+        "Elige las fuentes, inicia la grabación y selecciona qué compartir. Detén la grabación para descargarla."
+      ],
       "faq": [
         {
           "question": "¿Cómo incluyo el sonido de una pestaña?",
@@ -922,7 +1150,9 @@
   },
   "record": {
     "pt-BR": {
-      "steps": "Permita o acesso ao microfone, inicie a gravação e pare quando terminar. Confira o áudio e escolha baixar o original ou abrir no editor.",
+      "steps": [
+        "Permita o acesso ao microfone, inicie a gravação e pare quando terminar. Confira o áudio e escolha baixar o original ou abrir no editor."
+      ],
       "faq": [
         {
           "question": "Posso editar uma gravação após parar?",
@@ -935,7 +1165,9 @@
       ]
     },
     "en": {
-      "steps": "Allow microphone access, start and stop the recording, then preview it and choose download or edit.",
+      "steps": [
+        "Allow microphone access, start and stop the recording, then preview it and choose download or edit."
+      ],
       "faq": [
         {
           "question": "Can I edit a recording after stopping?",
@@ -948,7 +1180,9 @@
       ]
     },
     "es": {
-      "steps": "Permite el acceso al micrófono, inicia y detén la grabación. Escucha el resultado y elige descargar o editar.",
+      "steps": [
+        "Permite el acceso al micrófono, inicia y detén la grabación. Escucha el resultado y elige descargar o editar."
+      ],
       "faq": [
         {
           "question": "¿Puedo editar la grabación después de detenerla?",
@@ -963,7 +1197,9 @@
   },
   "audio": {
     "pt-BR": {
-      "steps": "Carregue o áudio, selecione trechos na forma de onda e aplique os ajustes. Ouça a prévia, escolha o formato e exporte.",
+      "steps": [
+        "Carregue o áudio, selecione trechos na forma de onda e aplique os ajustes. Ouça a prévia, escolha o formato e exporte."
+      ],
       "faq": [
         {
           "question": "Para que serve normalizar o áudio?",
@@ -976,7 +1212,9 @@
       ]
     },
     "en": {
-      "steps": "Open an audio file, select waveform segments and make adjustments. Play the preview and export the result.",
+      "steps": [
+        "Open an audio file, select waveform segments and make adjustments. Play the preview and export the result."
+      ],
       "faq": [
         {
           "question": "What does normalization do?",
@@ -989,7 +1227,9 @@
       ]
     },
     "es": {
-      "steps": "Abre el archivo, selecciona los fragmentos en la forma de onda y ajústalos. Escucha la vista previa y exporta.",
+      "steps": [
+        "Abre el archivo, selecciona los fragmentos en la forma de onda y ajústalos. Escucha la vista previa y exporta."
+      ],
       "faq": [
         {
           "question": "¿Qué hace la normalización?",
@@ -1004,7 +1244,9 @@
   },
   "trimAudio": {
     "pt-BR": {
-      "steps": "Abra a gravação, marque início e fim na forma de onda e escolha manter ou excluir o trecho antes de exportar.",
+      "steps": [
+        "Abra a gravação, marque início e fim na forma de onda e escolha manter ou excluir o trecho antes de exportar."
+      ],
       "example": "Gravação de 20 s + manter de 5 a 12 s → clipe de 7 s.",
       "faq": [
         {
@@ -1018,7 +1260,9 @@
       ]
     },
     "en": {
-      "steps": "Load a recording, mark the start and end in the waveform and choose whether to keep or remove the selection.",
+      "steps": [
+        "Load a recording, mark the start and end in the waveform and choose whether to keep or remove the selection."
+      ],
       "example": "20 s recording + keep 5 to 12 s → 7 s clip.",
       "faq": [
         {
@@ -1032,7 +1276,9 @@
       ]
     },
     "es": {
-      "steps": "Abre la grabación, marca el inicio y el fin y elige conservar o quitar la selección antes de exportar.",
+      "steps": [
+        "Abre la grabación, marca el inicio y el fin y elige conservar o quitar la selección antes de exportar."
+      ],
       "example": "20 s de audio + conservar de 5 a 12 s → clip de 7 s.",
       "faq": [
         {
@@ -1048,7 +1294,9 @@
   },
   "silence": {
     "pt-BR": {
-      "steps": "Envie o áudio, ajuste o volume considerado silêncio e a duração mínima, depois revise o resultado e exporte.",
+      "steps": [
+        "Envie o áudio, ajuste o volume considerado silêncio e a duração mínima, depois revise o resultado e exporte."
+      ],
       "example": "Duração mínima de 1 s → pausas mais curtas ficam de fora da detecção.",
       "faq": [
         {
@@ -1062,7 +1310,9 @@
       ]
     },
     "en": {
-      "steps": "Load audio, choose a threshold and minimum pause duration, then review the detected sections before exporting.",
+      "steps": [
+        "Load audio, choose a threshold and minimum pause duration, then review the detected sections before exporting."
+      ],
       "example": "Minimum 1 s → shorter gaps are skipped.",
       "faq": [
         {
@@ -1076,7 +1326,9 @@
       ]
     },
     "es": {
-      "steps": "Abre el audio, ajusta el umbral y la duración mínima, revisa las pausas detectadas y exporta.",
+      "steps": [
+        "Abre el audio, ajusta el umbral y la duración mínima, revisa las pausas detectadas y exporta."
+      ],
       "example": "Duración mínima de 1 s → se excluyen las pausas más breves.",
       "faq": [
         {
@@ -1092,7 +1344,9 @@
   },
   "video": {
     "pt-BR": {
-      "steps": "Carregue o vídeo, defina os trechos na linha do tempo e confira a reprodução. Escolha o formato e exporte.",
+      "steps": [
+        "Carregue o vídeo, defina os trechos na linha do tempo e confira a reprodução. Escolha o formato e exporte."
+      ],
       "faq": [
         {
           "question": "O áudio acompanha os cortes do vídeo?",
@@ -1105,7 +1359,9 @@
       ]
     },
     "en": {
-      "steps": "Open the video, choose segments on the timeline and review playback. Select an output format and export.",
+      "steps": [
+        "Open the video, choose segments on the timeline and review playback. Select an output format and export."
+      ],
       "faq": [
         {
           "question": "Does the sound follow the cuts?",
@@ -1118,7 +1374,9 @@
       ]
     },
     "es": {
-      "steps": "Abre un vídeo, elige los tramos en la línea de tiempo y revisa la reproducción. Selecciona el formato y exporta.",
+      "steps": [
+        "Abre un vídeo, elige los tramos en la línea de tiempo y revisa la reproducción. Selecciona el formato y exporta."
+      ],
       "faq": [
         {
           "question": "¿El sonido se ajusta a los recortes?",
@@ -1133,7 +1391,9 @@
   },
   "trimVideo": {
     "pt-BR": {
-      "steps": "Selecione o vídeo, ajuste o início e o fim na linha do tempo e exporte o trecho escolhido ou o restante.",
+      "steps": [
+        "Selecione o vídeo, ajuste o início e o fim na linha do tempo e exporte o trecho escolhido ou o restante."
+      ],
       "example": "Vídeo de 30 s + manter de 10 a 15 s → trecho de 5 s.",
       "faq": [
         {
@@ -1147,7 +1407,9 @@
       ]
     },
     "en": {
-      "steps": "Open a video, mark your start and end, then choose to export the selected scene or everything outside it.",
+      "steps": [
+        "Open a video, mark your start and end, then choose to export the selected scene or everything outside it."
+      ],
       "example": "30 s video + keep 10 to 15 s → 5 s clip.",
       "faq": [
         {
@@ -1161,7 +1423,9 @@
       ]
     },
     "es": {
-      "steps": "Abre el vídeo, marca el inicio y el fin y elige exportar la selección o el resto.",
+      "steps": [
+        "Abre el vídeo, marca el inicio y el fin y elige exportar la selección o el resto."
+      ],
       "example": "Vídeo de 30 s + conservar de 10 a 15 s → clip de 5 s.",
       "faq": [
         {
@@ -1177,7 +1441,9 @@
   },
   "convertAudio": {
     "pt-BR": {
-      "steps": "Escolha o arquivo de áudio, selecione o formato de saída e inicie a conversão. Baixe o arquivo ao terminar.",
+      "steps": [
+        "Escolha o arquivo de áudio, selecione o formato de saída e inicie a conversão. Baixe o arquivo ao terminar."
+      ],
       "example": "voz.wav + formato MP3 → voz em MP3.",
       "faq": [
         {
@@ -1191,7 +1457,9 @@
       ]
     },
     "en": {
-      "steps": "Select an audio file and output format, start conversion and download the result.",
+      "steps": [
+        "Select an audio file and output format, start conversion and download the result."
+      ],
       "example": "voice.wav + MP3 → MP3 audio.",
       "faq": [
         {
@@ -1205,7 +1473,9 @@
       ]
     },
     "es": {
-      "steps": "Elige el archivo, selecciona un formato de salida, inicia la conversión y descarga el resultado.",
+      "steps": [
+        "Elige el archivo, selecciona un formato de salida, inicia la conversión y descarga el resultado."
+      ],
       "example": "voz.wav + formato MP3 → audio en MP3.",
       "faq": [
         {
@@ -1221,7 +1491,9 @@
   },
   "convertVideo": {
     "pt-BR": {
-      "steps": "Abra o arquivo, selecione o formato desejado e execute a conversão. Confira a saída antes de baixar.",
+      "steps": [
+        "Abra o arquivo, selecione o formato desejado e execute a conversão. Confira a saída antes de baixar."
+      ],
       "example": "Vídeo em MOV + formato MP4 → vídeo em MP4.",
       "faq": [
         {
@@ -1235,7 +1507,9 @@
       ]
     },
     "en": {
-      "steps": "Open the file, choose the output format and run the conversion. Check the result before downloading.",
+      "steps": [
+        "Open the file, choose the output format and run the conversion. Check the result before downloading."
+      ],
       "example": "MOV video + MP4 → MP4 video.",
       "faq": [
         {
@@ -1249,7 +1523,9 @@
       ]
     },
     "es": {
-      "steps": "Abre el archivo, elige el formato y ejecuta la conversión. Verifica el resultado antes de descargar.",
+      "steps": [
+        "Abre el archivo, elige el formato y ejecuta la conversión. Verifica el resultado antes de descargar."
+      ],
       "example": "Vídeo MOV + formato MP4 → vídeo MP4.",
       "faq": [
         {
@@ -1265,7 +1541,9 @@
   },
   "extract": {
     "pt-BR": {
-      "steps": "Abra o vídeo. Marque um intervalo se precisar de apenas uma cena, selecione um formato de áudio e exporte.",
+      "steps": [
+        "Abra o vídeo. Marque um intervalo se precisar de apenas uma cena, selecione um formato de áudio e exporte."
+      ],
       "example": "Vídeo com som + saída MP3 → arquivo MP3 com a trilha sonora.",
       "faq": [
         {
@@ -1279,7 +1557,7 @@
       ]
     },
     "en": {
-      "steps": "Load the video, select a range if needed, choose an audio format and export.",
+      "steps": ["Load the video, select a range if needed, choose an audio format and export."],
       "example": "Video with sound + MP3 → MP3 soundtrack.",
       "faq": [
         {
@@ -1293,7 +1571,9 @@
       ]
     },
     "es": {
-      "steps": "Abre el vídeo, elige un intervalo si lo necesitas, selecciona el formato de audio y exporta.",
+      "steps": [
+        "Abre el vídeo, elige un intervalo si lo necesitas, selecciona el formato de audio y exporta."
+      ],
       "example": "Vídeo con sonido + salida MP3 → pista sonora MP3.",
       "faq": [
         {
@@ -1309,7 +1589,9 @@
   },
   "gif": {
     "pt-BR": {
-      "steps": "Abra o vídeo, selecione uma cena curta, ajuste a largura e os quadros por segundo e gere o GIF.",
+      "steps": [
+        "Abra o vídeo, selecione uma cena curta, ajuste a largura e os quadros por segundo e gere o GIF."
+      ],
       "example": "Cena de 3 s a 10 quadros por segundo → GIF com cerca de 30 quadros.",
       "faq": [
         {
@@ -1323,7 +1605,9 @@
       ]
     },
     "en": {
-      "steps": "Load the video, select a short segment, adjust width and frames per second and generate your GIF.",
+      "steps": [
+        "Load the video, select a short segment, adjust width and frames per second and generate your GIF."
+      ],
       "example": "3 s at 10 fps → about 30 GIF frames.",
       "faq": [
         {
@@ -1337,7 +1621,9 @@
       ]
     },
     "es": {
-      "steps": "Abre un vídeo, selecciona una escena breve, ajusta el ancho y los fotogramas por segundo y genera el GIF.",
+      "steps": [
+        "Abre un vídeo, selecciona una escena breve, ajusta el ancho y los fotogramas por segundo y genera el GIF."
+      ],
       "example": "3 s a 10 fotogramas/s → alrededor de 30 fotogramas.",
       "faq": [
         {
@@ -1353,7 +1639,9 @@
   },
   "subtitles": {
     "pt-BR": {
-      "steps": "Escolha o arquivo e o modelo de idioma, gere a transcrição e revise os tempos e as falas antes de exportar.",
+      "steps": [
+        "Escolha o arquivo e o modelo de idioma, gere a transcrição e revise os tempos e as falas antes de exportar."
+      ],
       "faq": [
         {
           "question": "Qual formato de legenda devo escolher?",
@@ -1366,7 +1654,9 @@
       ]
     },
     "en": {
-      "steps": "Choose a file and language model, run the transcription and review speaker text and timing before exporting.",
+      "steps": [
+        "Choose a file and language model, run the transcription and review speaker text and timing before exporting."
+      ],
       "faq": [
         {
           "question": "Which subtitle format should I use?",
@@ -1379,7 +1669,9 @@
       ]
     },
     "es": {
-      "steps": "Elige el archivo y el modelo de idioma, genera la transcripción y revisa el texto y los tiempos antes de exportar.",
+      "steps": [
+        "Elige el archivo y el modelo de idioma, genera la transcripción y revisa el texto y los tiempos antes de exportar."
+      ],
       "faq": [
         {
           "question": "¿Qué formato de subtítulos elijo?",
@@ -1394,7 +1686,9 @@
   },
   "editor": {
     "pt-BR": {
-      "steps": "Solte uma imagem ou clique para escolher. Ajuste recorte, orientação, tamanho e formato, depois confira a prévia e baixe.",
+      "steps": [
+        "Solte uma imagem ou clique para escolher. Ajuste recorte, orientação, tamanho e formato, depois confira a prévia e baixe."
+      ],
       "example": "Foto JPG → recorte quadrado exportado em WebP.",
       "faq": [
         {
@@ -1408,7 +1702,9 @@
       ]
     },
     "en": {
-      "steps": "Drop or select an image, make your adjustments, review the preview and download the result.",
+      "steps": [
+        "Drop or select an image, make your adjustments, review the preview and download the result."
+      ],
       "example": "JPG photo → square crop exported as WebP.",
       "faq": [
         {
@@ -1422,7 +1718,9 @@
       ]
     },
     "es": {
-      "steps": "Arrastra o elige la imagen, aplica los ajustes, revisa la vista previa y descárgala.",
+      "steps": [
+        "Arrastra o elige la imagen, aplica los ajustes, revisa la vista previa y descárgala."
+      ],
       "example": "Foto JPG → recorte cuadrado exportado como WebP.",
       "faq": [
         {
@@ -1438,7 +1736,9 @@
   },
   "compress": {
     "pt-BR": {
-      "steps": "Escolha uma imagem, ajuste a qualidade e compare a prévia e o tamanho do arquivo antes de baixar.",
+      "steps": [
+        "Escolha uma imagem, ajuste a qualidade e compare a prévia e o tamanho do arquivo antes de baixar."
+      ],
       "example": "JPG com qualidade ajustada de 90 para 70 → normalmente menos bytes.",
       "faq": [
         {
@@ -1452,7 +1752,9 @@
       ]
     },
     "en": {
-      "steps": "Choose an image, adjust quality, then check the preview and size before downloading.",
+      "steps": [
+        "Choose an image, adjust quality, then check the preview and size before downloading."
+      ],
       "example": "JPG quality from 90 to 70 → usually fewer bytes.",
       "faq": [
         {
@@ -1466,7 +1768,9 @@
       ]
     },
     "es": {
-      "steps": "Elige una imagen, ajusta la calidad y comprueba la vista previa y el tamaño antes de descargar.",
+      "steps": [
+        "Elige una imagen, ajusta la calidad y comprueba la vista previa y el tamaño antes de descargar."
+      ],
       "example": "Calidad JPG de 90 a 70 → normalmente menos bytes.",
       "faq": [
         {
@@ -1482,7 +1786,9 @@
   },
   "convert": {
     "pt-BR": {
-      "steps": "Escolha a imagem, selecione o formato de saída e confira o resultado na prévia antes do download.",
+      "steps": [
+        "Escolha a imagem, selecione o formato de saída e confira o resultado na prévia antes do download."
+      ],
       "example": "Imagem PNG + saída WebP → arquivo .webp.",
       "faq": [
         {
@@ -1496,7 +1802,9 @@
       ]
     },
     "en": {
-      "steps": "Open an image, select the destination format and preview the result before downloading.",
+      "steps": [
+        "Open an image, select the destination format and preview the result before downloading."
+      ],
       "example": "PNG image + WebP → .webp file.",
       "faq": [
         {
@@ -1510,7 +1818,9 @@
       ]
     },
     "es": {
-      "steps": "Abre la imagen, elige el formato de salida y revisa la vista previa antes de descargar.",
+      "steps": [
+        "Abre la imagen, elige el formato de salida y revisa la vista previa antes de descargar."
+      ],
       "example": "Imagen PNG + WebP → archivo .webp.",
       "faq": [
         {
@@ -1526,7 +1836,9 @@
   },
   "resize": {
     "pt-BR": {
-      "steps": "Envie a imagem, informe a largura ou altura e confira a proporção. Baixe a versão com as novas dimensões.",
+      "steps": [
+        "Envie a imagem, informe a largura ou altura e confira a proporção. Baixe a versão com as novas dimensões."
+      ],
       "example": "1200 × 800 px + largura de 600 px → 600 × 400 px mantendo a proporção.",
       "faq": [
         {
@@ -1540,7 +1852,9 @@
       ]
     },
     "en": {
-      "steps": "Open an image, type your desired width or height, check the aspect ratio and download.",
+      "steps": [
+        "Open an image, type your desired width or height, check the aspect ratio and download."
+      ],
       "example": "1200 × 800 px at 600 px wide → 600 × 400 px with aspect ratio locked.",
       "faq": [
         {
@@ -1554,7 +1868,9 @@
       ]
     },
     "es": {
-      "steps": "Abre la imagen, indica el ancho o el alto y comprueba la proporción. Descarga la versión redimensionada.",
+      "steps": [
+        "Abre la imagen, indica el ancho o el alto y comprueba la proporción. Descarga la versión redimensionada."
+      ],
       "example": "1200 × 800 px a 600 px de ancho → 600 × 400 px conservando la proporción.",
       "faq": [
         {
@@ -1570,7 +1886,9 @@
   },
   "crop": {
     "pt-BR": {
-      "steps": "Abra a imagem, arraste a seleção para enquadrar a área desejada ou ajuste as bordas pelos controles. Depois baixe o recorte.",
+      "steps": [
+        "Abra a imagem, arraste a seleção para enquadrar a área desejada ou ajuste as bordas pelos controles. Depois baixe o recorte."
+      ],
       "example": "Seleção de 400 × 300 px → imagem recortada de 400 × 300 px.",
       "faq": [
         {
@@ -1584,7 +1902,9 @@
       ]
     },
     "en": {
-      "steps": "Open the image, drag a selection or set the edges using the pixel controls, then download the crop.",
+      "steps": [
+        "Open the image, drag a selection or set the edges using the pixel controls, then download the crop."
+      ],
       "example": "400 × 300 px selection → 400 × 300 px image.",
       "faq": [
         {
@@ -1598,7 +1918,9 @@
       ]
     },
     "es": {
-      "steps": "Abre la imagen, arrastra la selección o indica los bordes con los controles y descarga el recorte.",
+      "steps": [
+        "Abre la imagen, arrastra la selección o indica los bordes con los controles y descarga el recorte."
+      ],
       "example": "Selección de 400 × 300 px → imagen de 400 × 300 px.",
       "faq": [
         {
@@ -1614,7 +1936,9 @@
   },
   "rotate": {
     "pt-BR": {
-      "steps": "Escolha a foto, aplique a rotação ou o espelhamento e confirme a orientação na prévia antes de baixar.",
+      "steps": [
+        "Escolha a foto, aplique a rotação ou o espelhamento e confirme a orientação na prévia antes de baixar."
+      ],
       "example": "Imagem 800 × 600 px girada 90° → 600 × 800 px.",
       "faq": [
         {
@@ -1628,7 +1952,7 @@
       ]
     },
     "en": {
-      "steps": "Open a photo, apply a rotation or flip and check the preview before downloading.",
+      "steps": ["Open a photo, apply a rotation or flip and check the preview before downloading."],
       "example": "800 × 600 px rotated 90° → 600 × 800 px.",
       "faq": [
         {
@@ -1642,7 +1966,9 @@
       ]
     },
     "es": {
-      "steps": "Abre una foto, aplica la rotación o el volteo y revisa la orientación antes de descargar.",
+      "steps": [
+        "Abre una foto, aplica la rotación o el volteo y revisa la orientación antes de descargar."
+      ],
       "example": "800 × 600 px al girar 90° → 600 × 800 px.",
       "faq": [
         {
@@ -1658,7 +1984,9 @@
   },
   "teleprompter": {
     "pt-BR": {
-      "steps": "Cole o roteiro, ajuste o tamanho do texto e inicie a rolagem. Para acompanhamento por voz, permita o microfone e selecione o modo de voz.",
+      "steps": [
+        "Cole o roteiro, ajuste o tamanho do texto e inicie a rolagem. Para acompanhamento por voz, permita o microfone e selecione o modo de voz."
+      ],
       "faq": [
         {
           "question": "Posso usar o teleprompter sem o microfone?",
@@ -1671,7 +1999,9 @@
       ]
     },
     "en": {
-      "steps": "Paste a script, adjust its display and start scrolling. Enable microphone access for voice tracking.",
+      "steps": [
+        "Paste a script, adjust its display and start scrolling. Enable microphone access for voice tracking."
+      ],
       "faq": [
         {
           "question": "Can I use it without a microphone?",
@@ -1684,7 +2014,9 @@
       ]
     },
     "es": {
-      "steps": "Pega el guion, ajusta la presentación e inicia el desplazamiento. Activa el micrófono si quieres seguimiento por voz.",
+      "steps": [
+        "Pega el guion, ajusta la presentación e inicia el desplazamiento. Activa el micrófono si quieres seguimiento por voz."
+      ],
       "faq": [
         {
           "question": "¿Puedo usarlo sin micrófono?",
@@ -1693,88 +2025,6 @@
         {
           "question": "¿Puedo aumentar el tamaño del texto?",
           "answer": "Sí. Aumenta el tamaño en la vista de lectura para ver el guion a distancia."
-        }
-      ]
-    }
-  },
-  "publisher": {
-    "pt-BR": {
-      "steps": "Abra um plano YAML ou JSON e revise os arquivos e os textos de cada destino. Prepare o conteúdo para a plataforma selecionada.",
-      "faq": [
-        {
-          "question": "Posso partir de um arquivo YAML?",
-          "answer": "Sim. A central aceita um plano em YAML ou JSON."
-        },
-        {
-          "question": "Posso revisar os textos por plataforma?",
-          "answer": "Sim. Revise o conteúdo do destino selecionado antes de abrir ou preparar a publicação."
-        }
-      ]
-    },
-    "en": {
-      "steps": "Open a plan and review the assets and copy for each destination. Prepare the content for your selected platform.",
-      "faq": [
-        {
-          "question": "Can I start from YAML?",
-          "answer": "Yes. The workspace accepts both YAML and JSON plans."
-        },
-        {
-          "question": "Can I review the copy for each platform?",
-          "answer": "Yes. Review the selected destination's content before opening or preparing the publication."
-        }
-      ]
-    },
-    "es": {
-      "steps": "Abre un plan y revisa los archivos y textos de cada destino. Prepara el contenido para la plataforma elegida.",
-      "faq": [
-        {
-          "question": "¿Puedo usar un archivo YAML?",
-          "answer": "Sí. El centro acepta planes en YAML y JSON."
-        },
-        {
-          "question": "¿Puedo revisar el texto de cada plataforma?",
-          "answer": "Sí. Revisa el contenido del destino seleccionado antes de abrir o preparar la publicación."
-        }
-      ]
-    }
-  },
-  "manager": {
-    "pt-BR": {
-      "steps": "Abra o painel, configure um canal e organize os rascunhos no calendário. Para funções do YouTube, conecte uma conta autorizada.",
-      "faq": [
-        {
-          "question": "Preciso conectar o YouTube para preparar rascunhos?",
-          "answer": "A conexão é usada nas funções integradas do YouTube. O planejamento pode ser preparado no painel antes da conexão."
-        },
-        {
-          "question": "Onde organizo o planejamento por data?",
-          "answer": "Use o calendário editorial para situar os rascunhos e as publicações ao longo do tempo."
-        }
-      ]
-    },
-    "en": {
-      "steps": "Open the dashboard, set up a channel and organize drafts on the calendar. Connect an authorized account for YouTube features.",
-      "faq": [
-        {
-          "question": "Do drafts require a YouTube connection?",
-          "answer": "You can prepare drafts before connecting an account for the integrated YouTube features."
-        },
-        {
-          "question": "Where do I plan posts by date?",
-          "answer": "Use the editorial calendar to organize drafts and posts by date."
-        }
-      ]
-    },
-    "es": {
-      "steps": "Abre el panel, configura un canal y organiza los borradores. Para usar las funciones de YouTube, conecta una cuenta autorizada.",
-      "faq": [
-        {
-          "question": "¿Necesito conectar YouTube para preparar borradores?",
-          "answer": "Puedes preparar los borradores antes de conectar una cuenta para las funciones integradas de YouTube."
-        },
-        {
-          "question": "¿Dónde organizo las publicaciones por fecha?",
-          "answer": "Usa el calendario editorial para ordenar borradores y publicaciones por fecha."
         }
       ]
     }

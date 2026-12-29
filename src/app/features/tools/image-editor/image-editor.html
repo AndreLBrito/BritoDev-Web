@@ -1,5 +1,4 @@
 <section class="container">
-  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
   <h1>{{ info.label }}<span>.</span></h1>
   <p>{{ info.description }}</p>
   <input
@@ -38,7 +37,13 @@
               (pointerup)="end($event)"
               (pointercancel)="end($event)"
             >
-              <img draggable="false" [src]="original" [alt]="t.original" />
+              <img
+                draggable="false"
+                [src]="original"
+                [alt]="t.original"
+                [width]="source.width"
+                [height]="source.height"
+              />
               <div
                 class="selection"
                 [style.left.%]="(100 * r.x) / source.width"
@@ -51,6 +56,8 @@
             <img
               [src]="compare && tab !== 'crop' ? original : result() || original"
               [alt]="compare && tab !== 'crop' ? t.original : t.result"
+              [width]="result() && (!compare || tab === 'crop') ? s.width : source.width"
+              [height]="result() && (!compare || tab === 'crop') ? s.height : source.height"
             />
           }
         </div>
@@ -173,7 +180,7 @@
               {{ t.result }} · {{ s.width }} × {{ s.height }} · {{ size(bytes()) }}
               <span>{{ delta() }}</span>
             </div>
-            <a class="primary" [href]="result()" [download]="name"
+            <a class="primary" data-tool-use="export" [href]="result()" [download]="name"
               ><svg lucideDownload></svg>{{ t.save }}</a
             >
           }

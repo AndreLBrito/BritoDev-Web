@@ -1,4 +1,20 @@
-const allowedEvents = new Set(['cta_click', 'contact_form_submit']);
+import { knownPath, publicPaths } from '../src/app/shared/i18n/site-pages.ts';
+import { toolActions, trackedCtas } from '../src/app/shared/analytics/events.ts';
+
+function eventProperties(event) {
+  const raw = event?.properties;
+  if (typeof raw?.page !== 'string' || typeof raw?.sourcePage !== 'string') return;
+  const page = knownPath(raw.page);
+  const sourcePage = knownPath(raw.sourcePage);
+  const language = page && publicPaths.get(page);
+  if (!page || !sourcePage || raw.language !== language) return;
+  const context = { page, sourcePage, language, sourceLanguage: publicPaths.get(sourcePage) };
+  if (event.name === 'cta_click' && trackedCtas.has(raw.cta)) return { ...context, cta: raw.cta };
+  if (event.name === 'tool_use' && toolActions.has(raw.action))
+    return { ...context, action: raw.action };
+  if (event.name === 'contact_form_submit' && ['success', 'error'].includes(raw.status))
+    return { ...context, status: raw.status };
+}
 
 function jsonResponse(body, status = 200) {
   return Response.json(body, {
@@ -15,7 +31,8 @@ function requiredText(formData, field, maxLength) {
 async function registerEvent(request) {
   try {
     const event = await request.json();
-    if (!allowedEvents.has(event.name)) {
+    const properties = eventProperties(event);
+    if (!properties) {
       return jsonResponse({ ok: false }, 400);
     }
 
@@ -23,7 +40,7 @@ async function registerEvent(request) {
       JSON.stringify({
         type: 'analytics',
         name: event.name,
-        properties: event.properties ?? {},
+        properties,
         occurredAt: new Date().toISOString(),
       }),
     );
@@ -70,14 +87,6 @@ async function sendContact(request) {
     return jsonResponse({ ok: false, message: 'Falha no envio.' }, 502);
   }
 
-  console.log(
-    JSON.stringify({
-      type: 'analytics',
-      name: 'contact_form_submit',
-      properties: { demandType, status: 'success' },
-      occurredAt: new Date().toISOString(),
-    }),
-  );
   return jsonResponse({ ok: true });
 }
 

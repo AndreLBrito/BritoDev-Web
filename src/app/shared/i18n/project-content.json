@@ -1,0 +1,90 @@
+{
+  "taskflow": {
+    "es": {
+      "service": "customWeb",
+      "image": {
+        "file": "taskflow-kanban.jpg",
+        "alt": "Tablero Kanban del sistema TaskFlow",
+        "width": 1338,
+        "height": 596
+      },
+      "problem": "Los equipos perdían tiempo coordinando tareas en herramientas separadas, sin un control preciso de quién podía ver y modificar cada elemento.",
+      "solution": "Sistema corporativo de Kanban colaborativo con permisos granulares, registro de auditoría, métricas operativas y notificaciones en tiempo real.",
+      "decisions": ".NET 10 en el back-end, Angular 22 en el front-end, PostgreSQL como base principal y OpenTelemetry para observabilidad.",
+      "delivery": "Aplicación full stack funcional, con repositorio público disponible para inspección.",
+      "results": []
+    },
+    "en": {
+      "service": "customWeb",
+      "image": {
+        "file": "taskflow-kanban.jpg",
+        "alt": "TaskFlow system Kanban board",
+        "width": 1338,
+        "height": 596
+      },
+      "problem": "Teams lost time coordinating tasks across separate tools, without fine-grained control over who could view and change each item.",
+      "solution": "A collaborative corporate Kanban system with granular permissions, an audit trail, operational metrics, and real-time notifications.",
+      "decisions": ".NET 10 on the back end, Angular 22 on the front end, PostgreSQL as the primary database, and OpenTelemetry for observability.",
+      "delivery": "A functional full-stack application with a public repository available for inspection.",
+      "results": []
+    },
+    "pt-BR": {
+      "service": "customWeb",
+      "image": {
+        "file": "taskflow-kanban.jpg",
+        "alt": "Quadro Kanban do sistema TaskFlow",
+        "width": 1338,
+        "height": 596
+      },
+      "problem": "Equipes perdiam tempo coordenando tarefas em ferramentas separadas, sem controle fino de quem podia ver e alterar cada item.",
+      "solution": "Sistema corporativo de Kanban colaborativo com permissões granulares, trilha de auditoria, métricas operacionais e notificações em tempo real.",
+      "decisions": ".NET 10 no back-end, Angular 22 no front-end, PostgreSQL como banco principal e OpenTelemetry para observabilidade.",
+      "delivery": "Aplicação full stack funcional, com repositório público disponível para inspeção.",
+      "results": []
+    }
+  },
+  "pricewise": {
+    "es": {
+      "service": "automation",
+      "image": {
+        "file": "pricewise-web.png",
+        "alt": "Pantalla de acceso de la plataforma PriceWise Web",
+        "width": 1440,
+        "height": 1100
+      },
+      "problem": "Seguir precios en varias fuentes exigía consultas manuales repetitivas y demoradas.",
+      "solution": "Plataforma de seguimiento de precios con consulta, administración, historial y configuración de alertas en una única interfaz.",
+      "decisions": "API en .NET 10 con caché Redis y procesamiento programado, interfaz web en React y PostgreSQL como base principal.",
+      "delivery": "Web y API en repositorios públicos separados, listos para inspección.",
+      "results": []
+    },
+    "en": {
+      "service": "automation",
+      "image": {
+        "file": "pricewise-web.png",
+        "alt": "PriceWise Web platform sign-in screen",
+        "width": 1440,
+        "height": 1100
+      },
+      "problem": "Tracking prices across multiple sources required repetitive and time-consuming manual checks.",
+      "solution": "A price monitoring platform with browsing, administration, history, and alert configuration in a single interface.",
+      "decisions": ".NET 10 API with Redis caching and scheduled processing, a React web interface, and PostgreSQL as the primary database.",
+      "delivery": "Web and API in separate public repositories, ready for inspection.",
+      "results": []
+    },
+    "pt-BR": {
+      "service": "automation",
+      "image": {
+        "file": "pricewise-web.png",
+        "alt": "Tela de acesso da plataforma PriceWise Web",
+        "width": 1440,
+        "height": 1100
+      },
+      "problem": "Acompanhar preços em várias fontes exigia consulta manual repetitiva e demorada.",
+      "solution": "Plataforma de monitoramento de preços com consulta, administração, histórico e configuração de alertas em uma única interface.",
+      "decisions": "API em .NET 10 com cache em Redis e processamento agendado, interface web em React, PostgreSQL como banco principal.",
+      "delivery": "Web e API em repositórios públicos separados, prontos para inspeção.",
+      "results": []
+    }
+  }
+}

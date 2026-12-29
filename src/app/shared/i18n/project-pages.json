@@ -1,0 +1,42 @@
+{
+  "taskflow": {
+    "es": {
+      "path": "es/proyectos/taskflow",
+      "label": "TaskFlow",
+      "title": "TaskFlow, caso de estudio de Kanban colaborativo | BritoDev",
+      "description": "Descubre TaskFlow, un sistema Kanban colaborativo con permisos, auditoría y actualizaciones en tiempo real."
+    },
+    "en": {
+      "path": "en/projects/taskflow",
+      "label": "TaskFlow",
+      "title": "TaskFlow, collaborative Kanban case study | BritoDev",
+      "description": "Explore TaskFlow, a collaborative Kanban system with permissions, an audit trail and real-time updates."
+    },
+    "pt-BR": {
+      "path": "pt-br/projetos/taskflow",
+      "label": "TaskFlow",
+      "title": "TaskFlow, sistema Kanban colaborativo | BritoDev",
+      "description": "Conheça o TaskFlow, um sistema Kanban colaborativo com permissões, trilha de auditoria e atualizações em tempo real."
+    }
+  },
+  "pricewise": {
+    "es": {
+      "path": "es/proyectos/pricewise",
+      "label": "PriceWise",
+      "title": "PriceWise, caso de estudio de seguimiento de precios | BritoDev",
+      "description": "Descubre PriceWise, un sistema de seguimiento de precios con recolección programada, historial y alertas configurables."
+    },
+    "en": {
+      "path": "en/projects/pricewise",
+      "label": "PriceWise",
+      "title": "PriceWise, price tracking system case study | BritoDev",
+      "description": "Explore PriceWise, a price tracking system with scheduled collection, price history and configurable alerts."
+    },
+    "pt-BR": {
+      "path": "pt-br/projetos/pricewise",
+      "label": "PriceWise",
+      "title": "PriceWise, sistema de monitoramento de preços | BritoDev",
+      "description": "Conheça o PriceWise, um sistema de monitoramento de preços com coleta agendada, histórico e configuração de alertas."
+    }
+  }
+}

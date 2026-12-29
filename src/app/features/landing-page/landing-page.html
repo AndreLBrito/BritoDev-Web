@@ -1,0 +1,106 @@
+<article class="container">
+  <header>
+    <h1>{{ info.label }}</h1>
+    <p>{{ info.description }}</p>
+  </header>
+  @if (service; as item) {
+    <section>
+      <h2>{{ labels.problem }}</h2>
+      <p>{{ item.problem }}</p>
+    </section>
+    <section>
+      <h2>{{ labels.signal }}</h2>
+      <ul>
+        @for (line of item.signals; track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    </section>
+    <section>
+      <h2>{{ labels.approach }}</h2>
+      <ol>
+        @for (line of item.approach; track line) {
+          <li>{{ line }}</li>
+        }
+      </ol>
+    </section>
+    <section>
+      <h2>{{ labels.deliverables }}</h2>
+      <ul>
+        @for (line of item.deliverables; track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    </section>
+    <section>
+      <h2>{{ labels.faq }}</h2>
+      @for (entry of item.faq; track entry.question) {
+        <h3>{{ entry.question }}</h3>
+        <p>{{ entry.answer }}</p>
+      }
+    </section>
+    @if (related.length) {
+      <section>
+        <h2>{{ labels.related }}</h2>
+        <ul>
+          @for (tool of related; track tool.path) {
+            <li>
+              <a [href]="'/' + tool.path + '/'">{{ tool.label }}</a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+  @if (project; as item) {
+    <img
+      class="case-image"
+      [src]="'/images/' + item.image.file"
+      [alt]="item.image.alt"
+      [width]="item.image.width"
+      [height]="item.image.height"
+      loading="lazy"
+      decoding="async"
+    />
+    <section>
+      <h2>{{ labels.problem }}</h2>
+      <p>{{ item.problem }}</p>
+    </section>
+    <section>
+      <h2>{{ labels.solution }}</h2>
+      <p>{{ item.solution }}</p>
+    </section>
+    <section>
+      <h2>{{ labels.decisions }}</h2>
+      <p>{{ item.decisions }}</p>
+    </section>
+    <section>
+      <h2>{{ labels.delivery }}</h2>
+      <p>{{ item.delivery }}</p>
+      <p>
+        <a [href]="repository">GitHub · {{ info.label }}</a>
+      </p>
+    </section>
+    @if (item.results.length) {
+      <section>
+        <h2>{{ labels.results }}</h2>
+        <ul>
+          @for (result of item.results; track result) {
+            <li>{{ result }}</li>
+          }
+        </ul>
+      </section>
+    }
+    @if (serviceLink) {
+      <section>
+        <h2>{{ labels.service }}</h2>
+        <p>
+          <a [href]="servicePath()">{{ serviceLink.label }}</a>
+        </p>
+      </section>
+    }
+  }
+  <a class="button button-primary" [href]="contact" data-analytics="landing_project_contact">{{
+    labels.contact
+  }}</a>
+</article>

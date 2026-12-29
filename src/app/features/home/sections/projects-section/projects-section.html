@@ -61,6 +61,12 @@
             {{ i18n.t('projects.exploreRepository') }}
             <svg lucideArrowUpRight aria-hidden="true"></svg>
           </a>
+          <div class="project-links">
+            <a [href]="casePath('taskflow')">{{ siteLabels[i18n.language()].case }}</a>
+            <a [href]="caseContact()" data-analytics="project_case_contact">{{
+              siteLabels[i18n.language()].contact
+            }}</a>
+          </div>
         </div>
       </article>
 
@@ -117,6 +123,12 @@
               {{ i18n.t('projects.apiRepository') }}
               <svg lucideArrowUpRight aria-hidden="true"></svg>
             </a>
+          </div>
+          <div class="project-links">
+            <a [href]="casePath('pricewise')">{{ siteLabels[i18n.language()].case }}</a>
+            <a [href]="caseContact()" data-analytics="project_case_contact">{{
+              siteLabels[i18n.language()].contact
+            }}</a>
           </div>
         </div>
       </article>

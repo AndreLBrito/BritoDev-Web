@@ -1,6 +1,7 @@
 <div class="site-shell">
   <app-header />
   <main id="main-content" tabindex="-1">
+    <app-breadcrumbs />
     <router-outlet />
     @if (i18n.isTool() && i18n.page() !== 'catalog') {
       @defer (on immediate) {
