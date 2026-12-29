@@ -331,3 +331,13 @@ nav .nav-cta:hover {
     font-size: 0.8rem;
   }
 }
+
+.search-results {
+  grid-column: 1 / -1;
+}
+
+.search-results p {
+  padding: 0.5rem 0.7rem;
+  color: var(--color-text-muted);
+  margin: 0;
+}

@@ -39,7 +39,7 @@
     </div>
 
     <div class="contact-form-panel">
-      <form (submit)="submitForm($event)">
+      <form id="contact-form" (submit)="submitForm($event)">
         <div class="form-row">
           <label>
             <span>{{ i18n.t('contact.formName') }}</span>
@@ -69,7 +69,7 @@
 
         <label>
           <span>{{ i18n.t('contact.formDeadline') }}</span>
-          <input name="deadline" type="text" maxlength="200" required />
+          <input name="deadline" type="text" maxlength="200" />
         </label>
 
         <label class="honeypot" aria-hidden="true">

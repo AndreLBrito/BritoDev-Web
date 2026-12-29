@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
 import pages from '../../../shared/i18n/dev-pages.json';
-import { base64, check, generate, formatJson } from './transform';
+import { base64, check, generate, formatJson, JsonSyntaxError } from './transform';
 import copy from './copy.json';
 @Component({
   selector: 'app-devtools',
@@ -56,9 +56,15 @@ export class Devtools {
       }
       if (!value) throw Error();
       this.results.set(value);
-    } catch {
+    } catch (error) {
       this.failed.set(true);
-      this.status.set(this.t.error);
+      this.status.set(
+        error instanceof JsonSyntaxError
+          ? this.t.jsonError
+              .replace('{line}', String(error.line))
+              .replace('{column}', String(error.column))
+          : this.t.error,
+      );
     }
   }
   async copy() {

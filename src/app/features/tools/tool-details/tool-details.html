@@ -1,0 +1,32 @@
+@if (guide(); as item) {
+  @let labels = copy();
+  <div class="container tool-details">
+    <section aria-labelledby="tool-how-to">
+      <h2 id="tool-how-to">{{ labels.how }}</h2>
+      <p>{{ item.steps }}</p>
+      @if (item.example) {
+        <h3>{{ labels.example }}</h3>
+        <pre><code>{{ item.example }}</code></pre>
+      }
+    </section>
+    <section aria-labelledby="tool-faq">
+      <h2 id="tool-faq">{{ labels.faq }}</h2>
+      @for (entry of item.faq; track entry.question) {
+        <h3>{{ entry.question }}</h3>
+        <p>{{ entry.answer }}</p>
+      }
+    </section>
+    <section class="project-cta" aria-labelledby="tool-project">
+      <div>
+        <h2 id="tool-project">{{ labels.title }}</h2>
+        <p>{{ labels.text }}</p>
+      </div>
+      <a
+        class="button button-primary"
+        [href]="i18n.localizedAnchor('contact-form')"
+        data-analytics="tool_project_contact"
+        >{{ labels.action }}</a
+      >
+    </section>
+  </div>
+}

@@ -1,5 +1,6 @@
 <section class="container">
   <h1>{{ tools.catalog.label }}<span>.</span></h1>
+  <p class="catalog-description">{{ tools.catalog.description }}</p>
   <div class="groups">
     <section>
       <h2><svg lucideMic aria-hidden="true"></svg>{{ tools.media }}</h2>
@@ -9,7 +10,10 @@
       <p>{{ tools.tele.description }}</p>
       <div class="actions">
         @for (link of tools.mediaTools; track link.path) {
-          <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+          <a [href]="'/' + link.path + '/'">
+            <span>{{ link.label }}</span>
+            <small>{{ link.description }}</small>
+          </a>
         }
       </div>
     </section>
@@ -21,7 +25,10 @@
       <p>{{ tools.editor.description }}</p>
       <div class="actions">
         @for (link of tools.actions; track link.path) {
-          <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+          <a [href]="'/' + link.path + '/'">
+            <span>{{ link.label }}</span>
+            <small>{{ link.description }}</small>
+          </a>
         }
       </div>
     </section>
@@ -37,7 +44,10 @@
         </h2>
         <div class="actions">
           @for (link of group.items; track link.path) {
-            <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+            <a [href]="'/' + link.path + '/'">
+              <span>{{ link.label }}</span>
+              <small>{{ link.description }}</small>
+            </a>
           }
         </div>
       </section>

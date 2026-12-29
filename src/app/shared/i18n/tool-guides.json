@@ -1,0 +1,1782 @@
+{
+  "json": {
+    "pt-BR": {
+      "steps": "Cole o JSON e escolha Formatar para ver a estrutura indentada ou Compactar para tirar espaços fora dos valores. Use Copiar resultado para levar a saída a outro editor.",
+      "example": "{ \"id\": 1 } → {\"id\":1} (compactado)",
+      "faq": [
+        {
+          "question": "O que faço se o JSON for inválido?",
+          "answer": "Confira a linha e a coluna indicadas. Verifique aspas duplas nas chaves, vírgulas entre campos e o fechamento de colchetes e chaves."
+        },
+        {
+          "question": "Por que o resultado fica em outro campo?",
+          "answer": "Assim você pode comparar as versões e ajustar o JSON original sem precisar colá-lo de novo."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Paste JSON, then choose Format to indent it or Compact to remove whitespace outside values. Use Copy result to keep the output.",
+      "example": "{ \"id\": 1 } → {\"id\":1}",
+      "faq": [
+        {
+          "question": "How do I fix invalid JSON?",
+          "answer": "Check the reported line and column for missing commas, double quotes or closing brackets."
+        },
+        {
+          "question": "Why is the result in a separate field?",
+          "answer": "You can compare both versions and edit the original without pasting it again."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Pega el JSON y elige Formatear para añadir sangría o Compactar para quitar espacios fuera de los valores. Copia el resultado con el botón correspondiente.",
+      "example": "{ \"id\": 1 } → {\"id\":1}",
+      "faq": [
+        {
+          "question": "¿Cómo corrijo un JSON inválido?",
+          "answer": "Revisa la línea y la columna indicadas. Comprueba las comas, las comillas dobles y el cierre de llaves y corchetes."
+        },
+        {
+          "question": "¿Por qué se muestra el resultado en otro campo?",
+          "answer": "Así puedes comparar las versiones y corregir el original sin volver a pegarlo."
+        }
+      ]
+    }
+  },
+  "base64": {
+    "pt-BR": {
+      "steps": "Cole o texto e clique em Codificar. Para fazer o caminho inverso, cole a sequência Base64 e clique em Decodificar.",
+      "example": "Olá → T2zDoQ==",
+      "faq": [
+        {
+          "question": "Base64 protege senhas ou dados confidenciais?",
+          "answer": "Base64 é uma codificação reversível e não oferece confidencialidade."
+        },
+        {
+          "question": "A ferramenta aceita texto com acentos?",
+          "answer": "Sim. A conversão usa UTF-8, que inclui letras com acentos e emojis."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Paste text and choose Encode. To reverse it, paste Base64 and choose Decode.",
+      "example": "Olá → T2zDoQ==",
+      "faq": [
+        {
+          "question": "Does Base64 protect passwords?",
+          "answer": "Base64 is reversible encoding and provides no confidentiality."
+        },
+        {
+          "question": "Does it support accented characters?",
+          "answer": "Yes. It uses UTF-8, which supports accents and emoji."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Pega el texto y elige Codificar. Para revertirlo, pega el Base64 y elige Decodificar.",
+      "example": "Olá → T2zDoQ==",
+      "faq": [
+        {
+          "question": "¿Base64 protege las contraseñas?",
+          "answer": "Base64 es una codificación reversible y no ofrece confidencialidad."
+        },
+        {
+          "question": "¿Admite texto con tildes?",
+          "answer": "Sí. Usa UTF-8, que admite letras acentuadas y emojis."
+        }
+      ]
+    }
+  },
+  "uuid": {
+    "pt-BR": {
+      "steps": "Informe a quantidade de identificadores, clique em Gerar UUID e copie ou baixe a lista.",
+      "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
+      "faq": [
+        {
+          "question": "Quantos UUIDs posso gerar por vez?",
+          "answer": "É possível gerar de 1 a 100 UUIDs v4 de uma vez."
+        },
+        {
+          "question": "Em que formato vem um lote?",
+          "answer": "Os identificadores são separados por quebras de linha, prontos para copiar ou salvar como texto."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Enter a quantity, generate UUIDs and copy or download the list.",
+      "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
+      "faq": [
+        {
+          "question": "How many UUIDs can I generate at once?",
+          "answer": "The generator supports 1 to 100 UUIDs per batch."
+        },
+        {
+          "question": "How is a batch displayed?",
+          "answer": "Each identifier is on a separate line for copying or saving as text."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige la cantidad, pulsa Generar UUID y copia o descarga la lista.",
+      "example": "1 UUID → 550e8400-e29b-41d4-a716-446655440000",
+      "faq": [
+        {
+          "question": "¿Cuántos UUID puedo generar por lote?",
+          "answer": "Puedes generar entre 1 y 100 UUID v4 por lote."
+        },
+        {
+          "question": "¿En qué formato se muestra un lote?",
+          "answer": "Cada identificador aparece en una línea, lista para copiar o guardar como texto."
+        }
+      ]
+    }
+  },
+  "cpf": {
+    "pt-BR": {
+      "steps": "Cole um CPF com ou sem pontuação e clique em Validar. Para gerar dados de teste, escolha a quantidade e use Gerar CPF.",
+      "example": "000.000.000-00 → inválido",
+      "faq": [
+        {
+          "question": "Um CPF válido na ferramenta está cadastrado na Receita Federal?",
+          "answer": "A validação confere o formato e os dígitos verificadores. Ela não consulta a situação cadastral."
+        },
+        {
+          "question": "Posso gerar CPF sem máscara?",
+          "answer": "Sim. Desmarque a máscara para obter apenas os dígitos."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Enter a CPF with or without punctuation and select Validate. To create test values, choose a quantity and select Generate.",
+      "example": "000.000.000-00 → invalid",
+      "faq": [
+        {
+          "question": "Does validation check the federal registry?",
+          "answer": "It checks format and check digits without querying registration records."
+        },
+        {
+          "question": "Can I generate digits without punctuation?",
+          "answer": "Yes. Turn off the mask to get only the digits."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Pega un CPF con o sin puntuación y elige Validar. Para pruebas, elige la cantidad y pulsa Generar.",
+      "example": "000.000.000-00 → inválido",
+      "faq": [
+        {
+          "question": "¿La validación consulta el registro fiscal?",
+          "answer": "Comprueba el formato y los dígitos sin consultar los registros fiscales."
+        },
+        {
+          "question": "¿Puedo generar un CPF sin puntuación?",
+          "answer": "Sí. Desactiva la máscara para obtener solo los dígitos."
+        }
+      ]
+    }
+  },
+  "cnpj": {
+    "pt-BR": {
+      "steps": "Cole o CNPJ e clique em Validar. Para gerar amostras, escolha a quantidade e marque a opção alfanumérica quando precisar desse formato.",
+      "example": "00.000.000/0000-00 → inválido",
+      "faq": [
+        {
+          "question": "Posso validar um CNPJ sem pontuação?",
+          "answer": "Sim. A ferramenta aceita CNPJ com ou sem máscara e confere os dígitos verificadores sem consultar cadastros."
+        },
+        {
+          "question": "Quais dígitos mudam no formato alfanumérico?",
+          "answer": "Os 12 primeiros caracteres admitem letras e números. Os dois dígitos verificadores continuam numéricos."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Enter a CNPJ and select Validate. For test data, choose a quantity and enable the alphanumeric option if needed.",
+      "example": "00.000.000/0000-00 → invalid",
+      "faq": [
+        {
+          "question": "Can I paste an unformatted CNPJ?",
+          "answer": "Yes. The validator accepts values with or without punctuation."
+        },
+        {
+          "question": "Which characters can be letters in the alphanumeric format?",
+          "answer": "The first 12 characters can be letters or digits. The two check digits remain numeric."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Pega el CNPJ y elige Validar. Para generar muestras, indica la cantidad y activa la opción alfanumérica si la necesitas.",
+      "example": "00.000.000/0000-00 → inválido",
+      "faq": [
+        {
+          "question": "¿Puedo pegar un CNPJ sin puntuación?",
+          "answer": "Sí. La herramienta acepta valores con o sin puntuación."
+        },
+        {
+          "question": "¿Qué caracteres pueden ser letras en el formato alfanumérico?",
+          "answer": "Los primeros 12 caracteres pueden ser letras o números. Los dos dígitos verificadores siguen siendo numéricos."
+        }
+      ]
+    }
+  },
+  "cep": {
+    "pt-BR": {
+      "steps": "Digite os oito dígitos, marque a opção de máscara se quiser acrescentar o hífen e clique em Formatar.",
+      "example": "01001000 → 01001-000",
+      "faq": [
+        {
+          "question": "O formatador confirma se o CEP existe?",
+          "answer": "Ele confere o formato. Use a ferramenta de consulta de CEP se precisar buscar um endereço."
+        },
+        {
+          "question": "Preciso manter o zero à esquerda?",
+          "answer": "Sim. O CEP tem oito dígitos, incluindo zeros no início."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Enter all eight digits, choose whether to include the hyphen and select Format.",
+      "example": "01001000 → 01001-000",
+      "faq": [
+        {
+          "question": "Does formatting confirm that the CEP exists?",
+          "answer": "It checks the format. Use the postal code lookup to find the associated address."
+        },
+        {
+          "question": "Should I keep the leading zero?",
+          "answer": "Yes. A CEP has eight digits, including any leading zeros."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Escribe los ocho dígitos, elige si quieres el guion y pulsa Formatear.",
+      "example": "01001000 → 01001-000",
+      "faq": [
+        {
+          "question": "¿El formateador confirma que el CEP existe?",
+          "answer": "Comprueba el formato. Usa la consulta de CEP para buscar la dirección correspondiente."
+        },
+        {
+          "question": "¿Debo conservar el cero inicial?",
+          "answer": "Sí. El CEP contiene ocho dígitos, incluidos los ceros iniciales."
+        }
+      ]
+    }
+  },
+  "data": {
+    "pt-BR": {
+      "steps": "Selecione o formato de origem e destino. Cole os dados e execute a conversão. Para filtrar um JSON, selecione JSONPath e informe a expressão.",
+      "example": "JSONPath $.id em {\"id\":1} → [1]",
+      "faq": [
+        {
+          "question": "CSV pode ter uma linha de cabeçalho?",
+          "answer": "Use a primeira linha para os nomes das colunas. Ao converter para JSON, esses nomes se tornam chaves."
+        },
+        {
+          "question": "Qual visualização ajuda com objetos aninhados?",
+          "answer": "A árvore JSON permite expandir os níveis de objetos e listas separadamente."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select a conversion and paste your data. To filter JSON, select JSONPath and enter the expression.",
+      "example": "JSONPath $.id on {\"id\":1} → [1]",
+      "faq": [
+        {
+          "question": "Can CSV include a header row?",
+          "answer": "Use the first row for column names. They become keys when converting to JSON."
+        },
+        {
+          "question": "Which view helps with nested objects?",
+          "answer": "The JSON tree lets you expand nested objects and arrays individually."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige la conversión y pega los datos. Para filtrar JSON, selecciona JSONPath y escribe la expresión.",
+      "example": "JSONPath $.id en {\"id\":1} → [1]",
+      "faq": [
+        {
+          "question": "¿Puedo incluir encabezados en el CSV?",
+          "answer": "Usa la primera fila para los nombres de columna. Se vuelven claves en el JSON."
+        },
+        {
+          "question": "¿Qué vista ayuda con los objetos anidados?",
+          "answer": "El árbol JSON permite desplegar los niveles de objetos y listas por separado."
+        }
+      ]
+    }
+  },
+  "format": {
+    "pt-BR": {
+      "steps": "Escolha a linguagem, cole o código e clique em Formatar ou Compactar. Confira a saída antes de copiá-la.",
+      "example": "const total = 1 + 2; → const total=1+2;",
+      "faq": [
+        {
+          "question": "Qual é a diferença entre formatar e compactar?",
+          "answer": "Formatar organiza o código para leitura. Compactar reduz espaços e quebras onde a sintaxe permite, preservando conteúdo significativo."
+        },
+        {
+          "question": "A compactação altera o nome das variáveis JavaScript?",
+          "answer": "A operação reduz o texto sem renomear variáveis."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select a language, paste your code and choose Format or Compact. Review the output before copying.",
+      "example": "const n = 1 + 2; → const n=1+2;",
+      "faq": [
+        {
+          "question": "What is the difference between formatting and minifying?",
+          "answer": "Formatting adds structure for readability. Minifying removes whitespace where the syntax permits it."
+        },
+        {
+          "question": "Does minifying rename JavaScript variables?",
+          "answer": "This operation reduces the source without renaming variables."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige el lenguaje, pega el código y pulsa Formatear o Compactar. Revisa la salida antes de copiarla.",
+      "example": "const n = 1 + 2; → const n=1+2;",
+      "faq": [
+        {
+          "question": "¿Qué diferencia hay entre formatear y compactar?",
+          "answer": "Formatear agrega estructura para facilitar la lectura. Compactar reduce los espacios donde la sintaxis lo permite."
+        },
+        {
+          "question": "¿La minificación cambia los nombres de variables de JavaScript?",
+          "answer": "Esta operación reduce el código sin renombrar las variables."
+        }
+      ]
+    }
+  },
+  "code": {
+    "pt-BR": {
+      "steps": "Escolha JSON → C#, cole um objeto representativo e execute. Revise os nomes e tipos das propriedades antes de usar no projeto.",
+      "example": "{\"nome\":\"Teste\",\"idade\":30} → string? Nome e int Idade",
+      "faq": [
+        {
+          "question": "Como o gerador escolhe o tipo numérico em C#?",
+          "answer": "Inteiros na faixa de 32 bits viram int. Inteiros em uma faixa segura mais ampla viram long. Valores fracionários comuns viram decimal."
+        },
+        {
+          "question": "Como gero um record em vez de uma classe?",
+          "answer": "Selecione a operação JSON → C# record antes de executar."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose JSON to C#, paste a representative object and run the generator. Review the resulting property names and types.",
+      "example": "{\"name\":\"Test\",\"age\":30} → string? Name and int Age",
+      "faq": [
+        {
+          "question": "How are numbers typed in C#?",
+          "answer": "32-bit integers use int, larger safe integers use long, and ordinary fractions use decimal."
+        },
+        {
+          "question": "How do I generate a record instead of a class?",
+          "answer": "Select the JSON to C# record operation before running the generator."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige JSON a C#, pega un objeto representativo y ejecuta. Revisa los nombres y tipos de las propiedades.",
+      "example": "{\"nombre\":\"Prueba\",\"edad\":30} → string? Nombre e int Edad",
+      "faq": [
+        {
+          "question": "¿Cómo se determinan los tipos numéricos en C#?",
+          "answer": "Los enteros de 32 bits son int, los enteros seguros más grandes son long y las fracciones comunes son decimal."
+        },
+        {
+          "question": "¿Cómo genero un record en lugar de una clase?",
+          "answer": "Selecciona la operación JSON a C# record antes de ejecutar."
+        }
+      ]
+    }
+  },
+  "db": {
+    "pt-BR": {
+      "steps": "Escolha uma operação. Para JSON → INSERT, cole um objeto ou uma lista de objetos, informe a tabela e execute.",
+      "example": "[{\"id\":1}] + tabela items → INSERT INTO \"items\" (\"id\") VALUES (1);",
+      "faq": [
+        {
+          "question": "O SQL gerado é executado no banco?",
+          "answer": "A ferramenta gera texto. Revise tipos, identificadores e filtros antes de executar o SQL no seu ambiente."
+        },
+        {
+          "question": "Qual coluna é usada no WHERE do UPDATE?",
+          "answer": "O campo WHERE aponta para a chave do objeto usada para localizar a linha. O valor inicial é id."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select an operation. For JSON to INSERT, paste an object or array, enter a table name and run.",
+      "example": "[{\"id\":1}] + items → INSERT INTO \"items\" (\"id\") VALUES (1);",
+      "faq": [
+        {
+          "question": "Does this run queries against a database?",
+          "answer": "The output is SQL text. Review identifiers, types and conditions before running it on your database."
+        },
+        {
+          "question": "Which column is used in the UPDATE WHERE clause?",
+          "answer": "The WHERE field names the input key used to identify the row. It defaults to id."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige una operación. Para JSON a INSERT, pega un objeto o una lista, escribe el nombre de la tabla y ejecuta.",
+      "example": "[{\"id\":1}] + items → INSERT INTO \"items\" (\"id\") VALUES (1);",
+      "faq": [
+        {
+          "question": "¿Se ejecuta la consulta en una base de datos?",
+          "answer": "La salida es texto SQL. Revisa identificadores, tipos y condiciones antes de ejecutarlo."
+        },
+        {
+          "question": "¿Qué columna se usa en el WHERE de UPDATE?",
+          "answer": "El campo WHERE indica la clave que identifica la fila. Por defecto se usa id."
+        }
+      ]
+    }
+  },
+  "compare": {
+    "pt-BR": {
+      "steps": "Escolha o tipo de comparação, cole as versões nos campos A e B e execute para identificar inclusões e remoções.",
+      "example": "A: ativo → B: inativo → - ativo / + inativo",
+      "faq": [
+        {
+          "question": "Como comparar duas listas sem analisar a ordem das linhas?",
+          "answer": "Use A − B para itens exclusivos da primeira lista ou A ∩ B para itens em comum."
+        },
+        {
+          "question": "O que significam os sinais de mais e menos?",
+          "answer": "O mais marca uma adição em B e o menos indica uma linha removida de A."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose a comparison mode, paste both inputs and run to see additions and removals.",
+      "example": "A: active → B: inactive → - active / + inactive",
+      "faq": [
+        {
+          "question": "How do I compare two unordered lists?",
+          "answer": "Use A − B for items unique to A or A ∩ B for items in both."
+        },
+        {
+          "question": "What do the plus and minus signs mean?",
+          "answer": "Plus marks a line added to B. Minus marks a line removed from A."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige el modo de comparación, pega las dos entradas y ejecuta para ver cambios.",
+      "example": "A: activo → B: inactivo → - activo / + inactivo",
+      "faq": [
+        {
+          "question": "¿Cómo comparo listas sin tener en cuenta el orden?",
+          "answer": "Usa A − B para valores exclusivos de A o A ∩ B para valores compartidos."
+        },
+        {
+          "question": "¿Qué significan los signos más y menos?",
+          "answer": "El más señala una línea añadida en B. El menos indica una línea eliminada de A."
+        }
+      ]
+    }
+  },
+  "codec": {
+    "pt-BR": {
+      "steps": "Escolha a operação, como Codificar URL. Cole o valor de um parâmetro e execute para obter a sequência codificada.",
+      "example": "Olá mundo → Ol%C3%A1%20mundo",
+      "faq": [
+        {
+          "question": "Decodificar um JWT confirma que ele é autêntico?",
+          "answer": "A operação só mostra o cabeçalho e o conteúdo. A validação da assinatura cabe ao serviço que usa o token."
+        },
+        {
+          "question": "Como vejo os parâmetros de uma URL completa?",
+          "answer": "Selecione URL → JSON e cole o endereço para ver o caminho e os parâmetros da consulta."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select a mode such as URL encoding, paste the value of a parameter and run.",
+      "example": "Olá mundo → Ol%C3%A1%20mundo",
+      "faq": [
+        {
+          "question": "Does decoding a JWT verify its signature?",
+          "answer": "Decoding only displays the contents. Signature verification belongs to the service that uses the token."
+        },
+        {
+          "question": "How do I inspect the parameters of a full URL?",
+          "answer": "Choose URL to JSON and paste the address to inspect its path and query parameters."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige una operación como codificar URL, pega un valor de parámetro y ejecuta.",
+      "example": "Olá mundo → Ol%C3%A1%20mundo",
+      "faq": [
+        {
+          "question": "¿Decodificar un JWT valida su firma?",
+          "answer": "La decodificación solo muestra el contenido. La verificación corresponde al servicio que usa el token."
+        },
+        {
+          "question": "¿Cómo veo los parámetros de una URL completa?",
+          "answer": "Selecciona URL a JSON y pega la dirección para ver la ruta y los parámetros."
+        }
+      ]
+    }
+  },
+  "files": {
+    "pt-BR": {
+      "steps": "Selecione a operação, escolha um arquivo de até 50 MB e execute. Copie ou baixe o resultado.",
+      "example": "Arquivo contendo abc → SHA-256 começa com ba7816bf.",
+      "faq": [
+        {
+          "question": "Quando usar uma Data URL?",
+          "answer": "Quando for preciso incorporar os dados de um arquivo pequeno em um local que aceita URLs, por exemplo, uma imagem em HTML."
+        },
+        {
+          "question": "Por que arquivos visualmente iguais podem ter hashes diferentes?",
+          "answer": "Metadados e outras diferenças nos bytes afetam o hash mesmo quando o conteúdo parece igual."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose an operation and select a file up to 50 MB. Run it, then copy or download the output.",
+      "example": "File containing abc → SHA-256 starts with ba7816bf.",
+      "faq": [
+        {
+          "question": "When is a Data URL useful?",
+          "answer": "It can embed a small file in a field that expects a URL, such as an HTML image source."
+        },
+        {
+          "question": "Why can similar-looking files have different hashes?",
+          "answer": "Metadata and other byte differences change the hash even if the files look identical."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige la operación, selecciona un archivo de hasta 50 MB y ejecuta. Copia o descarga el resultado.",
+      "example": "Archivo con abc → el SHA-256 empieza con ba7816bf.",
+      "faq": [
+        {
+          "question": "¿Para qué sirve una Data URL?",
+          "answer": "Permite incorporar un archivo pequeño donde se espera una URL, por ejemplo en una imagen HTML."
+        },
+        {
+          "question": "¿Por qué dos archivos visualmente iguales pueden tener hashes distintos?",
+          "answer": "Los metadatos y otras diferencias en los bytes cambian el hash aunque los archivos se vean iguales."
+        }
+      ]
+    }
+  },
+  "time": {
+    "pt-BR": {
+      "steps": "Escolha a conversão. Para Unix → ISO, informe o timestamp e execute para obter uma data UTC.",
+      "example": "1700000000 → 2023-11-14T22:13:20.000Z",
+      "faq": [
+        {
+          "question": "Qual fuso horário a ferramenta usa?",
+          "answer": "O resultado ISO é exibido em UTC. A prévia das próximas execuções CRON usa o horário local."
+        },
+        {
+          "question": "Como vejo os próximos horários de uma expressão CRON?",
+          "answer": "Selecione a operação de prévia de CRON e informe a expressão de cinco campos."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose a conversion. For Unix to ISO, enter the timestamp and run it to get a UTC date.",
+      "example": "1700000000 → 2023-11-14T22:13:20.000Z",
+      "faq": [
+        {
+          "question": "Which time zone is used?",
+          "answer": "ISO output uses UTC, while upcoming CRON runs are shown in your local time."
+        },
+        {
+          "question": "How do I preview upcoming CRON runs?",
+          "answer": "Choose the CRON preview operation and enter the five-field expression."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige una conversión. Para Unix a ISO, escribe el timestamp y ejecuta para obtener una fecha UTC.",
+      "example": "1700000000 → 2023-11-14T22:13:20.000Z",
+      "faq": [
+        {
+          "question": "¿Qué zona horaria se usa?",
+          "answer": "La salida ISO se muestra en UTC. Las próximas ejecuciones CRON se muestran en hora local."
+        },
+        {
+          "question": "¿Cómo veo las próximas ejecuciones CRON?",
+          "answer": "Elige la vista previa de CRON e ingresa la expresión de cinco campos."
+        }
+      ]
+    }
+  },
+  "text": {
+    "pt-BR": {
+      "steps": "Escolha a operação. Para remover duplicatas, cole a lista com um item por linha e execute.",
+      "example": "Linhas B, A, B → linhas B, A",
+      "faq": [
+        {
+          "question": "Qual operação remove espaços nas bordas de cada linha?",
+          "answer": "Use Remover espaços e linhas vazias. A operação também descarta linhas que ficam sem conteúdo."
+        },
+        {
+          "question": "Como preparar uma lista para usar em JSON?",
+          "answer": "Use a operação de array JSON. Cada linha da entrada vira um item da lista."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose an operation. To deduplicate a list, paste one item per line and run it.",
+      "example": "Lines B, A, B → lines B, A",
+      "faq": [
+        {
+          "question": "How do I trim each line?",
+          "answer": "Choose the trim and remove empty lines operation. It also drops lines with no remaining content."
+        },
+        {
+          "question": "How do I prepare a list for JSON?",
+          "answer": "Choose the JSON array operation. Each input line becomes an array item."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige la operación. Para eliminar duplicados, pega un elemento por línea y ejecuta.",
+      "example": "Líneas B, A, B → líneas B, A",
+      "faq": [
+        {
+          "question": "¿Cómo quito espacios en los extremos de cada línea?",
+          "answer": "Usa la operación para quitar espacios y líneas vacías. También elimina las líneas sin contenido."
+        },
+        {
+          "question": "¿Cómo preparo una lista para JSON?",
+          "answer": "Elige la operación de array JSON. Cada línea se convierte en un elemento."
+        }
+      ]
+    }
+  },
+  "lookup": {
+    "pt-BR": {
+      "steps": "Para buscar um endereço, selecione CEP → Endereço, digite o CEP e consulte. Para buscar por logradouro, informe também a cidade e a UF.",
+      "example": "01001-000 → Praça da Sé, São Paulo (SP)",
+      "faq": [
+        {
+          "question": "De onde vêm os resultados?",
+          "answer": "A busca depende dos serviços indicados na tela, como ViaCEP, BrasilAPI e IBGE."
+        },
+        {
+          "question": "Preciso informar cidade e estado para consultar um CEP?",
+          "answer": "O número do CEP basta para essa consulta. A cidade e o estado são usados na busca por logradouro."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose the postal code operation and enter a CEP. For a street lookup, also enter the city and state.",
+      "example": "01001-000 → Praça da Sé, São Paulo (SP)",
+      "faq": [
+        {
+          "question": "Where does the data come from?",
+          "answer": "Results come from the providers shown for each operation, including ViaCEP, BrasilAPI and IBGE."
+        },
+        {
+          "question": "Do I need to enter a city and state to look up a CEP?",
+          "answer": "The CEP is enough for postal code lookup. City and state are used for a street search."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige la consulta de CEP y escribe el código. Para buscar por calle, indica también la ciudad y el estado.",
+      "example": "01001-000 → Praça da Sé, São Paulo (SP)",
+      "faq": [
+        {
+          "question": "¿De dónde vienen los datos?",
+          "answer": "Cada operación indica su fuente, como ViaCEP, BrasilAPI o IBGE."
+        },
+        {
+          "question": "¿Debo introducir ciudad y estado para consultar un CEP?",
+          "answer": "El CEP basta. La ciudad y el estado se usan para la búsqueda por calle."
+        }
+      ]
+    }
+  },
+  "docs": {
+    "pt-BR": {
+      "steps": "Selecione o documento ou identificador. Informe o valor para validar ou use Gerar para criar amostras nas operações compatíveis.",
+      "example": "Placa Mercosul ABC1D23 → formato válido",
+      "faq": [
+        {
+          "question": "A validação consulta registros oficiais?",
+          "answer": "Ela aplica o formato e, quando disponíveis, os algoritmos de dígitos verificadores. Não confirma que exista um registro oficial."
+        },
+        {
+          "question": "Por que a validação de inscrição estadual pede a UF?",
+          "answer": "O formato e o cálculo de dígitos variam conforme o estado."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose an identifier and enter a value to validate. Use Generate to get samples for supported operations.",
+      "example": "Mercosur plate ABC1D23 → valid format",
+      "faq": [
+        {
+          "question": "Does it check official records?",
+          "answer": "It checks syntax and applicable check digits. It does not verify registration records."
+        },
+        {
+          "question": "Why does state registration validation require a state?",
+          "answer": "The registration format and check-digit rules vary by state."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige un identificador e ingresa el valor para validarlo. Usa Generar si la operación admite muestras.",
+      "example": "Matrícula Mercosur ABC1D23 → formato válido",
+      "faq": [
+        {
+          "question": "¿Consulta los registros oficiales?",
+          "answer": "Comprueba el formato y los dígitos aplicables, sin verificar registros oficiales."
+        },
+        {
+          "question": "¿Por qué se pide el estado para validar la inscripción estatal?",
+          "answer": "El formato y el cálculo de dígitos varían según el estado."
+        }
+      ]
+    }
+  },
+  "mock": {
+    "pt-BR": {
+      "steps": "Escolha Pessoas ou Empresas, a UF, a quantidade e os campos. Defina o formato de saída e clique em Gerar.",
+      "example": "1 pessoa + campos id e UF + SP → [{\"id\":1,\"uf\":\"SP\"}]",
+      "faq": [
+        {
+          "question": "Posso usar as amostras para cadastrar clientes reais?",
+          "answer": "Use os registros apenas em desenvolvimento, homologação e demonstrações."
+        },
+        {
+          "question": "Posso gerar dados com apenas alguns campos?",
+          "answer": "Sim. Marque os campos que deseja incluir antes de gerar o lote."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose people or companies, a state, the number of records and the fields to include. Select an output format and generate.",
+      "example": "1 person + id and state + SP → [{\"id\":1,\"uf\":\"SP\"}]",
+      "faq": [
+        {
+          "question": "Can the records be used as real customer data?",
+          "answer": "Use the generated records for development, testing and demonstrations."
+        },
+        {
+          "question": "Can I generate only a few fields?",
+          "answer": "Yes. Select the fields you want before generating the batch."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige personas o empresas, el estado, la cantidad y los campos. Selecciona un formato y genera los datos.",
+      "example": "1 persona + id y estado + SP → [{\"id\":1,\"uf\":\"SP\"}]",
+      "faq": [
+        {
+          "question": "¿Puedo usar los datos para clientes reales?",
+          "answer": "Usa estos datos solo en desarrollo, pruebas y demostraciones."
+        },
+        {
+          "question": "¿Puedo generar solo algunos campos?",
+          "answer": "Sí. Marca los campos que quieres incluir antes de generar el lote."
+        }
+      ]
+    }
+  },
+  "fiscal": {
+    "pt-BR": {
+      "steps": "Escolha Validar / decodificar chave, cole o código de 44 dígitos e execute. Para analisar o conteúdo de um XML fiscal, selecione XML → JSON.",
+      "example": "Chave com 43 dígitos → inválida",
+      "faq": [
+        {
+          "question": "A ferramenta confirma que a nota foi autorizada?",
+          "answer": "A validação confere a estrutura da chave. A consulta de autorização depende do serviço fiscal correspondente."
+        },
+        {
+          "question": "Quando a conversão para JSON é útil?",
+          "answer": "Ela facilita a leitura da estrutura do XML em ferramentas que trabalham com objetos JSON."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select key validation and enter all 44 digits. For an invoice file, select XML to JSON and paste its XML.",
+      "example": "43-digit key → invalid",
+      "faq": [
+        {
+          "question": "Can this verify that an invoice was authorized?",
+          "answer": "It checks the key structure. Authorization requires a lookup with the appropriate tax service."
+        },
+        {
+          "question": "When is JSON conversion useful?",
+          "answer": "It helps inspect the XML structure with tools that handle JSON objects."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige validar claves y escribe sus 44 dígitos. Para leer una factura, selecciona XML a JSON y pega el XML.",
+      "example": "Clave de 43 dígitos → inválida",
+      "faq": [
+        {
+          "question": "¿Confirma que una factura fue autorizada?",
+          "answer": "Comprueba la estructura de la clave. Consulta el servicio fiscal correspondiente para ver la autorización."
+        },
+        {
+          "question": "¿Cuándo resulta útil convertir a JSON?",
+          "answer": "Facilita la lectura de la estructura del XML con herramientas que usan objetos JSON."
+        }
+      ]
+    }
+  },
+  "tables": {
+    "pt-BR": {
+      "steps": "Selecione NCM ou CNAE, informe o código e consulte. Confira a descrição retornada antes de aplicar a classificação.",
+      "example": "CNAE 6201501 → desenvolvimento de programas de computador sob encomenda",
+      "faq": [
+        {
+          "question": "Qual é a diferença entre NCM e CNAE?",
+          "answer": "A NCM classifica mercadorias. A CNAE identifica atividades econômicas."
+        },
+        {
+          "question": "Onde encontro o código que preciso consultar?",
+          "answer": "Para CNAE, procure o código da atividade econômica. Para NCM, use o código informado no cadastro ou documento da mercadoria."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose NCM or CNAE, enter a code and look it up. Check the description before applying the classification.",
+      "example": "CNAE 6201501 → custom software development",
+      "faq": [
+        {
+          "question": "How do NCM and CNAE differ?",
+          "answer": "NCM classifies goods and CNAE classifies economic activities."
+        },
+        {
+          "question": "Where can I find the code to look up?",
+          "answer": "Use the activity code for CNAE and the code listed in the product record or document for NCM."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige NCM o CNAE, escribe el código y consulta. Verifica la descripción antes de aplicar la clasificación.",
+      "example": "CNAE 6201501 → desarrollo de software por encargo",
+      "faq": [
+        {
+          "question": "¿En qué se distinguen NCM y CNAE?",
+          "answer": "NCM clasifica mercancías y CNAE identifica actividades económicas."
+        },
+        {
+          "question": "¿Dónde encuentro el código que debo consultar?",
+          "answer": "Usa el código de actividad para CNAE y el indicado en el registro o documento del producto para NCM."
+        }
+      ]
+    }
+  },
+  "screen": {
+    "pt-BR": {
+      "steps": "Escolha as fontes de áudio e câmera e clique em iniciar. Selecione a área a compartilhar no navegador e pare a gravação para baixá-la.",
+      "faq": [
+        {
+          "question": "Por que o áudio de uma aba pode ficar de fora?",
+          "answer": "Selecione uma fonte de áudio compartilhado e habilite o áudio na janela de compartilhamento, se o navegador oferecer a opção."
+        },
+        {
+          "question": "Posso gravar apenas uma janela?",
+          "answer": "Sim, quando o seletor de compartilhamento do navegador oferecer a opção de janela."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose your audio and camera options, start recording and select what to share. Stop to download the recording.",
+      "faq": [
+        {
+          "question": "How do I include tab audio?",
+          "answer": "Enable shared audio in the browser sharing dialog if the option is available for the selected source."
+        },
+        {
+          "question": "Can I record a single window?",
+          "answer": "Yes, when the browser's sharing dialog offers the window option."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige las fuentes, inicia la grabación y selecciona qué compartir. Detén la grabación para descargarla.",
+      "faq": [
+        {
+          "question": "¿Cómo incluyo el sonido de una pestaña?",
+          "answer": "Activa el audio compartido en el cuadro del navegador si esa opción está disponible para la fuente elegida."
+        },
+        {
+          "question": "¿Puedo grabar solo una ventana?",
+          "answer": "Sí, si el selector de uso compartido del navegador ofrece esa opción."
+        }
+      ]
+    }
+  },
+  "record": {
+    "pt-BR": {
+      "steps": "Permita o acesso ao microfone, inicie a gravação e pare quando terminar. Confira o áudio e escolha baixar o original ou abrir no editor.",
+      "faq": [
+        {
+          "question": "Posso editar uma gravação após parar?",
+          "answer": "Sim. Abra a gravação no editor para ajustar o volume, cortar trechos e exportar em outro formato."
+        },
+        {
+          "question": "Por que o gravador pede permissão?",
+          "answer": "O navegador precisa autorizar o acesso ao microfone antes de captar o som."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Allow microphone access, start and stop the recording, then preview it and choose download or edit.",
+      "faq": [
+        {
+          "question": "Can I edit a recording after stopping?",
+          "answer": "Yes. Open it in the editor to trim, adjust volume or export it in another format."
+        },
+        {
+          "question": "Why does the recorder request permission?",
+          "answer": "The browser needs microphone access before it can capture sound."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Permite el acceso al micrófono, inicia y detén la grabación. Escucha el resultado y elige descargar o editar.",
+      "faq": [
+        {
+          "question": "¿Puedo editar la grabación después de detenerla?",
+          "answer": "Sí. Ábrela en el editor para recortar, ajustar el volumen y exportar en otro formato."
+        },
+        {
+          "question": "¿Por qué la grabadora solicita permiso?",
+          "answer": "El navegador necesita acceso al micrófono para capturar sonido."
+        }
+      ]
+    }
+  },
+  "audio": {
+    "pt-BR": {
+      "steps": "Carregue o áudio, selecione trechos na forma de onda e aplique os ajustes. Ouça a prévia, escolha o formato e exporte.",
+      "faq": [
+        {
+          "question": "Para que serve normalizar o áudio?",
+          "answer": "A normalização ajusta o nível do sinal para um volume de referência. Ouça a prévia para verificar o efeito."
+        },
+        {
+          "question": "Como encontro um trecho específico?",
+          "answer": "Use a forma de onda para localizar os picos e ouça a prévia para ajustar a seleção."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open an audio file, select waveform segments and make adjustments. Play the preview and export the result.",
+      "faq": [
+        {
+          "question": "What does normalization do?",
+          "answer": "It adjusts the signal to a reference level. Play the preview to check the effect."
+        },
+        {
+          "question": "How can I find a specific section?",
+          "answer": "Find the peaks in the waveform and play the preview to fine-tune your selection."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el archivo, selecciona los fragmentos en la forma de onda y ajústalos. Escucha la vista previa y exporta.",
+      "faq": [
+        {
+          "question": "¿Qué hace la normalización?",
+          "answer": "Ajusta el nivel de la señal a un volumen de referencia. Escucha la vista previa para verificar el efecto."
+        },
+        {
+          "question": "¿Cómo encuentro un fragmento específico?",
+          "answer": "Ubica los picos en la forma de onda y escucha la vista previa para ajustar la selección."
+        }
+      ]
+    }
+  },
+  "trimAudio": {
+    "pt-BR": {
+      "steps": "Abra a gravação, marque início e fim na forma de onda e escolha manter ou excluir o trecho antes de exportar.",
+      "example": "Gravação de 20 s + manter de 5 a 12 s → clipe de 7 s.",
+      "faq": [
+        {
+          "question": "Posso conferir o intervalo antes de exportar?",
+          "answer": "Sim. Use a reprodução para ajustar a seleção pela forma de onda."
+        },
+        {
+          "question": "Como removo um erro no meio da gravação?",
+          "answer": "Marque o início e o fim do erro e escolha excluir o intervalo para juntar o restante."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Load a recording, mark the start and end in the waveform and choose whether to keep or remove the selection.",
+      "example": "20 s recording + keep 5 to 12 s → 7 s clip.",
+      "faq": [
+        {
+          "question": "Can I preview the cut?",
+          "answer": "Yes. Play the selected section and fine-tune the markers before exporting."
+        },
+        {
+          "question": "How do I remove a mistake in the middle?",
+          "answer": "Mark its start and end and remove that interval to join the remaining audio."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre la grabación, marca el inicio y el fin y elige conservar o quitar la selección antes de exportar.",
+      "example": "20 s de audio + conservar de 5 a 12 s → clip de 7 s.",
+      "faq": [
+        {
+          "question": "¿Puedo escuchar el intervalo antes de exportar?",
+          "answer": "Sí. Reproduce la selección y ajusta los marcadores en la forma de onda."
+        },
+        {
+          "question": "¿Cómo quito un error en medio de la grabación?",
+          "answer": "Marca su inicio y fin y elimina ese intervalo para unir el audio restante."
+        }
+      ]
+    }
+  },
+  "silence": {
+    "pt-BR": {
+      "steps": "Envie o áudio, ajuste o volume considerado silêncio e a duração mínima, depois revise o resultado e exporte.",
+      "example": "Duração mínima de 1 s → pausas mais curtas ficam de fora da detecção.",
+      "faq": [
+        {
+          "question": "Como evitar cortes na fala?",
+          "answer": "Diminua a sensibilidade do limite de volume ou aumente a duração mínima e confira os trechos detectados."
+        },
+        {
+          "question": "Por que uma pausa não foi detectada?",
+          "answer": "Ela pode ser curta demais ou ter som acima do limite escolhido. Revise os dois parâmetros."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Load audio, choose a threshold and minimum pause duration, then review the detected sections before exporting.",
+      "example": "Minimum 1 s → shorter gaps are skipped.",
+      "faq": [
+        {
+          "question": "How can I avoid cutting off speech?",
+          "answer": "Use a lower volume threshold or a longer minimum duration, then review the detected intervals."
+        },
+        {
+          "question": "Why was a pause missed?",
+          "answer": "It may be too short or louder than the threshold. Check both settings."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el audio, ajusta el umbral y la duración mínima, revisa las pausas detectadas y exporta.",
+      "example": "Duración mínima de 1 s → se excluyen las pausas más breves.",
+      "faq": [
+        {
+          "question": "¿Cómo evito cortar la voz?",
+          "answer": "Usa un umbral más bajo o una duración mínima mayor y comprueba las pausas detectadas."
+        },
+        {
+          "question": "¿Por qué no se detectó una pausa?",
+          "answer": "Puede ser demasiado corta o superar el umbral de volumen. Revisa ambos ajustes."
+        }
+      ]
+    }
+  },
+  "video": {
+    "pt-BR": {
+      "steps": "Carregue o vídeo, defina os trechos na linha do tempo e confira a reprodução. Escolha o formato e exporte.",
+      "faq": [
+        {
+          "question": "O áudio acompanha os cortes do vídeo?",
+          "answer": "Sim. O editor aplica o ajuste à faixa de áudio junto com a imagem."
+        },
+        {
+          "question": "Posso ver os cortes antes de baixar?",
+          "answer": "Sim. Use a prévia da linha do tempo para revisar a sequência antes de exportar."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open the video, choose segments on the timeline and review playback. Select an output format and export.",
+      "faq": [
+        {
+          "question": "Does the sound follow the cuts?",
+          "answer": "Yes. The editor cuts the audio and video together."
+        },
+        {
+          "question": "Can I review the cuts before downloading?",
+          "answer": "Yes. Play the timeline preview to review the sequence before exporting."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre un vídeo, elige los tramos en la línea de tiempo y revisa la reproducción. Selecciona el formato y exporta.",
+      "faq": [
+        {
+          "question": "¿El sonido se ajusta a los recortes?",
+          "answer": "Sí. El editor aplica los cortes al vídeo y al sonido."
+        },
+        {
+          "question": "¿Puedo revisar los recortes antes de descargar?",
+          "answer": "Sí. Reproduce la vista previa de la línea de tiempo antes de exportar."
+        }
+      ]
+    }
+  },
+  "trimVideo": {
+    "pt-BR": {
+      "steps": "Selecione o vídeo, ajuste o início e o fim na linha do tempo e exporte o trecho escolhido ou o restante.",
+      "example": "Vídeo de 30 s + manter de 10 a 15 s → trecho de 5 s.",
+      "faq": [
+        {
+          "question": "Qual a diferença entre manter e excluir o intervalo?",
+          "answer": "Manter exporta apenas a parte marcada. Excluir retira essa parte e junta os trechos restantes."
+        },
+        {
+          "question": "Como salvo um momento curto de um vídeo longo?",
+          "answer": "Selecione só a cena desejada e use a opção de manter o intervalo."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open a video, mark your start and end, then choose to export the selected scene or everything outside it.",
+      "example": "30 s video + keep 10 to 15 s → 5 s clip.",
+      "faq": [
+        {
+          "question": "What does removing the range do?",
+          "answer": "It discards the marked range and joins the portions on either side."
+        },
+        {
+          "question": "How do I save a short moment from a long video?",
+          "answer": "Mark just the desired scene and choose to keep that interval."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el vídeo, marca el inicio y el fin y elige exportar la selección o el resto.",
+      "example": "Vídeo de 30 s + conservar de 10 a 15 s → clip de 5 s.",
+      "faq": [
+        {
+          "question": "¿Qué hace la opción de quitar el intervalo?",
+          "answer": "Elimina el tramo marcado y une las partes restantes."
+        },
+        {
+          "question": "¿Cómo guardo un momento breve de un vídeo largo?",
+          "answer": "Marca solo la escena deseada y elige conservar ese intervalo."
+        }
+      ]
+    }
+  },
+  "convertAudio": {
+    "pt-BR": {
+      "steps": "Escolha o arquivo de áudio, selecione o formato de saída e inicie a conversão. Baixe o arquivo ao terminar.",
+      "example": "voz.wav + formato MP3 → voz em MP3.",
+      "faq": [
+        {
+          "question": "Qual formato usar para edição posterior?",
+          "answer": "WAV ou FLAC atende quando se quer evitar uma nova compressão com perdas na exportação."
+        },
+        {
+          "question": "Converter MP3 para WAV recupera qualidade perdida?",
+          "answer": "O WAV guarda o áudio decodificado. A conversão não recupera detalhes perdidos na compressão anterior."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Select an audio file and output format, start conversion and download the result.",
+      "example": "voice.wav + MP3 → MP3 audio.",
+      "faq": [
+        {
+          "question": "Which format works for further editing?",
+          "answer": "WAV and FLAC avoid additional lossy compression during export."
+        },
+        {
+          "question": "Does converting MP3 to WAV restore lost quality?",
+          "answer": "WAV stores the decoded audio. It cannot restore details discarded during earlier compression."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige el archivo, selecciona un formato de salida, inicia la conversión y descarga el resultado.",
+      "example": "voz.wav + formato MP3 → audio en MP3.",
+      "faq": [
+        {
+          "question": "¿Qué formato conviene para seguir editando?",
+          "answer": "WAV o FLAC evitan otra compresión con pérdidas al exportar."
+        },
+        {
+          "question": "¿Convertir MP3 a WAV recupera la calidad perdida?",
+          "answer": "El WAV guarda el audio decodificado. La conversión no recupera detalles perdidos en la compresión anterior."
+        }
+      ]
+    }
+  },
+  "convertVideo": {
+    "pt-BR": {
+      "steps": "Abra o arquivo, selecione o formato desejado e execute a conversão. Confira a saída antes de baixar.",
+      "example": "Vídeo em MOV + formato MP4 → vídeo em MP4.",
+      "faq": [
+        {
+          "question": "Posso salvar somente o áudio de um vídeo?",
+          "answer": "Sim. Escolha um formato de áudio como saída ou use a ferramenta dedicada para extrair áudio."
+        },
+        {
+          "question": "Qual formato costuma funcionar bem em navegadores?",
+          "answer": "MP4 e WebM são opções comuns. A reprodução também depende do codec e do navegador."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open the file, choose the output format and run the conversion. Check the result before downloading.",
+      "example": "MOV video + MP4 → MP4 video.",
+      "faq": [
+        {
+          "question": "Can I output just the audio?",
+          "answer": "Yes. Choose an audio format or use the dedicated audio extraction tool."
+        },
+        {
+          "question": "Which formats commonly work in browsers?",
+          "answer": "MP4 and WebM are common options. Playback also depends on the codec and browser."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el archivo, elige el formato y ejecuta la conversión. Verifica el resultado antes de descargar.",
+      "example": "Vídeo MOV + formato MP4 → vídeo MP4.",
+      "faq": [
+        {
+          "question": "¿Puedo guardar solo el audio?",
+          "answer": "Sí. Elige un formato de audio o usa la herramienta de extracción de audio."
+        },
+        {
+          "question": "¿Qué formatos suelen funcionar en navegadores?",
+          "answer": "MP4 y WebM son comunes. La reproducción también depende del códec y del navegador."
+        }
+      ]
+    }
+  },
+  "extract": {
+    "pt-BR": {
+      "steps": "Abra o vídeo. Marque um intervalo se precisar de apenas uma cena, selecione um formato de áudio e exporte.",
+      "example": "Vídeo com som + saída MP3 → arquivo MP3 com a trilha sonora.",
+      "faq": [
+        {
+          "question": "Funciona com um vídeo sem faixa de áudio?",
+          "answer": "É necessário que exista uma faixa de áudio na origem para extraí-la."
+        },
+        {
+          "question": "Como salvo o áudio de uma cena específica?",
+          "answer": "Marque o início e o fim da cena antes de selecionar o formato e exportar."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Load the video, select a range if needed, choose an audio format and export.",
+      "example": "Video with sound + MP3 → MP3 soundtrack.",
+      "faq": [
+        {
+          "question": "What about a video with no sound track?",
+          "answer": "The source must contain an audio track to extract."
+        },
+        {
+          "question": "How do I save audio from a single scene?",
+          "answer": "Mark the start and end of the scene before selecting the output format and exporting."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el vídeo, elige un intervalo si lo necesitas, selecciona el formato de audio y exporta.",
+      "example": "Vídeo con sonido + salida MP3 → pista sonora MP3.",
+      "faq": [
+        {
+          "question": "¿Funciona con un vídeo sin pista sonora?",
+          "answer": "El vídeo de origen debe tener una pista de audio para extraer."
+        },
+        {
+          "question": "¿Cómo guardo el audio de una sola escena?",
+          "answer": "Marca el inicio y el fin de la escena antes de elegir el formato y exportar."
+        }
+      ]
+    }
+  },
+  "gif": {
+    "pt-BR": {
+      "steps": "Abra o vídeo, selecione uma cena curta, ajuste a largura e os quadros por segundo e gere o GIF.",
+      "example": "Cena de 3 s a 10 quadros por segundo → GIF com cerca de 30 quadros.",
+      "faq": [
+        {
+          "question": "Como reduzir o tamanho do GIF?",
+          "answer": "Use um trecho mais curto e reduza a largura ou a taxa de quadros."
+        },
+        {
+          "question": "O GIF exportado tem som?",
+          "answer": "GIF armazena os quadros da animação sem faixa de áudio."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Load the video, select a short segment, adjust width and frames per second and generate your GIF.",
+      "example": "3 s at 10 fps → about 30 GIF frames.",
+      "faq": [
+        {
+          "question": "How can I make the GIF smaller?",
+          "answer": "Use a shorter clip or reduce the width or frame rate."
+        },
+        {
+          "question": "Does the exported GIF contain sound?",
+          "answer": "GIF stores the animation frames without an audio track."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre un vídeo, selecciona una escena breve, ajusta el ancho y los fotogramas por segundo y genera el GIF.",
+      "example": "3 s a 10 fotogramas/s → alrededor de 30 fotogramas.",
+      "faq": [
+        {
+          "question": "¿Cómo reduzco el tamaño del GIF?",
+          "answer": "Acorta el tramo o reduce el ancho o la frecuencia de fotogramas."
+        },
+        {
+          "question": "¿El GIF exportado tiene sonido?",
+          "answer": "El GIF guarda los fotogramas de la animación sin pista de audio."
+        }
+      ]
+    }
+  },
+  "subtitles": {
+    "pt-BR": {
+      "steps": "Escolha o arquivo e o modelo de idioma, gere a transcrição e revise os tempos e as falas antes de exportar.",
+      "faq": [
+        {
+          "question": "Qual formato de legenda devo escolher?",
+          "answer": "SRT é aceito por muitos editores e players. Use VTT para vídeo na web ou TXT se só precisar do texto."
+        },
+        {
+          "question": "Por que revisar o texto transcrito?",
+          "answer": "Ruído, nomes próprios e falas sobrepostas podem gerar palavras ou tempos incorretos."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose a file and language model, run the transcription and review speaker text and timing before exporting.",
+      "faq": [
+        {
+          "question": "Which subtitle format should I use?",
+          "answer": "SRT works with many editors and players. Choose VTT for web video or TXT for plain text."
+        },
+        {
+          "question": "Why should I review the transcription?",
+          "answer": "Noise, names and overlapping speech can cause wording or timing errors."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige el archivo y el modelo de idioma, genera la transcripción y revisa el texto y los tiempos antes de exportar.",
+      "faq": [
+        {
+          "question": "¿Qué formato de subtítulos elijo?",
+          "answer": "SRT es compatible con muchos editores. Usa VTT en vídeo web o TXT para texto sin marcas."
+        },
+        {
+          "question": "¿Por qué debo revisar la transcripción?",
+          "answer": "El ruido, los nombres propios y las voces superpuestas pueden provocar errores de texto o tiempo."
+        }
+      ]
+    }
+  },
+  "editor": {
+    "pt-BR": {
+      "steps": "Solte uma imagem ou clique para escolher. Ajuste recorte, orientação, tamanho e formato, depois confira a prévia e baixe.",
+      "example": "Foto JPG → recorte quadrado exportado em WebP.",
+      "faq": [
+        {
+          "question": "O arquivo original é alterado?",
+          "answer": "A ferramenta gera um novo arquivo para download. O original continua no seu dispositivo."
+        },
+        {
+          "question": "Quais tipos de imagem posso abrir?",
+          "answer": "A área de seleção aceita JPG, PNG, WebP e AVIF."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Drop or select an image, make your adjustments, review the preview and download the result.",
+      "example": "JPG photo → square crop exported as WebP.",
+      "faq": [
+        {
+          "question": "Does it overwrite the original?",
+          "answer": "It creates a separate download and leaves the file on your device as it was."
+        },
+        {
+          "question": "Which image types can I open?",
+          "answer": "The upload area accepts JPG, PNG, WebP and AVIF."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Arrastra o elige la imagen, aplica los ajustes, revisa la vista previa y descárgala.",
+      "example": "Foto JPG → recorte cuadrado exportado como WebP.",
+      "faq": [
+        {
+          "question": "¿Se modifica el archivo original?",
+          "answer": "El editor genera una descarga separada y conserva el original en tu dispositivo."
+        },
+        {
+          "question": "¿Qué tipos de imagen puedo abrir?",
+          "answer": "El selector admite JPG, PNG, WebP y AVIF."
+        }
+      ]
+    }
+  },
+  "compress": {
+    "pt-BR": {
+      "steps": "Escolha uma imagem, ajuste a qualidade e compare a prévia e o tamanho do arquivo antes de baixar.",
+      "example": "JPG com qualidade ajustada de 90 para 70 → normalmente menos bytes.",
+      "faq": [
+        {
+          "question": "Por que a imagem compactada pode ficar maior?",
+          "answer": "O original já pode estar mais otimizado. Compare os tamanhos e experimente outro nível de qualidade ou formato."
+        },
+        {
+          "question": "Quando vale reduzir as dimensões além da qualidade?",
+          "answer": "Quando a imagem é maior que a resolução em que será exibida. Compare o resultado com a prévia."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Choose an image, adjust quality, then check the preview and size before downloading.",
+      "example": "JPG quality from 90 to 70 → usually fewer bytes.",
+      "faq": [
+        {
+          "question": "Why might the new file be larger?",
+          "answer": "The input may already be better optimized. Try another quality setting or format and compare sizes."
+        },
+        {
+          "question": "When should I resize as well as lower quality?",
+          "answer": "If the image is larger than its intended display resolution. Check the preview to compare results."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Elige una imagen, ajusta la calidad y comprueba la vista previa y el tamaño antes de descargar.",
+      "example": "Calidad JPG de 90 a 70 → normalmente menos bytes.",
+      "faq": [
+        {
+          "question": "¿Por qué puede aumentar el tamaño al comprimir?",
+          "answer": "El original puede estar mejor optimizado. Prueba otro nivel de calidad u otro formato y compara."
+        },
+        {
+          "question": "¿Cuándo conviene reducir las dimensiones además de la calidad?",
+          "answer": "Cuando la imagen supera la resolución en que se mostrará. Compara el resultado en la vista previa."
+        }
+      ]
+    }
+  },
+  "convert": {
+    "pt-BR": {
+      "steps": "Escolha a imagem, selecione o formato de saída e confira o resultado na prévia antes do download.",
+      "example": "Imagem PNG + saída WebP → arquivo .webp.",
+      "faq": [
+        {
+          "question": "Qual formato mantém a transparência?",
+          "answer": "PNG, WebP e AVIF aceitam transparência. JPG não tem canal alfa."
+        },
+        {
+          "question": "Mudar o formato altera as dimensões?",
+          "answer": "A conversão de formato pode preservar o tamanho em pixels. Ajuste as dimensões separadamente quando precisar."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open an image, select the destination format and preview the result before downloading.",
+      "example": "PNG image + WebP → .webp file.",
+      "faq": [
+        {
+          "question": "Which formats keep transparency?",
+          "answer": "PNG, WebP and AVIF support transparency. JPG does not have an alpha channel."
+        },
+        {
+          "question": "Does changing the format change image dimensions?",
+          "answer": "Format conversion can keep the same pixel dimensions. Resize separately if needed."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre la imagen, elige el formato de salida y revisa la vista previa antes de descargar.",
+      "example": "Imagen PNG + WebP → archivo .webp.",
+      "faq": [
+        {
+          "question": "¿Qué formato conserva la transparencia?",
+          "answer": "PNG, WebP y AVIF admiten transparencia. JPG no tiene canal alfa."
+        },
+        {
+          "question": "¿Cambiar el formato cambia las dimensiones?",
+          "answer": "La conversión puede conservar el tamaño en píxeles. Ajusta las dimensiones por separado si lo necesitas."
+        }
+      ]
+    }
+  },
+  "resize": {
+    "pt-BR": {
+      "steps": "Envie a imagem, informe a largura ou altura e confira a proporção. Baixe a versão com as novas dimensões.",
+      "example": "1200 × 800 px + largura de 600 px → 600 × 400 px mantendo a proporção.",
+      "faq": [
+        {
+          "question": "Quando devo manter a proporção?",
+          "answer": "Mantenha a proporção para evitar distorções. Para encaixar em uma proporção diferente, recorte primeiro."
+        },
+        {
+          "question": "Aumentar a resolução traz de volta detalhes?",
+          "answer": "A ferramenta cria novos pixels por interpolação. O resultado depende da qualidade da imagem original."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open an image, type your desired width or height, check the aspect ratio and download.",
+      "example": "1200 × 800 px at 600 px wide → 600 × 400 px with aspect ratio locked.",
+      "faq": [
+        {
+          "question": "When should I lock the aspect ratio?",
+          "answer": "Lock it to avoid distortion. If you need another ratio, crop the image first."
+        },
+        {
+          "question": "Does upscaling bring back detail?",
+          "answer": "The tool interpolates new pixels. The result depends on the quality of the source image."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre la imagen, indica el ancho o el alto y comprueba la proporción. Descarga la versión redimensionada.",
+      "example": "1200 × 800 px a 600 px de ancho → 600 × 400 px conservando la proporción.",
+      "faq": [
+        {
+          "question": "¿Cuándo conviene mantener la proporción?",
+          "answer": "Mantenla para evitar deformaciones. Si necesitas otra proporción, recorta primero."
+        },
+        {
+          "question": "¿Aumentar la resolución recupera detalles?",
+          "answer": "La herramienta interpola nuevos píxeles. El resultado depende de la calidad del original."
+        }
+      ]
+    }
+  },
+  "crop": {
+    "pt-BR": {
+      "steps": "Abra a imagem, arraste a seleção para enquadrar a área desejada ou ajuste as bordas pelos controles. Depois baixe o recorte.",
+      "example": "Seleção de 400 × 300 px → imagem recortada de 400 × 300 px.",
+      "faq": [
+        {
+          "question": "Posso ajustar os limites sem arrastar?",
+          "answer": "Sim. Use os campos de borda para definir o recorte em pixels."
+        },
+        {
+          "question": "O recorte pode ter outras dimensões na saída?",
+          "answer": "Sim. Se quiser outro tamanho em pixels, ajuste a resolução de exportação além de selecionar a área."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open the image, drag a selection or set the edges using the pixel controls, then download the crop.",
+      "example": "400 × 300 px selection → 400 × 300 px image.",
+      "faq": [
+        {
+          "question": "Can I crop without dragging?",
+          "answer": "Yes. Use the edge fields to enter the crop dimensions."
+        },
+        {
+          "question": "Can I export the crop at a different size?",
+          "answer": "Yes. Set the output dimensions separately from the crop area."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre la imagen, arrastra la selección o indica los bordes con los controles y descarga el recorte.",
+      "example": "Selección de 400 × 300 px → imagen de 400 × 300 px.",
+      "faq": [
+        {
+          "question": "¿Se puede recortar sin arrastrar?",
+          "answer": "Sí. Escribe los límites del recorte en los campos de borde."
+        },
+        {
+          "question": "¿Puedo exportar el recorte con otro tamaño?",
+          "answer": "Sí. Define las dimensiones de salida aparte del área seleccionada."
+        }
+      ]
+    }
+  },
+  "rotate": {
+    "pt-BR": {
+      "steps": "Escolha a foto, aplique a rotação ou o espelhamento e confirme a orientação na prévia antes de baixar.",
+      "example": "Imagem 800 × 600 px girada 90° → 600 × 800 px.",
+      "faq": [
+        {
+          "question": "Qual controle corrige uma selfie espelhada?",
+          "answer": "Experimente o espelhamento horizontal e confira na prévia se o texto e os objetos ficaram na orientação desejada."
+        },
+        {
+          "question": "Posso combinar rotação e espelhamento?",
+          "answer": "Sim. Aplique os dois ajustes e confira a orientação final na prévia."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open a photo, apply a rotation or flip and check the preview before downloading.",
+      "example": "800 × 600 px rotated 90° → 600 × 800 px.",
+      "faq": [
+        {
+          "question": "How do I correct a mirrored selfie?",
+          "answer": "Try flipping horizontally and check the orientation of any visible text."
+        },
+        {
+          "question": "Can I combine rotation and mirroring?",
+          "answer": "Yes. Apply both adjustments and check the final orientation in the preview."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre una foto, aplica la rotación o el volteo y revisa la orientación antes de descargar.",
+      "example": "800 × 600 px al girar 90° → 600 × 800 px.",
+      "faq": [
+        {
+          "question": "¿Cómo corrijo una selfie invertida?",
+          "answer": "Prueba el volteo horizontal y comprueba la orientación de los objetos o textos en la vista previa."
+        },
+        {
+          "question": "¿Puedo combinar giro y volteo?",
+          "answer": "Sí. Aplica las dos operaciones y verifica la orientación final en la vista previa."
+        }
+      ]
+    }
+  },
+  "teleprompter": {
+    "pt-BR": {
+      "steps": "Cole o roteiro, ajuste o tamanho do texto e inicie a rolagem. Para acompanhamento por voz, permita o microfone e selecione o modo de voz.",
+      "faq": [
+        {
+          "question": "Posso usar o teleprompter sem o microfone?",
+          "answer": "Sim. A rolagem pode ser controlada manualmente quando o modo de voz não for necessário."
+        },
+        {
+          "question": "Posso aumentar o tamanho do texto?",
+          "answer": "Sim. Ajuste o tamanho na área de leitura para enxergar o roteiro à distância."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Paste a script, adjust its display and start scrolling. Enable microphone access for voice tracking.",
+      "faq": [
+        {
+          "question": "Can I use it without a microphone?",
+          "answer": "Yes. You can control scrolling manually without voice tracking."
+        },
+        {
+          "question": "Can I increase the text size?",
+          "answer": "Yes. Increase the text size in the reading view to use the script from farther away."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Pega el guion, ajusta la presentación e inicia el desplazamiento. Activa el micrófono si quieres seguimiento por voz.",
+      "faq": [
+        {
+          "question": "¿Puedo usarlo sin micrófono?",
+          "answer": "Sí. Controla el desplazamiento manualmente si no necesitas el seguimiento por voz."
+        },
+        {
+          "question": "¿Puedo aumentar el tamaño del texto?",
+          "answer": "Sí. Aumenta el tamaño en la vista de lectura para ver el guion a distancia."
+        }
+      ]
+    }
+  },
+  "publisher": {
+    "pt-BR": {
+      "steps": "Abra um plano YAML ou JSON e revise os arquivos e os textos de cada destino. Prepare o conteúdo para a plataforma selecionada.",
+      "faq": [
+        {
+          "question": "Posso partir de um arquivo YAML?",
+          "answer": "Sim. A central aceita um plano em YAML ou JSON."
+        },
+        {
+          "question": "Posso revisar os textos por plataforma?",
+          "answer": "Sim. Revise o conteúdo do destino selecionado antes de abrir ou preparar a publicação."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open a plan and review the assets and copy for each destination. Prepare the content for your selected platform.",
+      "faq": [
+        {
+          "question": "Can I start from YAML?",
+          "answer": "Yes. The workspace accepts both YAML and JSON plans."
+        },
+        {
+          "question": "Can I review the copy for each platform?",
+          "answer": "Yes. Review the selected destination's content before opening or preparing the publication."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre un plan y revisa los archivos y textos de cada destino. Prepara el contenido para la plataforma elegida.",
+      "faq": [
+        {
+          "question": "¿Puedo usar un archivo YAML?",
+          "answer": "Sí. El centro acepta planes en YAML y JSON."
+        },
+        {
+          "question": "¿Puedo revisar el texto de cada plataforma?",
+          "answer": "Sí. Revisa el contenido del destino seleccionado antes de abrir o preparar la publicación."
+        }
+      ]
+    }
+  },
+  "manager": {
+    "pt-BR": {
+      "steps": "Abra o painel, configure um canal e organize os rascunhos no calendário. Para funções do YouTube, conecte uma conta autorizada.",
+      "faq": [
+        {
+          "question": "Preciso conectar o YouTube para preparar rascunhos?",
+          "answer": "A conexão é usada nas funções integradas do YouTube. O planejamento pode ser preparado no painel antes da conexão."
+        },
+        {
+          "question": "Onde organizo o planejamento por data?",
+          "answer": "Use o calendário editorial para situar os rascunhos e as publicações ao longo do tempo."
+        }
+      ]
+    },
+    "en": {
+      "steps": "Open the dashboard, set up a channel and organize drafts on the calendar. Connect an authorized account for YouTube features.",
+      "faq": [
+        {
+          "question": "Do drafts require a YouTube connection?",
+          "answer": "You can prepare drafts before connecting an account for the integrated YouTube features."
+        },
+        {
+          "question": "Where do I plan posts by date?",
+          "answer": "Use the editorial calendar to organize drafts and posts by date."
+        }
+      ]
+    },
+    "es": {
+      "steps": "Abre el panel, configura un canal y organiza los borradores. Para usar las funciones de YouTube, conecta una cuenta autorizada.",
+      "faq": [
+        {
+          "question": "¿Necesito conectar YouTube para preparar borradores?",
+          "answer": "Puedes preparar los borradores antes de conectar una cuenta para las funciones integradas de YouTube."
+        },
+        {
+          "question": "¿Dónde organizo las publicaciones por fecha?",
+          "answer": "Usa el calendario editorial para ordenar borradores y publicaciones por fecha."
+        }
+      ]
+    }
+  }
+}

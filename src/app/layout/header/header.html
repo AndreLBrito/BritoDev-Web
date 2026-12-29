@@ -48,28 +48,39 @@
               [value]="query()"
               (input)="query.set($any($event.target).value)"
             />
-            <div class="categories">
-              @for (g of groups(); track g.label) {
-                <button
-                  [class.current]="!query() && (category() || groups()[0].label) === g.label"
-                  (click)="category.set(g.label); query.set('')"
-                >
-                  {{ g.label }}
-                </button>
-              }
-            </div>
-            <div class="results">
-              @for (g of groups(); track g.label) {
-                @if (query() || (category() || groups()[0].label) === g.label) {
-                  @if (query() && g.items.length) {
-                    <strong>{{ g.label }}</strong>
-                  }
+            @if (searchTerms().length) {
+              <div class="results search-results">
+                @for (g of matchingGroups(); track g.label) {
+                  <strong>{{ g.label }}</strong>
                   @for (link of g.items; track link.path) {
                     <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
                   }
+                } @empty {
+                  <p role="status">{{ emptySearch() }}</p>
                 }
-              }
-            </div>
+              </div>
+            } @else {
+              <div class="categories">
+                @for (g of groups(); track g.label) {
+                  <button
+                    type="button"
+                    [class.current]="(category() || groups()[0].label) === g.label"
+                    (click)="category.set(g.label)"
+                  >
+                    {{ g.label }}
+                  </button>
+                }
+              </div>
+              <div class="results">
+                @for (g of groups(); track g.label) {
+                  @if ((category() || groups()[0].label) === g.label) {
+                    @for (link of g.items; track link.path) {
+                      <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+                    }
+                  }
+                }
+              </div>
+            }
             <a class="all" [href]="i18n.toolPath()">{{ tools().all }} →</a>
           </div>
         </li>

@@ -24,23 +24,37 @@ export class Header {
   protected readonly tools = computed(() => toolNavigation(this.i18n.language()));
   readonly query = signal('');
   readonly category = signal('');
+  readonly searchTerms = computed(() =>
+    this.fold(this.query().trim()).split(/\s+/).filter(Boolean),
+  );
+  readonly emptySearch = computed(
+    () =>
+      ({
+        'pt-BR': 'Nenhuma ferramenta encontrada',
+        en: 'No tools found',
+        es: 'No se encontraron herramientas',
+      })[this.i18n.language()],
+  );
   readonly groups = computed(() => {
     const t = this.tools(),
-      q = this.fold(this.query().trim());
+      terms = this.searchTerms();
     return [
       ...t.devGroups,
       {
         label: t.media,
-        items: [{ label: 'Teleprompter', path: t.tele.path, description: '' }, ...t.mediaTools],
+        items: [t.tele, ...t.mediaTools],
       },
       { label: t.images, items: [t.editor, ...t.actions] },
     ].map((g) => ({
       ...g,
-      items: g.items.filter((a) =>
-        this.fold(a.label + ' ' + a.description + ' ' + g.label).includes(q),
-      ),
+      items: g.items.filter((tool) => {
+        const keywords = 'keywords' in tool ? tool.keywords : '';
+        const searchable = this.fold([tool.label, tool.description, keywords, g.label].join(' '));
+        return terms.every((term) => searchable.includes(term));
+      }),
     }));
   });
+  readonly matchingGroups = computed(() => this.groups().filter((group) => group.items.length));
   private fold(s: string) {
     return s
       .normalize('NFD')

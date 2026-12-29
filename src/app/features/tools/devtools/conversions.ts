@@ -147,17 +147,23 @@ function typescript(value: unknown) {
   if (Array.isArray(value)) declarations.unshift('export type Root = ' + type + ';');
   return declarations.join('\n\n');
 }
+function csharpNumberType(value: number) {
+  if (Number.isInteger(value) && value >= -2147483648 && value <= 2147483647) return 'int';
+  if (Number.isSafeInteger(value)) return 'long';
+  return Math.abs(value) >= 1e-28 && Math.abs(value) < 7.922816251426434e28 ? 'decimal' : 'double';
+}
+
 export function model(mode: string, r: Row) {
   if (mode === 'ts') return typescript(r);
   const props = Object.entries(r).map(([k, v]) => {
     const type =
       typeof v === 'string'
-        ? 'string'
+        ? 'string?'
         : typeof v === 'boolean'
           ? 'bool'
           : typeof v === 'number'
-            ? 'double'
-            : 'object';
+            ? csharpNumberType(v)
+            : 'object?';
     return type + ' ' + (casing(k, 'pascal').replace(/^(\d)/, '_$1') || 'Field');
   });
   if (mode === 'record') return 'public record Item(' + props.join(', ') + ');';
@@ -237,7 +243,13 @@ export async function convert(op: string, s: string, x: string, y: string) {
           .filter(([k]) => !/^(constraint|primary|foreign|unique|check)$/i.test(k))
           .map(([k, t]) => [
             k,
-            /int|numeric|float|decimal/i.test(t) ? 0 : /bool|bit/i.test(t) ? true : '',
+            /numeric|float|decimal/i.test(t)
+              ? 0.5
+              : /int/i.test(t)
+                ? 0
+                : /bool|bit/i.test(t)
+                  ? true
+                  : '',
           ]),
       ),
     );

@@ -85,3 +85,26 @@ test('TypeScript preserva listas na raiz e diferencia nomes repetidos', async ()
   ])
     assert.ok(output.includes(field), field);
 });
+
+test('localiza erros JSON com quebras de linha e mantém o conteúdo original', () => {
+  const source = '{\r\n  "nome": "Teste",\r\n  "idade": }';
+  assert.throws(() => formatJson(source, false), { line: 3, column: 12 });
+  assert.throws(() => formatJson('{"id":', true), { line: 1, column: 7 });
+  assert.throws(() => formatJson('{"id": 1,}', true), { line: 1, column: 10 });
+  assert.equal(formatJson('{ "nome": "Teste" }', false), '{\n  "nome": "Teste"\n}');
+});
+
+test('gera tipos numéricos e de texto para classes e records C#', async () => {
+  const input = '{"nome":"Teste","idade":30,"total":1.5,"contador":2147483648,"pequeno":1e-40}';
+  for (const operation of ['cs', 'record']) {
+    const model = await convert(operation, input, '', '');
+    for (const property of [
+      'string? Nome',
+      'int Idade',
+      'decimal Total',
+      'long Contador',
+      'double Pequeno',
+    ])
+      assert.ok(model.includes(property), property);
+  }
+});

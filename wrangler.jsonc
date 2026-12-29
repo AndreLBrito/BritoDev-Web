@@ -6,6 +6,7 @@
   "observability": {
     "enabled": true,
   },
+  "previews": {},
   "assets": {
     "binding": "ASSETS",
     "directory": "dist/britodev-web/browser",

@@ -208,3 +208,19 @@ img {
     animation-iteration-count: 1 !important;
   }
 }
+
+.localized-intro {
+  padding-block: 6.2rem 1rem;
+  color: var(--color-text-muted);
+}
+
+.localized-intro h1 {
+  color: var(--color-text);
+  font-size: clamp(1.6rem, 4vw, 2.8rem);
+  line-height: 1.15;
+  margin: 0.55rem 0;
+}
+
+.localized-intro:has(~ app-root router-outlet + :not(app-tool-details)) {
+  display: none;
+}

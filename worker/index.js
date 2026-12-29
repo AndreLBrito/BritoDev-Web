@@ -43,10 +43,10 @@ async function sendContact(request) {
   const email = requiredText(formData, 'email', 160);
   const demandType = requiredText(formData, 'demandType', 100);
   const problem = requiredText(formData, 'problem', 4000);
-  const deadline = requiredText(formData, 'deadline', 200);
+  const deadline = formData.get('deadline')?.toString().trim() ?? '';
   const validEmail = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  if (!name || !validEmail || !demandType || !problem || !deadline) {
+  if (!name || !validEmail || !demandType || !problem || deadline.length > 200) {
     return jsonResponse({ ok: false, message: 'Dados inválidos.' }, 400);
   }
 
@@ -55,7 +55,7 @@ async function sendContact(request) {
   outbound.set('E-mail', email);
   outbound.set('Tipo de demanda', demandType);
   outbound.set('Descrição do problema', problem);
-  outbound.set('Prazo', deadline);
+  if (deadline) outbound.set('Prazo', deadline);
   const response = await fetch('https://shipmyform.com/to/contato@britodev.com.br', {
     method: 'POST',
     headers: {
