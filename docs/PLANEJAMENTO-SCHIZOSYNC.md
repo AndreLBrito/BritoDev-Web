@@ -40,6 +40,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 ### Assim que a extensão for concluída · Agendamento multirrede
 
+[Levantamento das APIs e hipóteses de custo e recuperação](AGENDAMENTO-MULTIRREDE.md).
+
 - [ ] Retomar esta decisão com o proprietário assim que os testes da extensão forem aprovados e esta fase for encerrada.
 - [ ] Desenhar um fluxo único para preparar e revisar mídia, texto e horários, com padrões por perfil e ajustes por rede. A pessoa deve poder configurar os destinos em lote, confirmar uma vez e acompanhar o resultado por canal.
 - [ ] Mapear YouTube, Instagram, Facebook e TikTok por formato, tipo de conta e permissões. Priorizar o agendamento nativo quando ele for oferecido. Quando a rede exigir execução no horário, avaliar uma fila persistente e o que precisa estar disponível com a aba fechada. Indicar claramente quais destinos ainda exigem uma ação manual.
