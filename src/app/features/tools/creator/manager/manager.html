@@ -547,7 +547,7 @@
                     [class.active]="editorSection === tab"
                     [attr.aria-pressed]="editorSection === tab"
                     [disabled]="uploading && editorSection !== tab"
-                    (click)="showEditorSection(tab)"
+                    (click)="editorActions.open = false; showEditorSection(tab)"
                   >
                     {{ t[tab] }}
                     @if (tab === 'editorMedia' && attachmentCount) {
@@ -562,25 +562,44 @@
                     {{ editorStored ? t.editorAutosaved : t.editorAutosaveUnavailable }}
                   </small>
                 }
-                <details class="actions">
-                  <summary>{{ t.editorMore }}</summary>
-                  <div class="row">
-                    <button type="button" (click)="go('queue')">← {{ t.queue }}</button>
+                <details
+                  class="actions editor-menu"
+                  tabindex="-1"
+                  #editorActions
+                  (keydown.escape)="editorActions.open = false; editorActionsButton.focus()"
+                >
+                  <summary #editorActionsButton>{{ t.editorMore }}</summary>
+                  <div class="editor-menu-panel">
+                    <button type="button" (click)="editorActions.open = false; go('queue')">
+                      ← {{ t.queue }}
+                    </button>
                     @if (isListed(p)) {
-                      <button type="button" [disabled]="uploading" (click)="duplicate(p)">
+                      <button
+                        type="button"
+                        [disabled]="uploading"
+                        (click)="editorActions.open = false; duplicate(p)"
+                      >
                         {{ t.duplicate }}
                       </button>
-                      <button type="button" [disabled]="uploading || warning()" (click)="remove(p)">
+                      <button
+                        type="button"
+                        [disabled]="uploading || warning()"
+                        (click)="editorActions.open = false; remove(p)"
+                      >
                         {{ t.removeFromList }}
                       </button>
                     } @else if (editorDirty) {
-                      <button type="button" [disabled]="uploading" (click)="remove(p)">
+                      <button
+                        type="button"
+                        [disabled]="uploading"
+                        (click)="editorActions.open = false; remove(p)"
+                      >
                         {{ t.discardEditor }}
                       </button>
                     }
                     @if (selected.length) {
                       @for (ext of ['yaml', 'json', 'ics']; track ext) {
-                        <button type="button" (click)="exportPost(ext)">
+                        <button type="button" (click)="editorActions.open = false; exportPost(ext)">
                           {{ ext === 'ics' ? t.calendar : t.exportPlan }} ({{ ext.toUpperCase() }})
                           ↓
                         </button>
