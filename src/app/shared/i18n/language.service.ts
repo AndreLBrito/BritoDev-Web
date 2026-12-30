@@ -724,8 +724,8 @@ export class LanguageService {
     this.currentPage.set(page);
   }
 
-  emailHref(): string {
-    return `mailto:contato@britodev.com.br?subject=${encodeURIComponent(this.t('contact.emailSubject'))}`;
+  emailHref(subject = this.t('contact.emailSubject')): string {
+    return `mailto:contato@britodev.com.br?subject=${encodeURIComponent(subject)}`;
   }
 
   private getInitialLanguage(): SupportedLanguage {

@@ -18,6 +18,18 @@
   border-inline-start: 1px solid var(--color-border);
   padding-inline-start: 0.5rem;
 }
+.report-problem {
+  border-inline-start: 1px solid var(--color-border);
+  padding-inline-start: 0.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.report-problem:is(:hover, :focus-visible) {
+  color: var(--color-lime);
+}
 .page-tools .profile-picker {
   margin-inline-end: 0.5rem;
   max-width: min(100%, 15rem);

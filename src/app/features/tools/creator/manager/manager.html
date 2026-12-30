@@ -76,6 +76,9 @@
               {{ warning() ? (server ? t.conflict : t.storage) : saved() }}
             </small>
           }
+          <a class="report-problem" [href]="i18n.emailHref(t.reportProblemSubject)">
+            {{ t.reportProblem }}
+          </a>
         </div>
         <h1>{{ view === 'youtube' ? 'YouTube Analytics' : t[view] }}<span>.</span></h1>
       </div>

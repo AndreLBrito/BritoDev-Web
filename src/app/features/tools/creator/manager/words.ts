@@ -21,6 +21,12 @@ const labels = {
     'No se encontraron datos locales.',
   ],
   cloud: ['Conta SchizoSync', 'SchizoSync account', 'Cuenta SchizoSync'],
+  reportProblem: ['Relatar um problema', 'Report a problem', 'Informar de un problema'],
+  reportProblemSubject: [
+    'SchizoSync — Relato de problema',
+    'SchizoSync — Problem report',
+    'SchizoSync — Informe de problema',
+  ],
   synced: ['Sincronizado', 'Synced', 'Sincronizado'],
   conflict: [
     'Sincronização interrompida. Baixe um backup antes de recarregar.',
