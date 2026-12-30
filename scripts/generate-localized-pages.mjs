@@ -1,191 +1,257 @@
-import creator from '../src/app/shared/i18n/creator-pages.json' with { type: 'json' };
-import dev from '../src/app/shared/i18n/dev-pages.json' with { type: 'json' };
-import media from '../src/app/shared/i18n/media-pages.json' with { type: 'json' };
-import pages from '../src/app/shared/i18n/image-pages.json' with { type: 'json' };
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import guides from '../src/app/shared/i18n/tool-guides.json' with { type: 'json' };
+import serviceContent from '../src/app/shared/i18n/service-content.json' with { type: 'json' };
+import projectContent from '../src/app/shared/i18n/project-content.json' with { type: 'json' };
+import {
+  breadcrumbs,
+  contactHref,
+  isToolPage,
+  locales,
+  pagePath,
+  projectPages,
+  relatedTools,
+  serviceForTool,
+  servicePages,
+  siteLabels,
+  siteOrigin,
+  sitePages,
+  socialImage,
+} from '../src/app/shared/i18n/site-pages.ts';
 
-import tools from '../src/app/shared/i18n/teleprompter.json' with { type: 'json' };
-const outputDirectory = path.resolve('dist/britodev-web/browser');
-const sourceHtml = await readFile(path.join(outputDirectory, 'index.html'), 'utf8');
-const origin = 'https://britodev.com.br';
+const output = path.resolve('dist/britodev-web/browser');
+const source = (await readFile(path.join(output, 'index.html'), 'utf8')).replace(
+  /<main id="site-language-entry"[\s\S]*?<\/main>/i,
+  '',
+);
+const sitemap = [];
+const escape = (value) =>
+  String(value).replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char],
+  );
+const itemList = (items, ordered = false) => {
+  const tag = ordered ? 'ol' : 'ul';
+  return `<${tag}>${items.map((item) => `<li>${escape(item)}</li>`).join('')}</${tag}>`;
+};
+const link = (label, href) => `<a href="${escape(href)}">${escape(label)}</a>`;
+const pretty = (title, body) => `<section><h2>${escape(title)}</h2>${body}</section>`;
+const paragraph = (copy) => `<p>${escape(copy)}</p>`;
+const faqHtml = (title, entries) =>
+  pretty(
+    title,
+    entries
+      .map(({ question, answer }) => `<h3>${escape(question)}</h3>${paragraph(answer)}`)
+      .join(''),
+  );
+const groupLinks = (pages, lang) =>
+  `<ul>${pages.map((id) => `<li>${link(sitePages[id][lang].label, pagePath(id, lang))}</li>`).join('')}</ul>`;
+const canonical = (page, lang) => siteOrigin + pagePath(page, lang);
 
-const locales = [
-  {
-    directory: 'pt-br',
-    lang: 'pt-BR',
-    heading: 'Sistemas, APIs e integrações sob medida para sua operação',
-    ogLocale: 'pt_BR',
-    title: 'BritoDev | Desenvolvimento de software e integrações',
-    description:
-      'Desenvolvimento de sites, sistemas, APIs, automações e integrações com experiência em C#/.NET, Delphi e Lazarus.',
-    socialDescription:
-      'Desenvolvimento de software para empresas, profissionais, software houses e agências.',
-    imageAlt: 'André Brito, desenvolvedor de software e fundador da BritoDev',
-    organizationDescription: 'Desenvolvimento de sites, sistemas, APIs, automações e integrações.',
-    jobTitle: 'Desenvolvedor de software',
-    integrations: 'Integrações',
-  },
-  {
-    directory: 'es',
-    lang: 'es',
-    heading: 'Sistemas, API e integraciones a medida para tu operación',
-    ogLocale: 'es_ES',
-    title: 'BritoDev | Desarrollo de software e integraciones',
-    description:
-      'Desarrollo de sitios, sistemas, API, automatizaciones e integraciones con experiencia en C#/.NET, Delphi y Lazarus.',
-    socialDescription:
-      'Desarrollo de software para empresas, profesionales, empresas de software y agencias.',
-    imageAlt: 'André Brito, desarrollador de software y fundador de BritoDev',
-    organizationDescription:
-      'Desarrollo de sitios, sistemas, API, automatizaciones e integraciones.',
-    jobTitle: 'Desarrollador de software',
-    integrations: 'Integraciones',
-  },
-  {
-    directory: 'en',
-    lang: 'en',
-    heading: 'Custom systems, APIs, and integrations',
-    ogLocale: 'en_US',
-    title: 'BritoDev | Software development and integrations',
-    description:
-      'Websites, systems, APIs, automations, and integrations backed by experience in C#/.NET, Delphi, and Lazarus.',
-    socialDescription:
-      'Software development for companies, professionals, software firms, and agencies.',
-    imageAlt: 'André Brito, software developer and founder of BritoDev',
-    organizationDescription: 'Websites, systems, APIs, automations, and integrations.',
-    jobTitle: 'Software developer',
-    integrations: 'Integrations',
-  },
-];
+function staticContent(page, lang) {
+  const labels = siteLabels[lang];
+  const info = sitePages[page][lang];
+  const trail = breadcrumbs(page, lang);
+  const nav = trail.length
+    ? `<nav class="breadcrumbs" aria-label="${escape(labels.breadcrumbs)}"><ol>${trail.map(({ label, href }, index) => `<li>${index === trail.length - 1 ? `<span aria-current="page">${escape(label)}</span>` : link(label, href)}</li>`).join('')}</ol></nav>`
+    : '';
+  const heading = `<h1>${escape(info.label)}</h1>${paragraph(info.description)}`;
+  let content = '';
+  if (isToolPage(page)) {
+    const guide = guides[page][lang];
+    content =
+      pretty(labels.how, itemList(guide.steps, true)) +
+      (guide.example
+        ? pretty(labels.example, `<pre><code>${escape(guide.example)}</code></pre>`)
+        : '') +
+      (guide.errors?.length ? pretty(labels.errors, itemList(guide.errors)) : '') +
+      faqHtml(labels.faq, guide.faq) +
+      pretty(labels.related, groupLinks(relatedTools(page), lang)) +
+      pretty(labels.service, groupLinks([serviceForTool(page)], lang));
+  } else if (Object.hasOwn(serviceContent, page)) {
+    const item = serviceContent[page][lang];
+    const linked = Object.keys(guides)
+      .filter((tool) => serviceForTool(tool) === page)
+      .slice(0, 6);
+    content =
+      pretty(labels.problem, paragraph(item.problem)) +
+      pretty(labels.signal, itemList(item.signals)) +
+      pretty(labels.approach, itemList(item.approach, true)) +
+      pretty(labels.deliverables, itemList(item.deliverables)) +
+      faqHtml(labels.faq, item.faq) +
+      (linked.length ? pretty(labels.related, groupLinks(linked, lang)) : '');
+  } else if (Object.hasOwn(projectContent, page)) {
+    const item = projectContent[page][lang];
+    content =
+      ['problem', 'solution', 'decisions', 'delivery']
+        .map((key) => pretty(labels[key], paragraph(item[key])))
+        .join('') +
+      (item.results.length ? pretty(labels.results, itemList(item.results)) : '') +
+      pretty(labels.service, groupLinks([item.service], lang));
+  } else if (page === 'manager' || page === 'publisher') {
+    content = pretty(labels.tools, groupLinks(['catalog'], lang));
+  } else if (page === 'catalog') {
+    content = pretty(labels.tools, groupLinks(Object.keys(guides), lang));
+  } else {
+    content =
+      pretty(labels.services, groupLinks(Object.keys(servicePages), lang)) +
+      pretty(labels.projects, groupLinks(Object.keys(projectPages), lang)) +
+      pretty(labels.tools, groupLinks(['catalog'], lang));
+  }
+  if (page !== 'catalog' && page !== 'home')
+    content += `<p>${link(labels.contact, contactHref(lang, page))}</p>`;
+  const guideData = isToolPage(page)
+    ? `<script type="application/json" id="tool-guide-data" data-page="${page}" data-lang="${lang}">${JSON.stringify(guides[page][lang]).replaceAll('<', '\\u003c')}</script>`
+    : '';
+  return `<main class="container localized-intro">${nav}${heading}${content}</main>` + guideData;
+}
 
-for (const home of locales) {
-  await generate(home);
-  for (const translations of [
-    tools,
-    ...Object.values(pages),
-    ...Object.values(media),
-    ...Object.values(dev),
-    ...Object.values(creator),
-  ]) {
-    const tool = translations[home.lang];
-    await generate(
-      {
-        ...home,
-        ...tool,
-        title: tool.title ?? tool.label + ' | BritoDev',
-        heading: translations === tools ? 'Teleprompter' : tool.label,
-        directory: tool.path,
-        socialDescription: tool.description,
-      },
-      translations,
+function schema(page, lang) {
+  const info = sitePages[page][lang];
+  const url = canonical(page, lang);
+  const trail = breadcrumbs(page, lang);
+  const graph = [
+    {
+      '@type': 'WebPage',
+      '@id': url + '#webpage',
+      name: info.label,
+      description: info.description,
+      url,
+      inLanguage: lang,
+      ...(trail.length ? { breadcrumb: { '@id': url + '#breadcrumbs' } } : {}),
+    },
+  ];
+  if (page === 'home')
+    graph.push({
+      '@type': 'ProfessionalService',
+      '@id': siteOrigin + '/#service',
+      name: 'BritoDev',
+      url,
+      description: info.description,
+      areaServed: { '@type': 'Country', name: 'Brasil' },
+      serviceType: Object.values(servicePages).map((translations) => translations[lang].label),
+    });
+  if (isToolPage(page))
+    graph.push({
+      '@type': 'WebApplication',
+      '@id': url + '#application',
+      name: info.label,
+      url,
+      description: info.description,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Web browser',
+      isAccessibleForFree: true,
+      inLanguage: lang,
+    });
+  const faq = guides[page]?.[lang]?.faq ?? serviceContent[page]?.[lang]?.faq;
+  if (faq?.length)
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': url + '#faq',
+      inLanguage: lang,
+      mainEntity: faq.map(({ question, answer }) => ({
+        '@type': 'Question',
+        name: question,
+        acceptedAnswer: { '@type': 'Answer', text: answer },
+      })),
+    });
+  if (trail.length)
+    graph.push({
+      '@type': 'BreadcrumbList',
+      '@id': url + '#breadcrumbs',
+      itemListElement: trail.map(({ label, href }, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: label,
+        item: siteOrigin + href,
+      })),
+    });
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll(
+    '<',
+    '\\u003c',
+  );
+}
+
+function replaceMeta(html, keyType, key, value) {
+  const pattern = new RegExp(`(<meta ${keyType}="${key}" content=")[^"]*(")`, 'i');
+  if (!pattern.test(html)) throw new Error('Meta tag missing: ' + key);
+  return html.replace(pattern, (_, start, end) => start + escape(value) + end);
+}
+
+for (const [page, translations] of Object.entries(sitePages)) {
+  const alternate = [
+    ...locales.map((lang) => [lang, canonical(page, lang)]),
+    ['x-default', page === 'home' ? siteOrigin + '/' : canonical(page, 'pt-BR')],
+  ];
+  for (const lang of locales) {
+    const info = translations[lang];
+    const url = canonical(page, lang);
+    let html = source
+      .replace(/<html lang="[^"]+"/i, `<html lang="${lang}"`)
+      .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escape(info.title)}</title>`)
+      .replace(/(<link rel="canonical" href=")[^"]*(")/i, (_, start, end) => start + url + end)
+      .replace(
+        /(hreflang="([^"]+)" href=")[^"]+"/g,
+        (_, start, language) => start + alternate.find(([key]) => key === language)[1] + '"',
+      )
+      .replace('<app-root></app-root>', () => staticContent(page, lang) + '<app-root></app-root>')
+      .replace(
+        /(<script id="structured-data" type="application\/ld\+json">)[\s\S]*?(<\/script>)/i,
+        (_, start, end) => start + schema(page, lang) + end,
+      );
+    const locale = { 'pt-BR': 'pt_BR', es: 'es_ES', en: 'en_US' }[lang];
+    for (const [kind, key, value] of [
+      ['name', 'description', info.description],
+      [
+        'name',
+        'robots',
+        'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+      ],
+      ['property', 'og:title', info.title],
+      ['property', 'og:description', info.description],
+      ['property', 'og:url', url],
+      ['property', 'og:locale', locale],
+      ['property', 'og:image', socialImage],
+      ['property', 'og:image:alt', 'BritoDev'],
+      ['name', 'twitter:title', info.title],
+      ['name', 'twitter:description', info.description],
+      ['name', 'twitter:image', socialImage],
+      ['name', 'twitter:image:alt', 'BritoDev'],
+    ])
+      html = replaceMeta(html, kind, key, value);
+    if (page !== 'home') html = html.replace(/<link rel="preload" as="image"[^>]*>/g, '');
+    if (!html.includes('class="container localized-intro"'))
+      throw new Error('Missing static content: ' + url);
+    const destination = path.join(output, info.path);
+    await mkdir(destination, { recursive: true });
+    await writeFile(path.join(destination, 'index.html'), html);
+    sitemap.push(
+      `  <url>\n    <loc>${escape(url)}</loc>\n` +
+        alternate
+          .map(
+            ([language, href]) =>
+              `    <xhtml:link rel="alternate" hreflang="${language}" href="${escape(href)}" />\n`,
+          )
+          .join('') +
+        '  </url>',
     );
   }
 }
-async function generate(locale, tools) {
-  const url = `${origin}/${locale.directory}/`;
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Organization',
-        '@id': `${origin}/#organization`,
-        name: 'BritoDev',
-        url: `${origin}/`,
-        description: locale.organizationDescription,
-        email: 'contato@britodev.com.br',
-        founder: { '@id': `${origin}/#andre-brito` },
-        sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
-      },
-      {
-        '@type': 'Person',
-        '@id': `${origin}/#andre-brito`,
-        name: 'André Brito',
-        jobTitle: locale.jobTitle,
-        url,
-        image: `${origin}/images/andre-brito-studio.jpg`,
-        email: 'contato@britodev.com.br',
-        worksFor: { '@id': `${origin}/#organization` },
-        knowsAbout: ['C#', '.NET', 'Angular', 'Delphi', 'Lazarus', 'APIs', locale.integrations],
-        sameAs: ['https://github.com/AndreLBrito', 'https://www.linkedin.com/in/andrel-brito'],
-      },
-      {
-        '@type': 'ProfessionalService',
-        '@id': `${origin}/#service`,
-        name: 'BritoDev',
-        url,
-        image: `${origin}/images/britodev-social.jpg`,
-        email: 'contato@britodev.com.br',
-        areaServed: 'Brasil',
-        provider: { '@id': `${origin}/#andre-brito` },
-        serviceType: ['Websites', 'APIs', 'Integrations', 'Software maintenance'],
-      },
-      {
-        '@type': 'WebPage',
-        '@id': `${url}#webpage`,
-        url,
-        name: locale.title,
-        description: locale.description,
-        inLanguage: locale.lang,
-        about: { '@id': `${origin}/#organization` },
-      },
-    ],
-  };
 
-  let html = sourceHtml
-    .replace(/<html lang="[^"]+"([^>]*)>/i, `<html lang="${locale.lang}"$1>`)
-    .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escapeHtml(locale.title)}</title>`)
-    .replace(
-      '<app-root></app-root>',
-      () =>
-        `<div class="container localized-intro"><h1>${escapeHtml(locale.heading)}</h1><p>${escapeHtml(locale.description)}</p></div><app-root></app-root>`,
-    )
-    .replace(/(<link rel="canonical" href=")[^"]*("\s*\/?>)/i, `$1${url}$2`);
-
-  if (locale.title.startsWith('SchizoSync'))
-    html = html.replace(
-      'type="image/svg+xml" href="icons/favicon.svg"',
-      'type="image/png" href="icons/schizosync.png"',
-    );
-  html = replaceMeta(html, 'name', 'description', locale.description);
-  html = replaceMeta(html, 'property', 'og:locale', locale.ogLocale);
-  html = replaceMeta(html, 'property', 'og:url', url);
-  html = replaceMeta(html, 'property', 'og:title', locale.title);
-  html = replaceMeta(html, 'property', 'og:description', locale.socialDescription);
-  html = replaceMeta(html, 'property', 'og:image:alt', locale.imageAlt);
-  html = replaceMeta(html, 'name', 'twitter:title', locale.title);
-  html = replaceMeta(html, 'name', 'twitter:description', locale.socialDescription);
-  html = replaceMeta(html, 'name', 'twitter:image:alt', locale.imageAlt);
-  html = html.replace(
-    /<script id="structured-data" type="application\/ld\+json">[\s\S]*?<\/script>/i,
-    `<script id="structured-data" type="application/ld+json">${JSON.stringify(structuredData)}</script>`,
+await writeFile(
+  path.join(output, 'sitemap.xml'),
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    sitemap.join('\n') +
+    '\n</urlset>\n',
+);
+const fallback = source
+  .replace(/<link rel="preload" as="image"[^>]*>/g, '')
+  .replace(
+    '<app-root></app-root>',
+    `<main id="site-language-entry" class="container localized-intro"><h1>BritoDev</h1><ul>${locales.map((lang) => `<li>${link({ 'pt-BR': 'Português', en: 'English', es: 'Español' }[lang], pagePath('home', lang))}</li>`).join('')}</ul></main><app-root></app-root>`,
   );
-
-  if (tools) {
-    html = html.replace(/<link rel="preload" as="image"[^>]*>/g, '');
-    html = html.replace(
-      /(hreflang="([^"]+)" href=")[^"]+"/g,
-      (_, prefix, lang) => prefix + origin + '/' + (tools[lang] ?? tools['pt-BR']).path + '/"',
-    );
-  }
-  const localeDirectory = path.join(outputDirectory, locale.directory);
-  await mkdir(localeDirectory, { recursive: true });
-  await writeFile(path.join(localeDirectory, 'index.html'), html, 'utf8');
-}
-
-function replaceMeta(html, attribute, key, content) {
-  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const expression = new RegExp(
-    `(<meta\\s+${attribute}="${escapedKey}"\\s+content=")[^"]*("\\s*\\/?>)`,
-    'i',
-  );
-  return html.replace(expression, (_, prefix, suffix) => prefix + escapeHtml(content) + suffix);
-}
-
-function escapeHtml(value) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-}
+await writeFile(
+  path.join(output, 'index.html'),
+  replaceMeta(fallback, 'name', 'robots', 'noindex, follow'),
+);

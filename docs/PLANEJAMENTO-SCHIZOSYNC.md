@@ -1,0 +1,106 @@
+# Planejamento do SchizoSync
+
+Este é o ponto de retomada do projeto. O [roteiro técnico original](social-manager-tarefas.md) conserva a numeração das fases e os testes de aceite. As hipóteses de planos e os requisitos originais da extensão estão no [planejamento do repositório](social-manager.md). Atualize este arquivo quando uma decisão for tomada.
+
+## O que já está definido
+
+- O SchizoSync é uma central multicanal. O YouTube vem primeiro, com Instagram, Facebook e TikTok previstos. As ferramentas avulsas gratuitas e o processamento local de mídia fazem parte da proposta original.
+- A extensão será para **Chrome e Firefox**. O vidIQ é referência funcional para um painel dentro do YouTube, com identidade própria do SchizoSync.
+- A implantação será na **KingHost**, passando por homologação privada, piloto e produção. O plano de hospedagem e o custo ainda precisam ser definidos. [Plano de implantação](PLANO-IMPLANTACAO.md)
+- Angular, API .NET e PostgreSQL já existem no ambiente local. A primeira pendência de produto é fechar o ciclo real de publicação e acompanhamento pelo painel. [Guia do ambiente local](LEIA-PRIMEIRO.md)
+
+## Próximas tarefas, por fase
+
+A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fluxo no próximo vídeo autorizado. O planejamento de dados, hospedagem e oferta pode avançar em paralelo.
+
+### 0–3 · Editor e central local
+
+- [ ] Verificar que abrir uma publicação nova sem editar mantém o editor vazio e que alterações reais reaparecem ao recarregar a mesma aba.
+- [ ] Conferir que importar YAML ou JSON no editor substitui os campos anteriores, preserva as referências locais de vídeo, capa e SRT ao salvar e funciona com arquivos antigos.
+- [ ] Validar inclusão explícita em Publicações, exclusão da lista sem excluir a publicação na rede, busca, filtros e estados independentes por destino.
+- [ ] Revalidar calendário, fuso, exportação ICS, histórico e restauração de backup com perfis e publicações de redes diferentes.
+
+### 4 · YouTube de ponta a ponta
+
+- [ ] Conferir o vídeo privado de teste do Kryven Filosófico no Studio. Vincular o ID à tentativa existente no SchizoSync e verificar como o estado aparece no acompanhamento e no histórico.
+- [ ] No próximo envio autorizado, conferir o canal por ID, privacidade, capa, SRT e o padrão **Feito para crianças? Não**, com possibilidade de configurar **Sim** explicitamente.
+- [ ] Acompanhar o vídeo desde a transferência até o processamento no YouTube. Validar quedas de conexão, retomada, falha de anexo e proteção contra reenvio duplicado. Conferir se o log local indica a etapa e a causa disponíveis.
+- [ ] Testar dois canais na mesma conta Google, contas distintas, sessão expirada, reconexão e revogação. Comparar métricas, período e atualização do painel com o Studio.
+- [ ] Validar agendamento nativo com autorização específica e conferir data, fuso e estado na rede.
+- [ ] Revisar, depois do fluxo principal, o escopo da integração com IA para consultas, rascunhos, lotes e calendário, com permissões por ação.
+
+### 5 · Extensão para Chrome e Firefox
+
+- [ ] Prototipar a identificação do canal ativo por aba e verificar se ela distingue a identidade conectada do canal do vídeo assistido.
+- [ ] Criar o painel com avatar, nome, visualizações recentes, período, última atualização e atalho para o SchizoSync. Definir permissões mínimas e o comportamento quando o canal não puder ser confirmado.
+- [ ] Fazer a troca de canal limpar os dados anteriores e descartar respostas atrasadas. Testar duas abas, logout, revogação e limites do plano.
+- [ ] Preparar pacotes, políticas e materiais para revisão nas lojas do Chrome e do Firefox.
+
+### 6 · Instagram, Facebook e TikTok
+
+- [ ] Validar os fluxos assistidos no Meta Business Suite e no TikTok Studio com uma publicação preparada para vários destinos.
+- [ ] Registrar tipos de conta, permissões, cotas, formatos, suporte a anexos e agendamento por rede. Implementar os conectores conforme as aprovações necessárias.
+- [ ] Conferir que cada destino mantém sua versão do texto, horário e estado e que uma falha pode ser tratada isoladamente.
+
+### 7 · Validação e marketing
+
+- [ ] Usar o fluxo nos canais próprios e medir tempo economizado, etapas manuais e falhas.
+- [ ] Definir o público inicial, preparar uma demonstração real e uma página de apresentação. Convidar criadores e acompanhar conexão de canais, primeira publicação e retorno ao produto.
+- [ ] Medir disposição a pagar e custo por conta ativa. Revisar o que entra em Gratuito, Creator e Pro, inclusive limites de canais, extensão, métricas e automação.
+- [ ] Definir mensagem, canais de divulgação e orçamento com base nos resultados do piloto.
+
+### 8 · Dados, sincronização e servidor
+
+- [ ] Fechar quais dados vão para o servidor e quais ficam locais. Decidir sobre sincronização de rascunhos salvos, retenção, exportação, exclusão e eventual uso de mídia temporária para agendamentos.
+- [ ] Validar a importação opcional de dados locais, conflitos de sincronização e isolamento entre contas. Proteger tokens, sessões e backups e testar revogação.
+- [ ] Para tarefas remotas que exigirem execução própria, implementar fila persistente, tentativas limitadas e proteção contra duplicatas. Avaliar primeiro o agendamento nativo de cada rede.
+- [ ] Simular reinício, perda de conexão, restauração e carga de referência de 1.000 assinantes com volumes diferentes de contas gratuitas. Medir cota, custo e consumo de recursos para dimensionar a KingHost.
+
+### 9 · KingHost, licenças e lançamento
+
+- [ ] Preparar configuração de produção e empacotamento. Escolher plano da KingHost, custo de renovação, PostgreSQL, subdomínios e estratégia de backup com base nos testes.
+- [ ] Subir homologação privada. Validar HTTPS, OAuth, cookies, migrações, logs, alertas, restauração e reversão de versão.
+- [ ] Definir licenças de uso e de código, dependências, termos e política de privacidade. Fechar preços e benefícios a partir das hipóteses já registradas.
+- [ ] Escolher um provedor de checkout hospedado e validar notificações assinadas e repetidas, limites aplicados no servidor, mudanças de plano, cancelamento e inadimplência.
+- [ ] Abrir o piloto por convite e expandir para produção em etapas, acompanhando falhas, custo por conta e capacidade de suporte. [Plano de implantação na KingHost](PLANO-IMPLANTACAO.md)
+
+### 10 · Afiliados e parceiros
+
+- [ ] Depois do piloto comercial, definir regras para links, cupons, atribuição de conversões, comissão recorrente e benefícios de parceiros.
+- [ ] Conferir duplicatas, cancelamentos e reembolsos antes de liberar pagamentos.
+
+## Dados do servidor
+
+A proposta inicial é manter a mídia no computador e usar o servidor para conta, sincronização e acompanhamento.
+
+| Onde                           | O que entra                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Servidor, proposta inicial** | Conta e perfis, vínculos com canais autorizados, preferências, textos e modelos sincronizados, calendário, histórico e estados por rede, IDs de publicações e métricas por período. Se houver cobrança, plano, limites e referência da assinatura no provedor. Tokens OAuth ficam protegidos e acessíveis apenas ao backend quando o fluxo exigir. |
+| **Computador do usuário**      | Vídeos originais, capas, SRT, caminhos locais e edições temporárias da aba. A sincronização de rascunhos salvos explicitamente depende da decisão de produto. Uma mídia enviada para a rede de destino pode seguir pelo fluxo de upload disponível, sem armazenamento permanente na nuvem do SchizoSync.                                           |
+| **Em aberto**                  | Quais campos sincronizar, prazos de retenção para métricas, histórico, logs e backups, exportação e exclusão de conta, e se alguma função precisa guardar mídia temporariamente. Agendar com o computador desligado depende do agendamento nativo da rede ou de aprovar uma estratégia específica para a mídia.                                    |
+
+Os logs de produção devem guardar eventos de diagnóstico com acesso restrito e retenção definida, evitando credenciais, URLs de retomada e conteúdo de mídia. Os dados de cartão ficam no checkout hospedado do provedor.
+
+## Licenças e valores
+
+Os valores abaixo vieram do planejamento original e seguem como hipóteses mensais.
+
+| Plano    | Valor em estudo | Direção                                      |
+| -------- | --------------- | -------------------------------------------- |
+| Gratuito | R$ 0            | Ferramentas avulsas e experiência inicial.   |
+| Creator  | R$ 19,99        | Fluxo recorrente de criação e gestão.        |
+| Pro      | R$ 49,99        | Recursos avançados com benefício mensurável. |
+
+- **Licença de uso e assinatura** — definir o acesso no painel, na extensão e no servidor, inclusive número de canais, sincronização, histórico e automações. Definir cancelamento, inadimplência e troca de plano. O roteiro prevê checkout hospedado e exclui o Mercado Pago da seleção.
+- **Licença do software** — decidir se haverá partes abertas e revisar licenças de dependências, distribuição da extensão e termos de uso. A decisão de abrir o código continua pendente.
+
+## Marketing
+
+O roteiro anterior prevê validação com criadores convidados e um programa de afiliados depois do piloto. A proposta para ligar essas etapas é mostrar um caso real dos próprios canais, preparar uma demonstração curta e uma página de apresentação, e convidar um grupo pequeno para testar. Medir quantos conectam um canal, concluem o primeiro fluxo e voltam a usar. Definir público prioritário, canais de divulgação, mensagem e orçamento após os primeiros testes.
+
+## Decisões a registrar antes de abrir o piloto
+
+- Quais recursos entram na primeira versão da extensão e em cada plano.
+- Quais dados entram na sincronização, quais prazos de retenção serão usados e se há alguma necessidade de mídia temporária.
+- Qual plano da KingHost atende a carga do piloto, onde ficará o PostgreSQL e quais serão os subdomínios.
+- Qual será a licença do software, o provedor de pagamento e a oferta comercial testada.

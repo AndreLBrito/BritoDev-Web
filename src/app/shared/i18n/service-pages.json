@@ -1,0 +1,102 @@
+{
+  "integration": {
+    "pt-BR": {
+      "path": "pt-br/servicos/integracao-de-sistemas-e-apis",
+      "label": "Integração de sistemas e APIs",
+      "title": "Integração de sistemas e APIs | BritoDev",
+      "description": "Conecte ERP, e-commerce e sistemas internos com APIs em C#/.NET, sincronização de dados e tratamento de falhas."
+    },
+    "en": {
+      "path": "en/services/system-and-api-integration",
+      "label": "System and API integration",
+      "title": "System and API integration | BritoDev",
+      "description": "Connect ERP, e-commerce and internal systems with C#/.NET APIs, data synchronization and error handling."
+    },
+    "es": {
+      "path": "es/servicios/integracion-de-sistemas-y-apis",
+      "label": "Integración de sistemas y API",
+      "title": "Integración de sistemas y API | BritoDev",
+      "description": "Conecta ERP, comercio electrónico y sistemas internos con API en C#/.NET, sincronización y tratamiento de errores."
+    }
+  },
+  "fiscalIntegration": {
+    "pt-BR": {
+      "path": "pt-br/servicos/integracao-fiscal-e-nfe",
+      "label": "Integração fiscal e NF-e",
+      "title": "Integração fiscal e NF-e | BritoDev",
+      "description": "Integre XML e chaves de NF-e ao seu ERP com validações, conciliação e rastreabilidade dos documentos."
+    },
+    "en": {
+      "path": "en/services/brazilian-fiscal-integration-and-nfe",
+      "label": "Brazilian fiscal integration and NF-e",
+      "title": "Brazilian fiscal integration and NF-e | BritoDev",
+      "description": "Integrate Brazilian NF-e XML and access keys into an ERP with validation, reconciliation and document traceability."
+    },
+    "es": {
+      "path": "es/servicios/integracion-fiscal-brasilena-y-nfe",
+      "label": "Integración fiscal brasileña y NF-e",
+      "title": "Integración fiscal brasileña y NF-e | BritoDev",
+      "description": "Integra XML y claves NF-e en el ERP con validación, conciliación y trazabilidad documental."
+    }
+  },
+  "automation": {
+    "pt-BR": {
+      "path": "pt-br/servicos/automacao-de-processos-e-planilhas",
+      "label": "Automação de processos e planilhas",
+      "title": "Automação de processos e planilhas | BritoDev",
+      "description": "Automatize importações, conferências e rotinas repetitivas em planilhas e sistemas, com tratamento de exceções."
+    },
+    "en": {
+      "path": "en/services/process-and-spreadsheet-automation",
+      "label": "Process and spreadsheet automation",
+      "title": "Process and spreadsheet automation | BritoDev",
+      "description": "Automate imports, reconciliation and repetitive spreadsheet or system tasks with exception handling."
+    },
+    "es": {
+      "path": "es/servicios/automatizacion-de-procesos-y-hojas-de-calculo",
+      "label": "Automatización de procesos y hojas de cálculo",
+      "title": "Automatización de procesos y hojas de cálculo | BritoDev",
+      "description": "Automatiza importaciones, conciliaciones y tareas repetitivas de hojas de cálculo y sistemas, con gestión de excepciones."
+    }
+  },
+  "customWeb": {
+    "pt-BR": {
+      "path": "pt-br/servicos/desenvolvimento-de-sistemas-web",
+      "label": "Desenvolvimento de sistemas web sob medida",
+      "title": "Desenvolvimento de sistemas web sob medida | BritoDev",
+      "description": "Crie sistemas web em C#/.NET para centralizar processos, dados, permissões e integrações da sua empresa."
+    },
+    "en": {
+      "path": "en/services/custom-web-system-development",
+      "label": "Custom web system development",
+      "title": "Custom web system development | BritoDev",
+      "description": "Build custom C#/.NET web systems to manage workflows, records, permissions and integrations in one place."
+    },
+    "es": {
+      "path": "es/servicios/desarrollo-de-sistemas-web-a-medida",
+      "label": "Desarrollo de sistemas web a medida",
+      "title": "Desarrollo de sistemas web a medida | BritoDev",
+      "description": "Crea sistemas web C#/.NET para centralizar procesos, datos, permisos e integraciones de tu empresa."
+    }
+  },
+  "dotnetMaintenance": {
+    "pt-BR": {
+      "path": "pt-br/servicos/manutencao-de-sistemas-dotnet",
+      "label": "Manutenção e evolução de sistemas .NET",
+      "title": "Manutenção e evolução de sistemas .NET | BritoDev",
+      "description": "Corrija falhas, atualize dependências e evolua sistemas .NET em etapas que preservem a operação."
+    },
+    "en": {
+      "path": "en/services/dotnet-system-maintenance",
+      "label": ".NET system maintenance and modernization",
+      "title": ".NET system maintenance and modernization | BritoDev",
+      "description": "Fix bugs, update dependencies and evolve existing .NET systems in stages that preserve business operations."
+    },
+    "es": {
+      "path": "es/servicios/mantenimiento-de-sistemas-dotnet",
+      "label": "Mantenimiento y evolución de sistemas .NET",
+      "title": "Mantenimiento y evolución de sistemas .NET | BritoDev",
+      "description": "Corrige fallos, actualiza dependencias y evoluciona sistemas .NET por etapas para preservar su operación."
+    }
+  }
+}

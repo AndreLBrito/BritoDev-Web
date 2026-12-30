@@ -1,8 +1,8 @@
-import creator from './creator-pages.json';
-import dev from './dev-pages.json';
-import media from './media-pages.json';
-import pages from './image-pages.json';
-import voice from './teleprompter.json';
+import creator from './creator-pages.json' with { type: 'json' };
+import dev from './dev-pages.json' with { type: 'json' };
+import media from './media-pages.json' with { type: 'json' };
+import pages from './image-pages.json' with { type: 'json' };
+import voice from './teleprompter.json' with { type: 'json' };
 import type { SupportedLanguage } from './language.service';
 const labels = {
   'pt-BR': { media: 'Áudio e vídeo', images: 'Imagens', all: 'Todas as ferramentas' },

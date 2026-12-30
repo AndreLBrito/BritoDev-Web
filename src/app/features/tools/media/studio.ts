@@ -14,7 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import pages from '../../../shared/i18n/media-pages.json';
+import pages from '../../../shared/i18n/media-pages.json' with { type: 'json' };
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
 import models from '../teleprompter/models.json';
 import { Recorder } from './recorder';
@@ -48,9 +48,6 @@ export class Studio implements OnDestroy {
   readonly page = this.route['page'] as keyof typeof pages;
   readonly t = copy[this.lang];
   readonly info = pages[this.page][this.lang];
-  readonly links = Object.values(pages)
-    .map((g) => g[this.lang])
-    .filter((p) => p.path !== this.info.path);
   readonly screen = this.page === 'screen';
   readonly voice = ['record', 'audio', 'trimAudio', 'silence'].includes(this.page);
   readonly subtitles = this.page === 'subtitles';

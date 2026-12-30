@@ -1,10 +1,11 @@
-import creator from './shared/i18n/creator-pages.json';
-import dev from './shared/i18n/dev-pages.json';
-import media from './shared/i18n/media-pages.json';
-import pages from './shared/i18n/image-pages.json';
+import creator from './shared/i18n/creator-pages.json' with { type: 'json' };
+import dev from './shared/i18n/dev-pages.json' with { type: 'json' };
+import media from './shared/i18n/media-pages.json' with { type: 'json' };
+import pages from './shared/i18n/image-pages.json' with { type: 'json' };
 import { Routes } from '@angular/router';
+import { projectPages, servicePages } from './shared/i18n/site-pages';
 
-import tools from './shared/i18n/teleprompter.json';
+import tools from './shared/i18n/teleprompter.json' with { type: 'json' };
 export const routes: Routes = [
   {
     path: '',
@@ -64,6 +65,14 @@ export const routes: Routes = [
         page === 'catalog'
           ? import('./features/tools/catalog').then((m) => m.Catalog)
           : import('./features/tools/image-editor/image-editor').then((m) => m.ImageEditor),
+    })),
+  ),
+  ...Object.entries({ ...servicePages, ...projectPages }).flatMap(([page, translations]) =>
+    Object.entries(translations).map(([language, { path }]) => ({
+      path,
+      data: { language, page },
+      loadComponent: () =>
+        import('./features/landing-page/landing-page').then((m) => m.LandingPage),
     })),
   ),
   ...Object.entries(tools).map(([language, { path }]) => ({

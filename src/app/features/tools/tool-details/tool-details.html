@@ -1,31 +1,82 @@
-@if (guide(); as item) {
-  @let labels = copy();
+@if (page(); as page) {
+  @let text = labels();
   <div class="container tool-details">
-    <section aria-labelledby="tool-how-to">
-      <h2 id="tool-how-to">{{ labels.how }}</h2>
-      <p>{{ item.steps }}</p>
-      @if (item.example) {
-        <h3>{{ labels.example }}</h3>
-        <pre><code>{{ item.example }}</code></pre>
-      }
+    <section class="share" aria-labelledby="tool-share">
+      <h2 id="tool-share">{{ text.share }}</h2>
+      <div class="share-actions">
+        <button type="button" class="button button-secondary" (click)="copyLink(page.url)">
+          {{ text.copy }}
+        </button>
+        <a
+          class="button button-secondary"
+          [href]="page.linkedin"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ text.linkedin }}</a
+        >
+        <a
+          class="button button-secondary"
+          [href]="page.whatsapp"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ text.whatsapp }}</a
+        >
+      </div>
+      <p class="share-status" role="status">{{ message() }}</p>
     </section>
-    <section aria-labelledby="tool-faq">
-      <h2 id="tool-faq">{{ labels.faq }}</h2>
-      @for (entry of item.faq; track entry.question) {
-        <h3>{{ entry.question }}</h3>
-        <p>{{ entry.answer }}</p>
+    @if (page.guide; as item) {
+      <section aria-labelledby="tool-how-to">
+        <h2 id="tool-how-to">{{ text.how }}</h2>
+        <ol>
+          @for (step of item.steps; track step) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+        @if (item.example) {
+          <h3>{{ text.example }}</h3>
+          <pre><code>{{ item.example }}</code></pre>
+        }
+      </section>
+      @if (item.errors?.length) {
+        <section aria-labelledby="tool-errors">
+          <h2 id="tool-errors">{{ text.errors }}</h2>
+          <ul>
+            @for (error of item.errors; track error) {
+              <li>{{ error }}</li>
+            }
+          </ul>
+        </section>
       }
-    </section>
+      <section aria-labelledby="tool-faq">
+        <h2 id="tool-faq">{{ text.faq }}</h2>
+        @for (entry of item.faq; track entry.question) {
+          <h3>{{ entry.question }}</h3>
+          <p>{{ entry.answer }}</p>
+        }
+      </section>
+    }
+    <nav aria-labelledby="tool-related">
+      <h2 id="tool-related">{{ text.related }}</h2>
+      <ul>
+        @for (related of page.related; track related.path) {
+          <li>
+            <a [href]="'/' + related.path + '/'">{{ related.label }}</a>
+          </li>
+        }
+      </ul>
+      <h3>{{ text.service }}</h3>
+      <a [href]="'/' + page.service.path + '/'">{{ page.service.label }}</a>
+    </nav>
     <section class="project-cta" aria-labelledby="tool-project">
       <div>
-        <h2 id="tool-project">{{ labels.title }}</h2>
-        <p>{{ labels.text }}</p>
+        <h2 id="tool-project">{{ copy().title }}</h2>
+        <p>{{ copy().text }}</p>
       </div>
       <a
         class="button button-primary"
-        [href]="i18n.localizedAnchor('contact-form')"
+        [href]="page.contact"
         data-analytics="tool_project_contact"
-        >{{ labels.action }}</a
+        >{{ text.contact }}</a
       >
     </section>
   </div>

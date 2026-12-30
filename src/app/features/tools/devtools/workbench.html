@@ -1,5 +1,4 @@
 <section class="container">
-  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
   <h1>{{ info.label }}<span>.</span></h1>
   <p>{{ info.description }}</p>
   <fieldset class="panel" [disabled]="busy()" (input)="clear()" (change)="clear()">

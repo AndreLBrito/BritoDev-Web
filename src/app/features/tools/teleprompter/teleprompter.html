@@ -56,6 +56,7 @@
         ' · ' +
         (count() || lines()[index()])
       "
+      data-tool-use="play"
       (click)="toggle()"
     >
       @if (count()) {
@@ -83,7 +84,7 @@
         <svg lucideChevronLeft></svg>
       </button>
       @if (mode() !== 'manual') {
-        <button class="primary" [disabled]="loading()" (click)="toggle()">
+        <button class="primary" [disabled]="loading()" data-tool-use="play" (click)="toggle()">
           @if (waiting()) {
             {{ t.cancel }}
           } @else if (running()) {

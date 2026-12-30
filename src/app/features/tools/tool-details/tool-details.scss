@@ -50,3 +50,25 @@ pre {
   border-radius: var(--radius-large);
   background: linear-gradient(135deg, #9d7bff18, transparent 75%), var(--color-surface);
 }
+
+ol,
+ul {
+  padding-inline-start: 1.35rem;
+  max-width: 74ch;
+}
+
+li + li {
+  margin-top: 0.35rem;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.share-status {
+  min-height: 1.25em;
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+}

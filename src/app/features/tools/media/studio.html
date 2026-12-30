@@ -1,5 +1,4 @@
 <section class="container">
-  <a class="back" [href]="i18n.toolPath()">← {{ i18n.toolsLabel() }}</a>
   <div class="row">
     <h1>{{ info.label }}<span>.</span></h1>
     @if (voice && !ready() && !recording()) {
@@ -109,7 +108,12 @@
               }
             </select></label
           >
-          <button class="primary" [disabled]="!!busy()" (click)="recognize()">
+          <button
+            class="primary"
+            [disabled]="!!busy()"
+            data-tool-use="transcribe"
+            (click)="recognize()"
+          >
             {{ t.transcribe }}
           </button>
         </div>
@@ -350,7 +354,7 @@
             }
           </div>
           <div class="row">
-            <button class="primary" (click)="export()">{{ t.export }}</button
+            <button class="primary" data-tool-use="export" (click)="export()">{{ t.export }}</button
             ><button (click)="reset()">{{ t.reset }}</button>
           </div>
         </fieldset>
@@ -396,11 +400,4 @@
       }
     </small>
   </div>
-  @if (!file && !recording()) {
-    <nav [attr.aria-label]="i18n.toolsLabel()">
-      @for (link of links; track link.path) {
-        <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
-      }
-    </nav>
-  }
 </section>

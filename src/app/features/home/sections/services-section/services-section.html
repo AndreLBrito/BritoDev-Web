@@ -18,6 +18,10 @@
           </li>
           <li><svg lucideCode2 aria-hidden="true"></svg> {{ i18n.t('services.webItem2') }}</li>
         </ul>
+        @let customWeb = serviceLink('customWeb');
+        <p>
+          <a [href]="customWeb.href">{{ customWeb.label }} →</a>
+        </p>
       </article>
 
       <article class="service-card service-card--cyan">
@@ -29,6 +33,10 @@
           <li><svg lucideBraces aria-hidden="true"></svg> {{ i18n.t('services.apiItem1') }}</li>
           <li><svg lucideBuilding2 aria-hidden="true"></svg> {{ i18n.t('services.apiItem2') }}</li>
         </ul>
+        @let integration = serviceLink('integration');
+        <p>
+          <a [href]="integration.href">{{ integration.label }} →</a>
+        </p>
       </article>
 
       <article class="service-card service-card--lime">
@@ -46,6 +54,10 @@
             {{ i18n.t('services.automationItem2') }}
           </li>
         </ul>
+        @let automation = serviceLink('automation');
+        <p>
+          <a [href]="automation.href">{{ automation.label }} →</a>
+        </p>
       </article>
 
       <article class="service-card service-card--coral">
@@ -63,6 +75,18 @@
             {{ i18n.t('services.maintenanceItem2') }}
           </li>
         </ul>
+        @let dotnetMaintenance = serviceLink('dotnetMaintenance');
+        <p>
+          <a [href]="dotnetMaintenance.href">{{ dotnetMaintenance.label }} →</a>
+        </p>
+      </article>
+      @let fiscal = serviceLink('fiscalIntegration');
+      <article class="service-card service-card--cyan">
+        <div class="service-icon"><svg lucideBraces aria-hidden="true"></svg></div>
+        <h3>
+          <a [href]="fiscal.href">{{ fiscal.label }}</a>
+        </h3>
+        <p>{{ fiscal.description }}</p>
       </article>
     </div>
 

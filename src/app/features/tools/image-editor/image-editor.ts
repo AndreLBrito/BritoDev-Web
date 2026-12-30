@@ -9,7 +9,7 @@ import {
   LucideFlipVertical,
 } from '@lucide/angular';
 import { LanguageService, SupportedLanguage } from '../../../shared/i18n/language.service';
-import pages from '../../../shared/i18n/image-pages.json';
+import pages from '../../../shared/i18n/image-pages.json' with { type: 'json' };
 import copy from './copy.json';
 import { Rect, dimensions, selection, validSize } from './geometry';
 import { render, Settings } from './render';

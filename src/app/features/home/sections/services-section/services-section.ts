@@ -9,6 +9,7 @@ import {
   LucideWorkflow,
   LucideWrench,
 } from '@lucide/angular';
+import { pagePath, servicePages, type ServicePage } from '../../../../shared/i18n/site-pages';
 import { LanguageService } from '../../../../shared/i18n/language.service';
 
 @Component({
@@ -28,4 +29,8 @@ import { LanguageService } from '../../../../shared/i18n/language.service';
 })
 export class ServicesSection {
   protected readonly i18n = inject(LanguageService);
+  protected serviceLink(page: ServicePage) {
+    const lang = this.i18n.language();
+    return { href: pagePath(page, lang), ...servicePages[page][lang] };
+  }
 }

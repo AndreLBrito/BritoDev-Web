@@ -1,0 +1,20 @@
+{
+  "es": {
+    "path": "es",
+    "label": "Sistemas, API e integraciones a medida para desbloquear su operación.",
+    "title": "BritoDev | Desarrollo de software e integraciones",
+    "description": "Desarrollo de sitios, sistemas, API, automatizaciones e integraciones con experiencia en C#/.NET, Delphi y Lazarus."
+  },
+  "en": {
+    "path": "en",
+    "label": "Custom systems, APIs, and integrations built to unlock your operation.",
+    "title": "BritoDev | Software development and integrations",
+    "description": "Websites, systems, APIs, automations, and integrations backed by experience in C#/.NET, Delphi, and Lazarus."
+  },
+  "pt-BR": {
+    "path": "pt-br",
+    "label": "Sistemas, APIs e integrações sob medida para destravar sua operação.",
+    "title": "BritoDev | Desenvolvimento de software e integrações",
+    "description": "Desenvolvimento de sites, sistemas, APIs, automações e integrações com experiência em C#/.NET, Delphi e Lazarus."
+  }
+}

@@ -1,0 +1,417 @@
+{
+  "integration": {
+    "pt-BR": {
+      "problem": "Quando cada sistema mantém seus próprios cadastros e pedidos, a equipe passa a redigitar informações e investigar divergências.",
+      "signals": [
+        "O mesmo pedido é cadastrado em dois lugares.",
+        "Atualizações de estoque ou cadastro chegam tarde.",
+        "Falhas de integração só aparecem quando alguém reclama."
+      ],
+      "approach": [
+        "Mapeio fontes, dados e sistemas que podem ser alterados.",
+        "Defino contratos, autenticação e tratamento de duplicatas e falhas.",
+        "Valido a integração com cenários representativos e documento a operação."
+      ],
+      "deliverables": [
+        "APIs e conectores conforme o escopo.",
+        "Contrato de dados, orientações de operação e rastreio de erros."
+      ],
+      "faq": [
+        {
+          "question": "É possível integrar um sistema legado?",
+          "answer": "Sim, se houver uma interface autorizada de acesso. Primeiro verifico APIs, exportações ou outros recursos existentes."
+        },
+        {
+          "question": "Como evitar processamento duplicado?",
+          "answer": "Avalio chaves de idempotência e regras de repetição para as operações que podem ser reenviadas."
+        }
+      ]
+    },
+    "en": {
+      "problem": "When each system keeps its own records and orders, staff end up entering the same data and investigating discrepancies.",
+      "signals": [
+        "The same order is entered in two places.",
+        "Inventory or customer updates arrive late.",
+        "Integration failures only surface after a complaint."
+      ],
+      "approach": [
+        "Map data sources and system constraints.",
+        "Define contracts, authentication, duplicate handling and recovery.",
+        "Verify representative scenarios and document normal operation."
+      ],
+      "deliverables": [
+        "Agreed APIs and connectors.",
+        "Data contracts, operating instructions and error tracing."
+      ],
+      "faq": [
+        {
+          "question": "Can you integrate a legacy system?",
+          "answer": "Yes, when an authorized interface is available. I first review the existing APIs, exports and other interfaces."
+        },
+        {
+          "question": "How do you prevent duplicate processing?",
+          "answer": "I evaluate idempotency keys and retry rules for operations that may be sent again."
+        }
+      ]
+    },
+    "es": {
+      "problem": "Cuando cada sistema guarda sus propios datos y pedidos, el equipo vuelve a introducirlos y debe investigar discrepancias.",
+      "signals": [
+        "Se registra el mismo pedido en dos lugares.",
+        "Las actualizaciones de inventario o clientes llegan tarde.",
+        "Los fallos solo se detectan cuando alguien reclama."
+      ],
+      "approach": [
+        "Identifico las fuentes y las restricciones de cada sistema.",
+        "Defino contratos, autenticación y tratamiento de duplicados y fallos.",
+        "Verifico casos representativos y documento la operación."
+      ],
+      "deliverables": [
+        "API y conectores acordados.",
+        "Contratos de datos, instrucciones y registro de errores."
+      ],
+      "faq": [
+        {
+          "question": "¿Se puede integrar un sistema antiguo?",
+          "answer": "Sí, si hay una interfaz autorizada. Primero reviso las API y exportaciones disponibles."
+        },
+        {
+          "question": "¿Cómo se evita el procesamiento duplicado?",
+          "answer": "Evalúo claves de idempotencia y reglas de reintento para las operaciones que pueden repetirse."
+        }
+      ]
+    }
+  },
+  "fiscalIntegration": {
+    "pt-BR": {
+      "problem": "O fluxo fiscal fica sujeito a retrabalho quando XMLs são recebidos por canais diferentes e a equipe precisa associá-los manualmente ao ERP.",
+      "signals": [
+        "Há XMLs sem correspondência com pedidos ou recebimentos.",
+        "É difícil distinguir falha técnica de rejeição fiscal.",
+        "O retorno de uma consulta precisa ser registrado no sistema."
+      ],
+      "approach": [
+        "Mapeio a origem dos documentos, os modelos fiscais e as interfaces autorizadas.",
+        "Defino leitura do XML, validações e correspondência com os registros internos.",
+        "Valido os cenários de entrada, rejeição e reprocessamento previstos."
+      ],
+      "deliverables": [
+        "Conector de leitura ou integração fiscal conforme o escopo.",
+        "Registro de retornos e instruções para tratar exceções."
+      ],
+      "faq": [
+        {
+          "question": "A validação da chave comprova a autorização da nota?",
+          "answer": "A estrutura da chave pode ser validada localmente. A autorização vem do serviço fiscal aplicável."
+        },
+        {
+          "question": "Quais documentos podem ser considerados?",
+          "answer": "NF-e, NFC-e, CT-e e MDF-e podem entrar na análise conforme o fluxo e as interfaces disponíveis."
+        }
+      ]
+    },
+    "en": {
+      "problem": "Fiscal work needs manual reconciliation when XML files arrive through different channels and have to be matched to ERP records.",
+      "signals": [
+        "Some XML files lack a matching order or receipt.",
+        "Technical failures are hard to distinguish from fiscal rejections.",
+        "Lookup results need to be recorded in the system."
+      ],
+      "approach": [
+        "Identify document sources, models and authorized interfaces.",
+        "Define XML parsing, validation and matching with internal records.",
+        "Verify intake, rejection and reprocessing scenarios."
+      ],
+      "deliverables": [
+        "Agreed fiscal integration or ingestion connector.",
+        "Recorded responses and instructions for handling exceptions."
+      ],
+      "faq": [
+        {
+          "question": "Does checking a key prove an invoice was authorized?",
+          "answer": "The key structure can be checked locally. Authorization comes from the applicable fiscal service."
+        },
+        {
+          "question": "Which documents can be considered?",
+          "answer": "NF-e, NFC-e, CT-e and MDF-e can be considered according to the workflow and available interfaces."
+        }
+      ]
+    },
+    "es": {
+      "problem": "El trabajo fiscal requiere conciliación manual cuando los XML llegan por varios canales y deben asociarse con registros del ERP.",
+      "signals": [
+        "Hay XML sin pedido o recepción correspondiente.",
+        "Cuesta distinguir un fallo técnico de un rechazo fiscal.",
+        "El resultado de una consulta debe guardarse en el sistema."
+      ],
+      "approach": [
+        "Identifico las fuentes, tipos de documento e interfaces autorizadas.",
+        "Defino la lectura de XML, validación y asociación con registros internos.",
+        "Verifico escenarios de entrada, rechazo y reprocesamiento."
+      ],
+      "deliverables": [
+        "Conector fiscal o de lectura según el alcance.",
+        "Registro de respuestas e instrucciones para gestionar excepciones."
+      ],
+      "faq": [
+        {
+          "question": "¿Validar la clave demuestra que la factura fue autorizada?",
+          "answer": "La estructura puede comprobarse localmente. La autorización viene del servicio fiscal correspondiente."
+        },
+        {
+          "question": "¿Qué documentos pueden analizarse?",
+          "answer": "NF-e, NFC-e, CT-e y MDF-e según el flujo y las interfaces disponibles."
+        }
+      ]
+    }
+  },
+  "automation": {
+    "pt-BR": {
+      "problem": "Uma planilha deixa de ser suficiente quando o processo depende de copiar dados entre arquivos, lembrar horários e repetir sempre as mesmas conferências.",
+      "signals": [
+        "A equipe consolida arquivos manualmente.",
+        "Uma rotina para quando a pessoa responsável está ausente.",
+        "Erros de digitação atrasam o fechamento."
+      ],
+      "approach": [
+        "Descrevo entradas, saídas, exceções e regras com quem executa a rotina.",
+        "Implemento a automação com validações e registro de execução.",
+        "Testo arquivos representativos e documento operação, falhas e retomada."
+      ],
+      "deliverables": [
+        "Rotina de automação e validações acordadas.",
+        "Instruções de uso e diagnóstico para as exceções."
+      ],
+      "faq": [
+        {
+          "question": "É preciso abandonar as planilhas?",
+          "answer": "Podemos usar uma planilha como entrada ou saída e automatizar as etapas intermediárias."
+        },
+        {
+          "question": "O que acontece se o arquivo tiver uma linha inválida?",
+          "answer": "Definimos como sinalizar e tratar erros para preservar os dados válidos e permitir correção."
+        }
+      ]
+    },
+    "en": {
+      "problem": "Spreadsheets become difficult to operate when staff copy data across files, remember deadlines and repeat the same checks by hand.",
+      "signals": [
+        "The team consolidates files manually.",
+        "A routine stops when its owner is away.",
+        "Typing errors delay closing tasks."
+      ],
+      "approach": [
+        "Map inputs, outputs, exceptions and rules with the people doing the work.",
+        "Implement validation and execution records.",
+        "Test representative files and document daily operation and recovery."
+      ],
+      "deliverables": [
+        "Agreed automation workflow and validation rules.",
+        "Operating and troubleshooting instructions."
+      ],
+      "faq": [
+        {
+          "question": "Do we need to stop using spreadsheets?",
+          "answer": "A spreadsheet can remain an input or output while the intermediate steps are automated."
+        },
+        {
+          "question": "What happens if one row is invalid?",
+          "answer": "We define how errors are reported and handled so valid data can be preserved and problems corrected."
+        }
+      ]
+    },
+    "es": {
+      "problem": "Una hoja de cálculo se vuelve difícil de mantener cuando el equipo copia datos entre archivos y repite las mismas comprobaciones manuales.",
+      "signals": [
+        "El equipo consolida archivos manualmente.",
+        "Una tarea se detiene cuando falta el responsable.",
+        "Los errores de digitación retrasan cierres."
+      ],
+      "approach": [
+        "Defino entradas, salidas, excepciones y reglas con quienes realizan la tarea.",
+        "Implemento validaciones y registros de ejecución.",
+        "Pruebo archivos representativos y documento la operación y la recuperación."
+      ],
+      "deliverables": [
+        "Flujo automatizado y validaciones acordadas.",
+        "Instrucciones de uso y diagnóstico de excepciones."
+      ],
+      "faq": [
+        {
+          "question": "¿Hace falta abandonar las hojas de cálculo?",
+          "answer": "Una hoja puede seguir siendo entrada o salida mientras se automatizan los pasos intermedios."
+        },
+        {
+          "question": "¿Qué ocurre si una fila es inválida?",
+          "answer": "Definimos cómo informar y gestionar errores para conservar los datos válidos y permitir correcciones."
+        }
+      ]
+    }
+  },
+  "customWeb": {
+    "pt-BR": {
+      "problem": "Quando o processo está espalhado entre planilhas, mensagens e aplicativos, fica difícil saber o que foi feito, por quem e qual é a próxima etapa.",
+      "signals": [
+        "Há registros desencontrados para o mesmo processo.",
+        "Os papéis da equipe exigem permissões diferentes.",
+        "A operação precisa consultar o histórico em um só lugar."
+      ],
+      "approach": [
+        "Defino o fluxo e os critérios de aceite com os usuários.",
+        "Projeto dados, permissões e integrações e implemento em etapas.",
+        "Valido os fluxos acordados e documento a entrega."
+      ],
+      "deliverables": [
+        "Aplicação web, API ou módulos definidos no escopo.",
+        "Código, instruções de implantação e documentação de manutenção."
+      ],
+      "faq": [
+        {
+          "question": "Dá para começar por um módulo?",
+          "answer": "Sim. Priorizamos um fluxo que pode ser validado primeiro e definimos as interfaces para evoluir depois."
+        },
+        {
+          "question": "O sistema pode conversar com um ERP que já usamos?",
+          "answer": "Avalio a integração a partir das interfaces e do acesso disponível no ERP."
+        }
+      ]
+    },
+    "en": {
+      "problem": "When work is split between spreadsheets, messages and apps, it is hard to see what happened, who did it and what comes next.",
+      "signals": [
+        "Records conflict across tools.",
+        "Different roles need different access.",
+        "The team needs a single history for its workflows."
+      ],
+      "approach": [
+        "Define workflows and acceptance criteria with users.",
+        "Design data models, permissions and integrations, then implement in stages.",
+        "Verify agreed workflows and document delivery."
+      ],
+      "deliverables": [
+        "Web application, API or modules agreed in scope.",
+        "Source code, deployment instructions and maintenance documentation."
+      ],
+      "faq": [
+        {
+          "question": "Can we start with one module?",
+          "answer": "Yes. We can prioritize one workflow to verify first and define interfaces for later changes."
+        },
+        {
+          "question": "Can it connect to our existing ERP?",
+          "answer": "I assess integration based on the ERP interfaces and access available."
+        }
+      ]
+    },
+    "es": {
+      "problem": "Cuando el trabajo está repartido entre hojas, mensajes y aplicaciones, cuesta saber qué se hizo, quién lo hizo y qué sigue.",
+      "signals": [
+        "Hay registros distintos para un mismo proceso.",
+        "Los roles requieren permisos diferentes.",
+        "El equipo necesita un historial centralizado."
+      ],
+      "approach": [
+        "Defino flujos y criterios de aceptación con los usuarios.",
+        "Diseño datos, permisos e integraciones e implemento por etapas.",
+        "Verifico los flujos acordados y documento la entrega."
+      ],
+      "deliverables": [
+        "Aplicación web, API o módulos acordados.",
+        "Código, instrucciones de despliegue y documentación de mantenimiento."
+      ],
+      "faq": [
+        {
+          "question": "¿Podemos empezar con un módulo?",
+          "answer": "Sí. Priorizamos un flujo para validar primero y definimos interfaces para evolucionar después."
+        },
+        {
+          "question": "¿Puede integrarse con nuestro ERP actual?",
+          "answer": "Evalúo la integración según las interfaces y el acceso disponible en el ERP."
+        }
+      ]
+    }
+  },
+  "dotnetMaintenance": {
+    "pt-BR": {
+      "problem": "Aplicações .NET em produção acumulam código difícil de testar, dependências antigas e integrações que só algumas pessoas sabem manter.",
+      "signals": [
+        "Pequenas mudanças provocam regressões.",
+        "Há bibliotecas antigas ou versões do .NET que precisam de revisão.",
+        "Faltam registros suficientes para explicar falhas."
+      ],
+      "approach": [
+        "Reproduzo o problema e mapeio dependências e fluxos críticos.",
+        "Priorizo correções, testes e atualização incremental.",
+        "Documento como verificar, publicar e reverter as mudanças acordadas."
+      ],
+      "deliverables": [
+        "Correções ou evolução documentadas e revisáveis.",
+        "Testes aplicáveis, instruções de implantação e decisões de manutenção."
+      ],
+      "faq": [
+        {
+          "question": "É preciso reescrever o sistema?",
+          "answer": "O diagnóstico indica o que pode evoluir em etapas e onde existe uma limitação que exige mudança maior."
+        },
+        {
+          "question": "Podem ser tratados problemas pontuais?",
+          "answer": "Sim. Um problema delimitado pode ser reproduzido, corrigido e acompanhado de um teste de regressão quando aplicável."
+        }
+      ]
+    },
+    "en": {
+      "problem": "Production .NET applications can accumulate hard-to-test code, older dependencies and integrations understood by only a few people.",
+      "signals": [
+        "Small changes cause regressions.",
+        "Libraries or .NET versions need review.",
+        "Logs do not provide enough detail to explain failures."
+      ],
+      "approach": [
+        "Reproduce the issue and map dependencies and critical workflows.",
+        "Prioritize fixes, tests and incremental updates.",
+        "Document how to verify, release and roll back agreed changes."
+      ],
+      "deliverables": [
+        "Documented, reviewable fixes or improvements.",
+        "Applicable tests, deployment instructions and maintenance decisions."
+      ],
+      "faq": [
+        {
+          "question": "Does the entire system need a rewrite?",
+          "answer": "The assessment identifies what can change incrementally and where a larger change is necessary."
+        },
+        {
+          "question": "Can you address a single issue?",
+          "answer": "Yes. A well-defined problem can be reproduced, fixed and covered by a regression test where applicable."
+        }
+      ]
+    },
+    "es": {
+      "problem": "Las aplicaciones .NET de producción pueden acumular código difícil de probar, dependencias antiguas e integraciones que solo algunas personas conocen.",
+      "signals": [
+        "Cambios pequeños causan regresiones.",
+        "Hay bibliotecas o versiones de .NET que deben revisarse.",
+        "Los registros no explican fallos con suficiente detalle."
+      ],
+      "approach": [
+        "Reproduzco el problema e identifico dependencias y flujos críticos.",
+        "Priorizo correcciones, pruebas y actualizaciones incrementales.",
+        "Documento cómo verificar, publicar y revertir los cambios acordados."
+      ],
+      "deliverables": [
+        "Correcciones o mejoras documentadas y revisables.",
+        "Pruebas aplicables, instrucciones de despliegue y decisiones de mantenimiento."
+      ],
+      "faq": [
+        {
+          "question": "¿Hay que reescribir todo el sistema?",
+          "answer": "El diagnóstico identifica qué puede cambiar por etapas y dónde hace falta una modificación mayor."
+        },
+        {
+          "question": "¿Se puede abordar un problema concreto?",
+          "answer": "Sí. Se puede reproducir, corregir y cubrir con una prueba de regresión cuando corresponda."
+        }
+      ]
+    }
+  }
+}

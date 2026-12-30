@@ -40,7 +40,7 @@
         (change)="options.delay = !options.delay"
       />{{ c.delay }}</label
     >
-    <button class="primary" (click)="start()">● {{ c.record }}</button>
+    <button class="primary" data-tool-use="record" (click)="start()">● {{ c.record }}</button>
   </div>
 } @else {
   @if (preview()) {

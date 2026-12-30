@@ -3,8 +3,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/formatar-json",
       "label": "Formatador de JSON",
-      "description": "Valide, formate ou compacte JSON diretamente no navegador.",
-      "title": "Formatar, validar e compactar JSON online grátis | BritoDev"
+      "description": "Indente ou compacte JSON sem alterar a entrada e localize erros de sintaxe por linha e coluna antes de copiar o resultado.",
+      "title": "Formatar e validar JSON online com linha e coluna do erro | BritoDev"
     },
     "en": {
       "path": "en/tools/format-json",
@@ -63,8 +63,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/cpf",
       "label": "Gerador e validador de CPF",
-      "description": "Gere CPFs para testes e confira o formato e os dígitos verificadores.",
-      "title": "Gerador e validador de CPF online grátis | BritoDev"
+      "description": "Gere CPF válido pelo cálculo dos dígitos verificadores para testes ou valide um CPF com ou sem máscara.",
+      "title": "Gerador de CPF válido para testes e validador online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/cpf",
@@ -83,8 +83,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/cnpj",
       "label": "Gerador e validador de CNPJ",
-      "description": "Gere CNPJs para testes e valide o formato e os dígitos de versões numéricas ou alfanuméricas.",
-      "title": "Gerador e validador de CNPJ numérico e alfanumérico online grátis | BritoDev"
+      "description": "Gere CNPJ numérico ou alfanumérico para testes e verifique formato e dígitos diretamente no navegador.",
+      "title": "Gerador e validador de CNPJ numérico e alfanumérico para testes | BritoDev"
     },
     "en": {
       "path": "en/tools/cnpj",
@@ -123,8 +123,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/conversor-de-dados",
       "label": "Conversor de dados",
-      "description": "Converta JSON, CSV, TSV, YAML e XML ou explore dados em tabela, árvore e JSONPath.",
-      "title": "Conversor de JSON, CSV, YAML e XML online grátis | BritoDev",
+      "description": "Converta JSON, CSV, TSV, YAML e XML em formatos de trabalho, veja uma tabela ou filtre o JSON usando JSONPath.",
+      "title": "Converter JSON para CSV, YAML, XML e tabelas online grátis | BritoDev",
       "keywords": "JSON → Tabela · JSON → Árvore · JSONPath · JSON → CSV · CSV / TSV → JSON · JSON → YAML · YAML → JSON · JSON → XML · XML → JSON"
     },
     "en": {
@@ -166,8 +166,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/gerador-de-codigo",
       "label": "Gerador de código",
-      "description": "Gere modelos C# e TypeScript a partir de JSON, converta XML ou SQL em C# e transforme cURL em código de requisição.",
-      "title": "Gerador de código online grátis para C#, TypeScript e mais | BritoDev",
+      "description": "Gere classe ou record C# com tipos inferidos do JSON, ou obtenha interfaces TypeScript e JSON Schema no navegador.",
+      "title": "Converter JSON em classe ou record C# online grátis | BritoDev",
       "keywords": "JSON para C# · JSON to C# · JSON a C# · JSON Schema · C# record · SVG JSX · HttpClient · cURL fetch"
     },
     "en": {
@@ -189,8 +189,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/ferramentas-sql",
       "label": "Ferramentas SQL",
-      "description": "Gere INSERT, UPDATE e CREATE TABLE a partir de JSON, importe CSV e monte listas IN e parâmetros SQL.",
-      "title": "Ferramentas SQL online grátis para gerar consultas e listas IN | BritoDev",
+      "description": "Gere INSERT, UPDATE e CREATE TABLE a partir de JSON, converta CSV em INSERT e prepare listas IN para SQL.",
+      "title": "Gerar INSERT SQL a partir de JSON ou CSV online grátis | BritoDev",
       "keywords": "SQL IN UUID · SQL IN 123 · JSON INSERT UPDATE CREATE TABLE · CSV INSERT · SQL parameters · snake_case"
     },
     "en": {
@@ -367,8 +367,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/dados-ficticios-para-testes",
       "label": "Dados fictícios para testes",
-      "description": "Gere dados de teste para pessoas e empresas e exporte em JSON, CSV, SQL ou C#.",
-      "title": "Gerar dados fictícios de pessoas e empresas online grátis | BritoDev"
+      "description": "Gere pessoas e empresas fictícias com CPF ou CNPJ, selecione os campos e exporte em JSON, CSV, SQL ou C#.",
+      "title": "Gerar dados fictícios brasileiros para testes online grátis | BritoDev"
     },
     "en": {
       "path": "en/tools/brazilian-test-data",
@@ -387,8 +387,8 @@
     "pt-BR": {
       "path": "pt-br/ferramentas/chaves-e-xml-fiscal",
       "label": "Chaves e XML fiscal",
-      "description": "Valide e decodifique chaves de NF-e, NFC-e, CT-e e MDF-e ou converta XML fiscal para JSON.",
-      "title": "Validar chaves fiscais e converter XML de nota fiscal online grátis | BritoDev"
+      "description": "Valide uma chave de 44 dígitos de NF-e, NFC-e, CT-e ou MDF-e, confira seus campos ou converta XML fiscal em JSON.",
+      "title": "Validar chave de acesso da NF-e e converter XML fiscal online | BritoDev"
     },
     "en": {
       "path": "en/tools/brazilian-tax-keys-and-xml",
