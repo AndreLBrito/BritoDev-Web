@@ -241,8 +241,15 @@ metricsField.addEventListener('change', () => {
 
 const placement = document.querySelector('#placement');
 const placementKey = 'schizosync-placement';
-void extension.storage.local.get(placementKey).then((saved) => {
-  placement.value = saved[placementKey] || 'auto';
+function showPlacement(value) {
+  const saved = core.barPlacement(value);
+  const custom = typeof saved === 'object';
+  placement.querySelector('[value="custom"]').hidden = !custom;
+  placement.value = custom ? 'custom' : saved;
+}
+void extension.storage.local.get(placementKey).then((saved) => showPlacement(saved[placementKey]));
+extension.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[placementKey]) showPlacement(changes[placementKey].newValue);
 });
 placement.addEventListener('change', () => savePreference(placementKey, placement.value));
 void initialize();

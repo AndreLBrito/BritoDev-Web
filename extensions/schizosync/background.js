@@ -7,7 +7,7 @@ async function preferences() {
   const [placement, metrics, channel] = preferenceKeys;
   const stored = await extension.storage.local.get(preferenceKeys);
   return {
-    placement: stored[placement] || 'auto',
+    placement: core.barPlacement(stored[placement]),
     metrics: core.metricSelection(stored[metrics]),
     channel: core.channelId(stored[channel]) ? stored[channel] : '',
   };
@@ -66,6 +66,12 @@ async function handle(message, sender) {
   if ((!ownPage && !youtube) || !message || typeof message.action !== 'string')
     return { ok: false, reason: 'request' };
   if (youtube && message.action === 'preferences') return { ok: true, ...(await preferences()) };
+  if (youtube && message.action === 'setPlacement') {
+    await extension.storage.local.set({
+      [preferenceKeys[0]]: core.barPlacement(message.placement),
+    });
+    return { ok: true };
+  }
   const link = await getLink();
   if (youtube && message.action === 'tabChannel') {
     const key = 'channel:' + sender.tab.id;

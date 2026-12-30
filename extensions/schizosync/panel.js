@@ -23,7 +23,9 @@
   const style = document.createElement('style');
   style.textContent = `
     :host{all:initial;position:fixed;inset:auto 14px 14px auto;z-index:2147483000;color-scheme:dark;color:#f1f5ff;font:13px/1.4 system-ui,sans-serif;direction:ltr}
-    :host([data-placement="header"]){inset:var(--top) auto auto var(--left)}
+    :host([data-placement="header"]),:host([data-placement="custom"]){inset:var(--top) auto auto var(--left)}
+    :host([data-moving]) .launcher{cursor:move;touch-action:none;user-select:none;border-style:dashed;border-color:#a8c274}
+    .launcher img{pointer-events:none}
     :host([data-placement="left"]){inset:auto auto 14px 14px}
     *{box-sizing:border-box} [hidden]{display:none!important} a{color:#dbf5a5}
     button,select{font:inherit;color:inherit;background:#24282c;border:1px solid #454a50;border-radius:7px;padding:5px 8px;max-width:100%}
@@ -34,6 +36,8 @@
     .bar-item{display:grid;width:36px;min-width:0;line-height:1.14;padding-inline:3px;border-inline-start:1px solid #454a50;text-align:start}
     .bar-name,.bar-period{font-size:9px;color:#c1c7cc}.bar-value{font-size:11px;font-weight:650;color:#e3f2c9;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .bar-period{width:21px;padding-inline-start:3px;text-align:center}
+    :host([data-slots="0"]) .bar{display:none}
+    :host([data-slots="1"]) .bar-item:nth-child(n+2),
     :host([data-slots="2"]) .bar-item:nth-child(n+3),
     :host([data-slots="3"]) .bar-item:nth-child(n+4){display:none}
     @media(max-width:639px){.bar{display:none}}
@@ -41,7 +45,11 @@
     .panel{position:absolute;inset:auto 0 40px auto;width:min(310px,calc(100vw - 28px));max-height:min(520px,calc(100dvh - 86px));overflow:auto;
       border:1px solid #3d4247;border-radius:12px;background:#191c1f;box-shadow:0 8px 24px #0006;padding:12px}
     :host([data-placement="left"]) .panel{inset:auto auto 40px 0}
-    :host([data-placement="header"]) .panel{inset:40px auto auto 0;width:min(310px,calc(100vw - var(--left) - 12px))}
+    :host([data-placement="header"]) .panel,:host([data-placement="custom"]) .panel{
+      inset:40px auto auto var(--panel-offset, 0px);max-height:var(--panel-room, 480px)}
+    :host([data-above]) .panel{inset:auto auto 40px var(--panel-offset, 0px)}
+    .move-toolbar{display:grid;gap:8px}
+    footer{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
     .header,.actions,.identity{display:flex;align-items:center;gap:7px;min-width:0}.header,.actions{justify-content:space-between}
     h2,p,dl,dd{margin:0}h2{font-size:1rem}.identity strong{overflow-wrap:anywhere}
     .avatar{height:23px;width:23px;border-radius:50%}.muted,dt{font-size:.85em;color:#b9c0c6}.metric{font-size:1.25rem;color:#e0f4b4;font-weight:650}
@@ -102,9 +110,25 @@
   dashboard.target = '_blank';
   dashboard.rel = 'noopener';
   const configure = node('button', 'Configurar vínculo');
-  footer.append(dashboard, configure);
+  const move = node('button', 'Mover barra');
+  const reset = node('button', 'Restaurar posição padrão');
+  reset.hidden = true;
+  footer.append(dashboard, configure, move, reset);
+  const moveToolbar = node('div', '', 'move-toolbar');
+  moveToolbar.hidden = true;
+  const controls = node('div', '', 'actions');
+  const lock = node('button', 'Travar posição');
+  const cancel = node('button', 'Cancelar');
+  controls.append(lock, cancel);
+  const moveStatus = node('p', '', 'muted');
+  moveStatus.setAttribute('role', 'status');
+  moveToolbar.append(
+    node('p', 'Arraste a barra ou use as setas. Depois, trave a posição.'),
+    controls,
+    moveStatus,
+  );
   body.append(status, channelLabel, selectionOrigin, query, metrics);
-  panel.append(heading, body, footer);
+  panel.append(heading, body, footer, moveToolbar);
   shadow.append(toggle, panel);
   document.body.append(container);
 
@@ -116,54 +140,160 @@
   let accountIdentity = '';
   let placementFrame = 0;
 
-  function headerPosition(width) {
-    if (innerWidth < 720) return null;
-    const header = document.querySelector(
+  let draftPosition = null;
+  let drag = null;
+
+  function pageHeader() {
+    return document.querySelector(
       location.hostname === 'studio.youtube.com' ? 'ytcp-header' : 'ytd-masthead',
     );
-    const mark = header?.querySelector(
-      '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer',
+  }
+
+  function nativeControls(header) {
+    return Array.from(
+      header.querySelectorAll(
+        'button, a[href], input, select, [role="button"], [role="search"], #search-form, yt-searchbox, ytcp-search, ytcp-search-box',
+      ),
+      (element) => element.getBoundingClientRect(),
+    ).filter((rect) => rect.width && rect.height);
+  }
+
+  function overlaps(controls, left, top, width) {
+    return controls.some(
+      (rect) =>
+        rect.left < left + width + 4 &&
+        rect.right > left - 4 &&
+        rect.top < top + 32 &&
+        rect.bottom > top,
     );
-    const logo = mark?.closest('a, button') || mark;
-    if (!logo) return null;
-    const bounds = logo.getBoundingClientRect();
-    const left = Math.ceil(bounds.right + 10);
-    const top = Math.round(bounds.top + (bounds.height - 32) / 2);
-    if (!bounds.width || !bounds.height || left + Math.max(width + 12, 322) > innerWidth || top < 4)
-      return null;
-    for (let x = left; x <= left + width; x += 8) {
-      for (const y of [top, top + 16, top + 31]) {
-        const item = document.elementsFromPoint(x, y).find((element) => element !== container);
-        if (
-          !item ||
-          !header.contains(item) ||
-          item.closest(
-            'button, a, input, select, [role="button"], [role="search"], #search, #center, #end',
-          )
-        ) {
-          return null;
-        }
-      }
-    }
-    return { left, top };
+  }
+
+  function positionAt(left, top) {
+    const panelWidth = Math.min(310, innerWidth - 28);
+    const panelLeft = Math.max(14, Math.min(left, innerWidth - panelWidth - 14));
+    const above = top > innerHeight - top - 32;
+    const room = above ? top - 52 : innerHeight - top - 52;
+    container.style.setProperty('--left', left + 'px');
+    container.style.setProperty('--top', top + 'px');
+    container.style.setProperty('--panel-offset', panelLeft - left + 'px');
+    container.style.setProperty('--panel-room', Math.min(520, Math.max(100, room)) + 'px');
+    container.toggleAttribute('data-above', above);
+  }
+
+  function movementBounds() {
+    return {
+      width: Math.max(1, innerWidth - 24),
+      height: Math.max(1, innerHeight - toggle.offsetHeight - 24),
+    };
+  }
+
+  function screenPosition(position) {
+    const bounds = movementBounds();
+    return {
+      left: Math.min(
+        12 + position.x * bounds.width,
+        Math.max(12, innerWidth - toggle.offsetWidth - 12),
+      ),
+      top: 12 + position.y * bounds.height,
+    };
+  }
+
+  function normalizedPosition(left, top) {
+    const bounds = movementBounds();
+    const fraction = (pixels, size) => Math.max(0, Math.min(1, (pixels - 12) / size));
+    return { x: fraction(left, bounds.width), y: fraction(top, bounds.height) };
   }
 
   function updatePlacement() {
-    let slots = bar.hidden ? 0 : bar.childElementCount - 1;
-    let header = null;
-    if (placement === 'auto') {
-      const minimum = Math.min(slots, 2);
-      while (slots >= minimum && !header) {
-        header = headerPosition(slots ? 57 + 36 * slots : 32);
-        if (!header) slots--;
+    const header = pageHeader();
+    const custom = draftPosition || (typeof placement === 'object' ? placement : null);
+    if (custom) {
+      container.dataset.slots = '';
+      const point = screenPosition(custom);
+      if (
+        draftPosition ||
+        !header ||
+        !overlaps(nativeControls(header), point.left, point.top, toggle.offsetWidth)
+      ) {
+        container.dataset.placement = 'custom';
+        positionAt(point.left, point.top);
+        return;
       }
     }
-    container.dataset.slots = header ? String(slots) : '';
-    container.dataset.placement = header ? 'header' : placement === 'left' ? 'left' : 'right';
-    if (header) {
-      container.style.setProperty('--left', header.left + 'px');
-      container.style.setProperty('--top', header.top + 'px');
+
+    if (header && (placement === 'auto' || custom)) {
+      const matches = header.querySelectorAll(
+        '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer',
+      );
+      const logo = Array.from(matches, (mark) => mark.closest('a, button') || mark)
+        .map((mark) => mark.getBoundingClientRect())
+        .find((rect) => rect.width && rect.height && rect.right < innerWidth / 2);
+      if (logo) {
+        const left = Math.ceil(logo.right + 8);
+        const top = Math.max(4, Math.round(logo.top + (logo.height - 32) / 2));
+        const controls = nativeControls(header);
+        const count = bar.hidden || innerWidth < 640 ? 0 : bar.childElementCount - 1;
+        for (let slots = count; slots >= 0; slots--) {
+          const width = slots ? 57 + 36 * slots : 32;
+          if (left + width + 12 > innerWidth || overlaps(controls, left, top, width)) continue;
+          container.dataset.slots = String(slots);
+          container.dataset.placement = 'header';
+          positionAt(left, top);
+          return;
+        }
+      }
     }
+
+    container.dataset.slots = '';
+    container.dataset.placement = placement === 'left' ? 'left' : 'right';
+    container.removeAttribute('data-above');
+  }
+
+  function setMoveMode(open) {
+    container.toggleAttribute('data-moving', open);
+    moveToolbar.hidden = !open;
+    body.hidden = footer.hidden = heading.hidden = open;
+    moveStatus.textContent = '';
+    if (open) {
+      toggle.title = 'Arraste para mover a barra';
+      toggle.focus();
+    } else {
+      renderBar();
+      move.focus();
+    }
+    schedulePlacement();
+  }
+
+  function startMove() {
+    const rect = toggle.getBoundingClientRect();
+    container.dataset.slots = '';
+    const expandedWidth = toggle.offsetWidth;
+    // Keep the grab area in place when a compact header expands into the movable bar.
+    draftPosition = normalizedPosition(
+      Math.min(rect.left, innerWidth - expandedWidth - 12),
+      rect.top,
+    );
+    setMoveMode(true);
+  }
+
+  function cancelMove() {
+    draftPosition = drag = null;
+    setMoveMode(false);
+  }
+
+  async function savePlacement(value) {
+    lock.disabled = cancel.disabled = reset.disabled = true;
+    const result = await send({ action: 'setPlacement', placement: value });
+    lock.disabled = cancel.disabled = reset.disabled = false;
+    if (!result.ok) {
+      moveStatus.textContent = 'Não foi possível salvar a posição.';
+      if (!draftPosition) status.textContent = moveStatus.textContent;
+      return;
+    }
+    placement = value;
+    reset.hidden = value === 'auto';
+    if (draftPosition) cancelMove();
+    else schedulePlacement();
   }
 
   function schedulePlacement() {
@@ -175,6 +305,7 @@
     const channelChanged = preferredChannel !== options.channel;
     const shouldLoad = !selectedMetrics.length && options.metrics.length;
     placement = options.placement;
+    reset.hidden = placement === 'auto';
     selectedMetrics = options.metrics;
     preferredChannel = options.channel;
     if (channelChanged || linkChanged) invalidate();
@@ -269,6 +400,7 @@
       toggle.setAttribute('aria-label', 'SchizoSync');
       toggle.title = 'SchizoSync';
     }
+    if (draftPosition) toggle.title = 'Arraste para mover a barra';
     schedulePlacement();
   }
 
@@ -505,10 +637,59 @@
     }
   }
 
-  toggle.addEventListener('click', () => setOpen(panel.hidden));
+  move.addEventListener('click', startMove);
+  cancel.addEventListener('click', cancelMove);
+  reset.addEventListener('click', () => void savePlacement('auto'));
+  lock.addEventListener('click', () => {
+    if (!draftPosition) return;
+    const header = pageHeader();
+    const point = screenPosition(draftPosition);
+    if (header && overlaps(nativeControls(header), point.left, point.top, toggle.offsetWidth)) {
+      moveStatus.textContent = 'Mova a barra para longe dos botões ou da busca do YouTube.';
+      return;
+    }
+    void savePlacement(draftPosition);
+  });
+  toggle.addEventListener('pointerdown', (event) => {
+    if (!draftPosition || lock.disabled || event.button !== 0) return;
+    const rect = toggle.getBoundingClientRect();
+    drag = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
+    toggle.setPointerCapture(event.pointerId);
+  });
+  toggle.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    draftPosition = normalizedPosition(event.clientX - drag.x, event.clientY - drag.y);
+    moveStatus.textContent = '';
+    schedulePlacement();
+  });
+  toggle.addEventListener('lostpointercapture', () => {
+    drag = null;
+  });
+  toggle.addEventListener('keydown', (event) => {
+    if (!draftPosition || lock.disabled) return;
+    const step = event.shiftKey ? 32 : 8;
+    const offsets = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    const { left, top } = screenPosition(draftPosition);
+    draftPosition = normalizedPosition(left + offset[0], top + offset[1]);
+    schedulePlacement();
+  });
+  toggle.addEventListener('click', () => {
+    if (!draftPosition) setOpen(panel.hidden);
+  });
   close.addEventListener('click', () => setOpen(false));
   shadow.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !panel.hidden) setOpen(false);
+    if (event.key !== 'Escape' || panel.hidden) return;
+    if (draftPosition) {
+      if (!lock.disabled) cancelMove();
+    } else setOpen(false);
   });
   channelSelect.addEventListener('change', () => {
     manual = channelSelect.value;
@@ -533,7 +714,7 @@
   document.addEventListener(
     'click',
     (event) => {
-      if (!(event.target instanceof Element) || event.target === container) return;
+      if (!(event.target instanceof Element) || event.target === container || draftPosition) return;
       if (event.target.closest('ytd-account-item-renderer, ytcp-account-menu')) {
         accountMenu = true;
         const { avatar } = currentAccount();
@@ -555,7 +736,8 @@
   setInterval(() => {
     changePage();
     detectAccount();
-    if (placement === 'auto' && !document.hidden) schedulePlacement();
+    if (!document.hidden && (placement === 'auto' || typeof placement === 'object'))
+      schedulePlacement();
   }, 1000);
   setInterval(() => void loadIfNeeded(), 300000);
   accountIdentity = core.avatarKey(currentAccount().avatar);

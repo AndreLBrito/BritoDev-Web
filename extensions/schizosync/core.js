@@ -55,7 +55,8 @@
     const safe = avatarAddress(address);
     if (!safe) return '';
     const path = new URL(safe).pathname.replace(/=[^/]+$/, '');
-    return path.startsWith('/ytc/') || path.startsWith('/a-/') ? path : '';
+    // Uploaded YouTube avatars can use a bare opaque path or a path below /ytc or /a-.
+    return /^\/(?:ytc\/|a-\/)?[A-Za-z0-9_-]{20,}$/.test(path) ? path : '';
   }
 
   function avatarChannel(avatar, channels) {
@@ -103,9 +104,26 @@
     return Object.keys(barMetrics).filter((metric) => value.includes(metric));
   }
 
+  function barPlacement(value) {
+    if (value === 'left' || value === 'right') return value;
+    if (
+      value &&
+      Number.isFinite(value.x) &&
+      Number.isFinite(value.y) &&
+      value.x >= 0 &&
+      value.x <= 1 &&
+      value.y >= 0 &&
+      value.y <= 1
+    ) {
+      return { x: value.x, y: value.y };
+    }
+    return 'auto';
+  }
+
   globalThis.SchizoSyncExtension = {
     barMetrics,
     metricSelection,
+    barPlacement,
     youtubePage,
     studioChannel,
     channelId,

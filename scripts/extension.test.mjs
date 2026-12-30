@@ -14,6 +14,7 @@ const {
   backendOrigin,
   avatarAddress,
   avatarChannel,
+  barPlacement,
   accountChannel,
   metricSelection,
   requests,
@@ -58,12 +59,19 @@ test('endereço HTTPS e imagens usam origens validadas', () => {
 });
 
 test('reconhece somente o avatar de um único canal autorizado, independentemente do tamanho da imagem', () => {
-  const avatar = 'https://yt3.ggpht.com/ytc/picture=s88-c-k';
-  const sameAvatar = 'https://yt3.googleusercontent.com/ytc/picture=s32-c-k';
+  const avatar = 'https://yt3.ggpht.com/ytc/uploaded_picture_fixture_ABC123=s88-c-k';
+  const sameAvatar =
+    'https://yt3.googleusercontent.com/ytc/uploaded_picture_fixture_ABC123=s32-c-k';
   const channels = [{ id: channel, avatar }];
   assert.equal(avatarChannel(sameAvatar, channels), channel);
   assert.equal(avatarChannel(sameAvatar, [...channels, { id: 'duplicate', avatar }]), '');
   assert.equal(avatarChannel('https://yt3.googleusercontent.com/a/shared', channels), '');
+  assert.equal(
+    avatarChannel('https://yt3.googleusercontent.com/UploadedCustomAvatar_A123456=s32-c-k', [
+      { id: channel, avatar: 'https://yt3.ggpht.com/UploadedCustomAvatar_A123456=s88-c-k' },
+    ]),
+    channel,
+  );
   assert.equal(accountChannel('https://www.youtube.com/channel/' + channel), channel);
   assert.equal(accountChannel('https://www.youtube.com/watch?channel=' + channel), '');
 });
@@ -71,4 +79,13 @@ test('reconhece somente o avatar de um único canal autorizado, independentement
 test('só aceita métricas configuráveis na barra', () => {
   assert.deepEqual(Array.from(metricSelection(['likes', 'fake', 'likes'])), ['likes']);
   assert.deepEqual(Array.from(metricSelection([])), []);
+});
+
+test('aceita posições personalizadas somente dentro dos limites da tela', () => {
+  const point = barPlacement({ x: 0.5, y: 1 });
+  assert.equal(point.x, 0.5);
+  assert.equal(point.y, 1);
+  assert.equal(barPlacement({ x: -0.01, y: 0.5 }), 'auto');
+  assert.equal(barPlacement({ x: 0.5, y: Infinity }), 'auto');
+  assert.equal(barPlacement('left'), 'left');
 });
