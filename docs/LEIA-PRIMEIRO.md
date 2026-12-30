@@ -40,3 +40,9 @@ Para usar o YouTube, entre com Google e reconecte cada canal no Linux. As chaves
 | [`docs`](<>)                  | Arquitetura, estudos visuais e roteiro do SchizoSync  |
 
 Para retomar, consulte o [roteiro de tarefas e testes](social-manager-tarefas.md), o [guia do frontend](../README.md) e o [guia da API](../backend/README.md).
+
+## Branches do BritoDev
+
+- `main` concentra o código em produção.
+- `SchizoSync` é o branch de desenvolvimento. Faça os commits e publique nele a cada entrega validada.
+- Quando a `main` avançar, traga as mudanças para o `SchizoSync` com `git fetch origin && git merge origin/main`. Rode os testes antes de publicar o resultado.
