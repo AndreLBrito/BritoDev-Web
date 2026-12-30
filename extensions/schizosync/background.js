@@ -1,6 +1,7 @@
 const extension = globalThis.browser || chrome;
 const core = globalThis.SchizoSyncExtension;
 const storageKey = 'schizosync-link';
+const optionsMenuId = 'schizosync-options';
 const preferenceKeys = ['schizosync-placement', 'schizosync-bar-metrics', 'schizosync-bar-channel'];
 
 async function preferences() {
@@ -157,9 +158,21 @@ extension.runtime.onMessage.addListener((message, sender, reply) => {
   return true;
 });
 
-extension.action.onClicked.addListener(() => {
+function openOptions() {
   void extension.runtime.openOptionsPage();
+}
+
+extension.runtime.onInstalled.addListener(() => {
+  extension.contextMenus.create({
+    id: optionsMenuId,
+    title: 'Configurações do SchizoSync',
+    contexts: ['action'],
+  });
 });
+extension.contextMenus.onClicked.addListener(({ menuItemId }) => {
+  if (menuItemId === optionsMenuId) openOptions();
+});
+extension.action.onClicked.addListener(openOptions);
 
 extension.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;

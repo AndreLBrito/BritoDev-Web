@@ -19,6 +19,8 @@ Para o certificado local, abra o painel e confirme que `https://localhost:7282/h
 
 ## Vincular e testar
 
+Abra **Configurações do SchizoSync** no menu de três pontos da extensão no Firefox. Com o ícone fixado na barra de ferramentas, o mesmo atalho aparece no menu do botão direito.
+
 1. Entre no SchizoSync com Google e conecte os canais do YouTube pelas configurações do painel.
 2. Clique no ícone da extensão, escolha **Vincular ao SchizoSync** e permita o acesso ao endereço do painel se o navegador solicitar.
 3. Na aba do SchizoSync, clique em **Autorizar extensão**. As opções mostram a confirmação quando o vínculo termina. Se precisar fazer o vínculo manualmente, abra **Usar um código de vínculo**.
