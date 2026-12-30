@@ -51,6 +51,30 @@
     }
   }
 
+  function avatarKey(address) {
+    const safe = avatarAddress(address);
+    if (!safe) return '';
+    const path = new URL(safe).pathname.replace(/=[^/]+$/, '');
+    return path.startsWith('/ytc/') || path.startsWith('/a-/') ? path : '';
+  }
+
+  function avatarChannel(avatar, channels) {
+    const key = avatarKey(avatar);
+    if (!key) return '';
+    const matches = channels.filter((channel) => avatarKey(channel.avatar) === key);
+    return matches.length === 1 ? matches[0].id : '';
+  }
+
+  function accountChannel(href) {
+    try {
+      const url = new URL(href);
+      const match = /^\/channel\/(UC[A-Za-z0-9_-]{22})\/?$/.exec(url.pathname);
+      return url.origin === 'https://www.youtube.com' && match ? match[1] : '';
+    } catch {
+      return '';
+    }
+  }
+
   // A result is valid only for the exact tab context and query that started it.
   function requests() {
     let generation = 0;
@@ -67,12 +91,29 @@
     };
   }
 
+  const barMetrics = {
+    views: 'Visualizações',
+    watchMinutes: 'Horas assistidas',
+    netSubscribers: 'Saldo de inscritos',
+    likes: 'Curtidas',
+  };
+
+  function metricSelection(value) {
+    if (!Array.isArray(value)) return ['views', 'watchMinutes', 'netSubscribers'];
+    return Object.keys(barMetrics).filter((metric) => value.includes(metric));
+  }
+
   globalThis.SchizoSyncExtension = {
+    barMetrics,
+    metricSelection,
     youtubePage,
     studioChannel,
     channelId,
     backendOrigin,
     avatarAddress,
+    avatarKey,
+    avatarChannel,
+    accountChannel,
     requests,
   };
 })();

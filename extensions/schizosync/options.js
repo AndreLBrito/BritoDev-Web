@@ -7,6 +7,8 @@ const pairing = document.querySelector('#open-pairing');
 const connected = document.querySelector('#connected');
 const connection = document.querySelector('#connection');
 const channels = document.querySelector('#channels');
+const barChannel = document.querySelector('#bar-channel');
+const barChannelKey = 'schizosync-bar-channel';
 const dashboard = document.querySelector('#dashboard');
 const status = document.querySelector('#status');
 const pair = document.querySelector('#pair');
@@ -43,6 +45,17 @@ async function initialize() {
   dashboard.href = link.origin + '/pt-br/social-manager/#youtube';
   connection.textContent = link.origin;
   const current = await send({ action: 'channels' });
+  const stored = await extension.storage.local.get(barChannelKey);
+  barChannel.replaceChildren(new Option('Escolher em cada aba', ''));
+  for (const channel of current.ok ? current.channels.filter((item) => item.allowed) : []) {
+    barChannel.add(new Option(channel.title, channel.id));
+  }
+  barChannel.value = Array.from(barChannel.options).some(
+    (option) => option.value === stored[barChannelKey],
+  )
+    ? stored[barChannelKey]
+    : '';
+  barChannel.disabled = !current.ok;
   channels.textContent = current.ok
     ? current.channels.filter((channel) => channel.allowed).length +
       ' canais disponíveis para consulta.'
@@ -196,14 +209,40 @@ disconnect.addEventListener('click', async () => {
     : 'Não foi possível desvincular. Tente novamente.';
   await initialize();
 });
+function savePreference(key, value) {
+  void extension.storage.local.set({ [key]: value }).catch(() => {
+    status.textContent = 'Não foi possível salvar a preferência.';
+  });
+}
+
+barChannel.addEventListener('change', () => savePreference(barChannelKey, barChannel.value));
+
+const metricsKey = 'schizosync-bar-metrics';
+const metricsField = document.querySelector('#bar-metrics');
+const metricInputs = Object.entries(core.barMetrics).map(([value, label]) => {
+  const row = document.createElement('label');
+  const field = document.createElement('input');
+  field.type = 'checkbox';
+  field.value = value;
+  row.append(field, label);
+  metricsField.append(row);
+  return field;
+});
+void extension.storage.local.get(metricsKey).then((saved) => {
+  const selected = core.metricSelection(saved[metricsKey]);
+  for (const field of metricInputs) field.checked = selected.includes(field.value);
+});
+metricsField.addEventListener('change', () => {
+  savePreference(
+    metricsKey,
+    metricInputs.filter((field) => field.checked).map((field) => field.value),
+  );
+});
+
 const placement = document.querySelector('#placement');
 const placementKey = 'schizosync-placement';
 void extension.storage.local.get(placementKey).then((saved) => {
   placement.value = saved[placementKey] || 'auto';
 });
-placement.addEventListener('change', () => {
-  void extension.storage.local.set({ [placementKey]: placement.value }).catch(() => {
-    status.textContent = 'Não foi possível salvar a posição.';
-  });
-});
+placement.addEventListener('change', () => savePreference(placementKey, placement.value));
 void initialize();

@@ -29,6 +29,12 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] Validar agendamento nativo com autorização específica e conferir data, fuso e estado na rede.
 - [ ] Revisar, depois do fluxo principal, o escopo da integração com IA para consultas, rascunhos, lotes e calendário, com permissões por ação.
 
+#### Referência de produto e integração com IA
+
+- [x] Usar o vidIQ como referência funcional para uma barra compacta com métricas selecionáveis, detalhes por demanda e vínculo de conta. [Barra de estatísticas do vidIQ](https://vidiq.com/features/real-time-stats/)
+- [ ] Prototipar um conector MCP do SchizoSync com autorização própria por conta e canal, consultável por ChatGPT, Claude e outros clientes. O primeiro teste cobre listar canais autorizados e consultar períodos processados, reaproveitando os dados e limites da API. [Conector MCP do vidIQ](https://vidiq.com/mcp/)
+- [ ] Avaliar fluxos guiados para analisar desempenho, pesquisar pautas e preparar títulos e descrições. Qualquer ação futura de agendar ou publicar exige autorização específica e confirmação da publicação. [Fluxos do vidIQ para agentes](https://vidiq.com/agent-skills/)
+
 ### 5 · Extensão para Chrome e Firefox
 
 [Instalação e testes do protótipo](EXTENSAO-SCHIZOSYNC.md).

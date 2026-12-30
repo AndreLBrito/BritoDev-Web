@@ -23,9 +23,16 @@ public sealed class GoogleClient(HttpClient http, IConfiguration config)
   {
     var data = await Read("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", token, ct);
     var item = data.GetProperty("items").EnumerateArray().Single();
+    var snippet = item.GetProperty("snippet");
     return (new Channel(item.GetProperty("id").GetString()!,
-        item.GetProperty("snippet").GetProperty("title").GetString()!), item.GetProperty("statistics"));
+        snippet.GetProperty("title").GetString()!, Avatar(snippet)), item.GetProperty("statistics"));
   }
+
+  internal static string? Avatar(JsonElement snippet) =>
+      snippet.TryGetProperty("thumbnails", out var images) &&
+      images.TryGetProperty("default", out var thumbnail) &&
+      thumbnail.TryGetProperty("url", out var image) &&
+      image.ValueKind == JsonValueKind.String ? image.GetString() : null;
 
   public async Task<string?> Renew(string refresh, CancellationToken ct)
   {

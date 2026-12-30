@@ -1,6 +1,6 @@
 # SchizoSync no YouTube
 
-A extensão consulta visualizações, horas assistidas, curtidas e saldo de inscritos de canais já autorizados no SchizoSync. Abra o painel para escolher 7 ou 28 dias, ver visualizações por dia e acessar o painel completo. Em posição automática, o botão aparece ao lado do logo quando há espaço. Use **Posição no YouTube** nas opções para escolher um dos cantos inferiores. Os dados são do YouTube Analytics, com datas no horário do Pacífico. [Modelo de dados do YouTube Analytics](https://developers.google.com/youtube/analytics/data_model)
+A extensão consulta visualizações, horas assistidas, curtidas e saldo de inscritos de canais já autorizados no SchizoSync. Abra o painel para escolher 7 ou 28 dias, ver visualizações por dia e acessar o painel completo. Em posição automática, o botão aparece ao lado do logo quando há espaço. Use **Posição no YouTube** nas opções para escolher um dos cantos inferiores. Em **Métricas na barra**, marque as métricas que quer ver antes de abrir o painel. Onde couberem menos métricas, abra o painel para ver todas. Os dados são do YouTube Analytics, com datas no horário do Pacífico. [Modelo de dados do YouTube Analytics](https://developers.google.com/youtube/analytics/data_model)
 
 ## Instalar no Ubuntu
 
@@ -23,11 +23,11 @@ Para o certificado local, abra o painel e confirme que `https://localhost:7282/h
 2. Clique no ícone da extensão, escolha **Vincular ao SchizoSync** e permita o acesso ao endereço do painel se o navegador solicitar.
 3. Na aba do SchizoSync, clique em **Autorizar extensão**. As opções mostram a confirmação quando o vínculo termina. Se precisar fazer o vínculo manualmente, abra **Usar um código de vínculo**.
 4. No YouTube Studio, visite a página que começa com `/channel/UC…` e abra o botão **SchizoSync** ao lado do logo ou no canto escolhido nas opções. O painel consulta o ID dessa página somente se estiver entre os canais autorizados.
-5. No YouTube comum, escolha o canal autorizado que deseja consultar naquela aba. A extensão identifica essa seleção como manual. O canal do vídeo assistido não é usado como identidade da conta.
+5. No YouTube comum, a extensão tenta identificar a conta pelo link do próprio canal no menu ou pela foto do perfil quando ela coincide com a de um único canal autorizado. Se for necessário escolher manualmente, a seleção é lembrada após recarregar a mesma aba enquanto a foto de perfil continuar a mesma. Também é possível definir um canal padrão nas opções para quando a conta não puder ser identificada.
 6. Abra uma segunda aba, troque de canal, alterne 7 e 28 dias e confira se cada painel mostra o destino esperado. Troque o contexto durante uma consulta para verificar que respostas atrasadas não aparecem.
 7. Revogue o vínculo na página de autorização ou desvincule nas opções. A extensão perde acesso quando a sessão que autorizou o vínculo é encerrada ou revogada. Compare o período processado com o Studio.
 
-O painel não armazena métricas no navegador. Uma aba oculta limpa a seleção manual e as métricas. Mudanças de página e interações no seletor de contas conhecido também limpam o painel. A leitura automática fora das rotas identificáveis do Studio depende de validar uma fonte confiável do ID, incluindo os diferentes layouts do YouTube.
+As métricas ficam em memória enquanto a aba está visível. Mudanças de conta, navegação e abas ocultas limpam a exibição. No YouTube comum, a identificação usa somente a foto da barra do perfil e o link da própria conta. A escolha temporária da aba fica no armazenamento de sessão da extensão e é validada contra a foto atual e os canais autorizados antes de ser reutilizada.
 
 ### Permissões e dados
 

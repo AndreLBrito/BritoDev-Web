@@ -36,6 +36,43 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
     }
   }
 
+  public async Task<bool> RestoreAvatars(string owner, IReadOnlyList<Channel> channels, CancellationToken ct)
+  {
+    if (channels.Count == 0) return false;
+    var key = (owner, "extension-avatar-lookup");
+    if (cache.TryGetValue(key, out _)) return false;
+    cache.Set(key, true, TimeSpan.FromMinutes(30));
+
+    try
+    {
+      var source = channels[0].Id;
+      var token = cache.TryGetValue<Access>((owner, source), out var access) && access is not null
+        ? access.Token
+        : await store.Read(owner, source, ct) is { } refresh ? await google.Renew(refresh, ct) : null;
+      if (token is null) return false;
+      var ids = channels.Select(channel => channel.Id).ToHashSet(StringComparer.Ordinal);
+      var url = QueryHelpers.AddQueryString(Data + "channels", new Dictionary<string, string?>
+      {
+        ["part"] = "snippet",
+        ["id"] = string.Join(",", ids),
+        ["fields"] = "items(id,snippet(thumbnails(default(url))))"
+      });
+      var result = await google.Read(url, token, ct);
+      if (!result.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return false;
+      var updated = false;
+      foreach (var item in items.EnumerateArray())
+        if (item.TryGetProperty("id", out var idValue) && idValue.GetString() is { } id && ids.Contains(id) &&
+            item.TryGetProperty("snippet", out var snippet) && GoogleClient.Avatar(snippet) is { } avatar)
+        {
+          await store.RememberAvatar(owner, id, avatar, ct);
+          updated = true;
+        }
+      return updated;
+    }
+    catch (HttpRequestException) { return false; }
+    catch (CryptographicException) { return false; }
+  }
+
   public async Task<IResult> Read(string owner, string id, string resource, IQueryCollection query, CancellationToken ct)
   {
     var key = (owner, id);
@@ -54,6 +91,8 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
           var items = identity.GetProperty("items");
           if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != id)
             return Results.Conflict(new { code = "channel_mismatch" });
+          if (GoogleClient.Avatar(items[0].GetProperty("snippet")) is { } avatar)
+            await store.RememberAvatar(owner, id, avatar, ct);
           access = new Access(token, identity);
           cache.Set(key, access, TimeSpan.FromMinutes(10));
         }

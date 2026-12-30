@@ -2,6 +2,19 @@
   const extension = globalThis.browser || chrome;
   const core = globalThis.SchizoSyncExtension;
   const requestOrder = core.requests();
+  const shortLabels = {
+    views: 'Visual.',
+    watchMinutes: 'Horas',
+    netSubscribers: 'Inscr.',
+    likes: 'Curtidas',
+  };
+  const compactNumber = new Intl.NumberFormat('pt-BR', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const number = new Intl.NumberFormat('pt-BR');
+  const hours = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+  const signed = new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero' });
   if (!document.body || document.getElementById('schizosync-extension')) return;
 
   const container = document.createElement('div');
@@ -16,7 +29,14 @@
     button,select{font:inherit;color:inherit;background:#24282c;border:1px solid #454a50;border-radius:7px;padding:5px 8px;max-width:100%}
     button{cursor:pointer} button:disabled{cursor:default;opacity:.55}
     :focus-visible{outline:2px solid #d5f78a;outline-offset:2px}
-    .launcher{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:9px;background:#202326;border-color:#474d51}
+    .launcher{display:flex;align-items:center;justify-content:center;min-width:32px;height:32px;padding:0 5px;border-radius:9px;background:#202326;border-color:#474d51}
+    .bar{display:flex;align-items:center;padding-inline-start:4px}
+    .bar-item{display:grid;width:36px;min-width:0;line-height:1.14;padding-inline:3px;border-inline-start:1px solid #454a50;text-align:start}
+    .bar-name,.bar-period{font-size:9px;color:#c1c7cc}.bar-value{font-size:11px;font-weight:650;color:#e3f2c9;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .bar-period{width:21px;padding-inline-start:3px;text-align:center}
+    :host([data-slots="2"]) .bar-item:nth-child(n+3),
+    :host([data-slots="3"]) .bar-item:nth-child(n+4){display:none}
+    @media(max-width:639px){.bar{display:none}}
     .launcher:is(:hover,[aria-expanded="true"]){border-color:#a8c274}
     .panel{position:absolute;inset:auto 0 40px auto;width:min(310px,calc(100vw - 28px));max-height:min(520px,calc(100dvh - 86px));overflow:auto;
       border:1px solid #3d4247;border-radius:12px;background:#191c1f;box-shadow:0 8px 24px #0006;padding:12px}
@@ -46,7 +66,10 @@
   icon.src = extension.runtime.getURL('icon.png');
   icon.alt = '';
   icon.width = icon.height = 20;
-  toggle.append(icon);
+  const bar = node('span', '', 'bar');
+  bar.hidden = true;
+  bar.setAttribute('aria-hidden', 'true');
+  toggle.append(icon, bar);
   toggle.setAttribute('aria-label', 'SchizoSync');
   toggle.title = 'SchizoSync';
   toggle.setAttribute('aria-expanded', 'false');
@@ -86,9 +109,14 @@
   document.body.append(container);
 
   let placement = 'auto';
+  let selectedMetrics = core.metricSelection();
+  let preferredChannel = '';
+  let summaryData = null;
+  let pending = false;
+  let accountIdentity = '';
   let placementFrame = 0;
 
-  function headerPosition() {
+  function headerPosition(width) {
     if (innerWidth < 720) return null;
     const header = document.querySelector(
       location.hostname === 'studio.youtube.com' ? 'ytcp-header' : 'ytd-masthead',
@@ -101,8 +129,9 @@
     const bounds = logo.getBoundingClientRect();
     const left = Math.ceil(bounds.right + 10);
     const top = Math.round(bounds.top + (bounds.height - 32) / 2);
-    if (!bounds.width || !bounds.height || left + 322 > innerWidth || top < 4) return null;
-    for (const x of [left, left + 16, left + 31]) {
+    if (!bounds.width || !bounds.height || left + Math.max(width + 12, 322) > innerWidth || top < 4)
+      return null;
+    for (let x = left; x <= left + width; x += 8) {
       for (const y of [top, top + 16, top + 31]) {
         const item = document.elementsFromPoint(x, y).find((element) => element !== container);
         if (
@@ -120,7 +149,16 @@
   }
 
   function updatePlacement() {
-    const header = placement === 'auto' ? headerPosition() : null;
+    let slots = bar.hidden ? 0 : bar.childElementCount - 1;
+    let header = null;
+    if (placement === 'auto') {
+      const minimum = Math.min(slots, 2);
+      while (slots >= minimum && !header) {
+        header = headerPosition(slots ? 57 + 36 * slots : 32);
+        if (!header) slots--;
+      }
+    }
+    container.dataset.slots = header ? String(slots) : '';
     container.dataset.placement = header ? 'header' : placement === 'left' ? 'left' : 'right';
     if (header) {
       container.style.setProperty('--left', header.left + 'px');
@@ -133,16 +171,20 @@
     placementFrame = requestAnimationFrame(updatePlacement);
   }
 
-  void send({ action: 'placement' }).then((result) => {
-    if (result.ok) {
-      placement = result.placement || 'auto';
-      schedulePlacement();
-    }
-  });
+  function applyPreferences(options, linkChanged = false) {
+    const channelChanged = preferredChannel !== options.channel;
+    const shouldLoad = !selectedMetrics.length && options.metrics.length;
+    placement = options.placement;
+    selectedMetrics = options.metrics;
+    preferredChannel = options.channel;
+    if (channelChanged || linkChanged) invalidate();
+    renderBar();
+    if (channelChanged || linkChanged || shouldLoad || !summaryData) void loadIfNeeded();
+  }
+
   extension.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id !== extension.runtime.id || message?.action !== 'placementChanged') return;
-    placement = message.placement || 'auto';
-    schedulePlacement();
+    if (sender.id !== extension.runtime.id || message?.action !== 'preferencesChanged') return;
+    applyPreferences(message.options, message.linkChanged);
   });
   window.addEventListener('resize', schedulePlacement);
   window.addEventListener('yt-navigate-finish', schedulePlacement);
@@ -150,7 +192,6 @@
   let href = location.href;
   let manual = '';
   let accountMenu = false;
-  let heartbeat;
 
   async function send(message) {
     try {
@@ -171,7 +212,69 @@
     server: 'O SchizoSync não conseguiu buscar os dados agora.',
   };
 
+  function currentAccount() {
+    if (location.hostname !== 'www.youtube.com') return { avatar: '', channel: '' };
+    const image = document.querySelector('#avatar-btn img');
+    const avatar = image?.currentSrc || image?.src || '';
+    const own = document.querySelector('ytd-active-account-header-renderer a[href^="/channel/"]');
+    const guide = Array.from(
+      document.querySelectorAll('ytd-guide-entry-renderer a[href^="/channel/"]'),
+    ).find((anchor) =>
+      /^(seu canal|your channel|tu canal)$/i.test(
+        anchor.getAttribute('title') || anchor.textContent.trim(),
+      ),
+    );
+    const link = own?.getClientRects().length ? own : guide;
+    return { avatar, channel: core.accountChannel(link?.href) };
+  }
+
+  function metricValues(data) {
+    return {
+      views: data.views,
+      watchMinutes: Number.isFinite(data.watchMinutes) ? data.watchMinutes / 60 : null,
+      netSubscribers: data.netSubscribers,
+      likes: data.likes,
+    };
+  }
+
+  function renderBar() {
+    bar.replaceChildren();
+    if (summaryData) {
+      for (const [key, value] of Object.entries(metricValues(summaryData))) {
+        if (!selectedMetrics.includes(key) || !Number.isFinite(value)) continue;
+        const item = node('span', '', 'bar-item');
+        const prefix = key === 'netSubscribers' && value > 0 ? '+' : '';
+        const suffix = key === 'watchMinutes' ? ' h' : '';
+        item.title = core.barMetrics[key] + ' · ' + summaryData.days + ' dias';
+        item.append(
+          node('span', shortLabels[key], 'bar-name'),
+          node('strong', prefix + compactNumber.format(value) + suffix, 'bar-value'),
+        );
+        bar.append(item);
+      }
+    }
+    bar.hidden = !bar.childElementCount;
+    if (!bar.hidden) {
+      bar.append(node('span', summaryData.days + ' d', 'bar-period'));
+      const values = Array.from(
+        bar.querySelectorAll('.bar-item'),
+        (item) => item.title + ' ' + item.querySelector('strong').textContent,
+      );
+      toggle.setAttribute(
+        'aria-label',
+        'SchizoSync · ' + summaryData.title + ' · ' + values.join(', '),
+      );
+      toggle.title = summaryData.title + ' · ' + summaryData.days + ' dias';
+    } else {
+      toggle.setAttribute('aria-label', 'SchizoSync');
+      toggle.title = 'SchizoSync';
+    }
+    schedulePlacement();
+  }
+
   function resetMetrics() {
+    summaryData = null;
+    renderBar();
     metrics.replaceChildren();
     query.hidden = true;
     selectionOrigin.textContent = '';
@@ -184,6 +287,8 @@
   }
 
   function display(data) {
+    summaryData = data;
+    renderBar();
     const identity = node('div', '', 'identity');
     const avatarUrl = core.avatarAddress(data.avatar);
     if (avatarUrl) {
@@ -200,29 +305,12 @@
     }).format(new Date(data.checkedAt));
     metrics.replaceChildren(identity);
     if (Number.isFinite(data.views) && data.processedFrom && data.processedUntil) {
-      const number = new Intl.NumberFormat('pt-BR');
-      const formatHours = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
       const totals = node('dl');
-      const pairs = [
-        ['Visualizações', number.format(data.views)],
-        [
-          'Horas assistidas',
-          Number.isFinite(data.watchMinutes) ? formatHours.format(data.watchMinutes / 60) : null,
-        ],
-        [
-          'Inscritos líquidos',
-          Number.isFinite(data.netSubscribers)
-            ? new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero' }).format(
-                data.netSubscribers,
-              )
-            : null,
-        ],
-        ['Curtidas', Number.isFinite(data.likes) ? number.format(data.likes) : null],
-      ];
-      for (const [label, value] of pairs) {
-        if (value === null) continue;
+      for (const [key, value] of Object.entries(metricValues(data))) {
+        if (!Number.isFinite(value)) continue;
+        const format = key === 'watchMinutes' ? hours : key === 'netSubscribers' ? signed : number;
         const stat = node('div');
-        stat.append(node('dt', label), node('dd', value, 'metric'));
+        stat.append(node('dt', core.barMetrics[key]), node('dd', format.format(value), 'metric'));
         totals.append(stat);
       }
       metrics.append(
@@ -269,75 +357,115 @@
 
   function usable(ticket, url) {
     return (
-      requestOrder.accepts(ticket) &&
-      url === location.href &&
-      !panel.hidden &&
-      !document.hidden &&
-      !accountMenu
+      requestOrder.accepts(ticket) && url === location.href && !document.hidden && !accountMenu
     );
   }
 
+  function shouldLoad() {
+    if (document.hidden || accountMenu) return false;
+    if (!panel.hidden) return true;
+    const account = currentAccount();
+    return !!(
+      selectedMetrics.length &&
+      (core.studioChannel(location.href) || account.channel || core.avatarKey(account.avatar))
+    );
+  }
+
+  function loadIfNeeded() {
+    if (!pending && shouldLoad()) return load();
+  }
+
   async function load() {
+    if (!shouldLoad()) return;
     const ticket = requestOrder.begin();
     const url = location.href;
+    pending = true;
     resetMetrics();
+    status.textContent = 'Consultando o SchizoSync…';
     channelLabel.hidden = dashboard.hidden = true;
     configure.hidden = false;
-    if (panel.hidden || document.hidden || accountMenu) return;
-    status.textContent = 'Consultando o SchizoSync…';
-    const linked = await send({ action: 'channels' });
-    if (!usable(ticket, url)) return;
-    if (!linked.ok) {
-      status.textContent = messages[linked.reason] || messages.server;
-      return;
-    }
-    dashboard.hidden = false;
-    dashboard.href = linked.origin + '/pt-br/social-manager/#youtube';
-    configure.hidden = true;
-    const studio = core.studioChannel(url);
-    const id = studio || manual;
-    if (!studio) {
-      channelLabel.hidden = false;
-      channelSelect.replaceChildren(new Option('Selecione um canal autorizado', ''));
-      for (const channel of linked.channels) {
-        const option = new Option(
-          channel.title + (channel.allowed ? '' : ' · limite do plano'),
-          channel.id,
-        );
-        option.disabled = !channel.allowed;
-        channelSelect.add(option);
+    try {
+      const account = currentAccount();
+      const linked = await send({
+        action: 'channels',
+        identify: !account.channel && !!core.avatarKey(account.avatar),
+      });
+      if (!usable(ticket, url)) return;
+      if (!linked.ok) {
+        status.textContent = messages[linked.reason] || messages.server;
+        return;
       }
-      channelSelect.value = manual;
+      dashboard.hidden = false;
+      dashboard.href = linked.origin + '/pt-br/social-manager/#youtube';
+      configure.hidden = true;
+      const studio = core.studioChannel(url);
+      if (core.avatarKey(currentAccount().avatar) !== core.avatarKey(account.avatar)) {
+        detectAccount();
+        return;
+      }
+      const active = account.channel || core.avatarChannel(account.avatar, linked.channels);
+      const saved =
+        !studio && !active && !manual && core.avatarKey(account.avatar)
+          ? (await send({ action: 'tabChannel', avatar: account.avatar })).channel
+          : '';
+      if (!usable(ticket, url)) return;
+      const id =
+        studio ||
+        active ||
+        [manual, saved, preferredChannel].find((candidate) =>
+          linked.channels.some((channel) => channel.id === candidate && channel.allowed),
+        ) ||
+        '';
+      if (!studio) {
+        channelLabel.hidden = !!active;
+        channelSelect.replaceChildren(new Option('Selecione um canal autorizado', ''));
+        for (const channel of linked.channels) {
+          const option = new Option(
+            channel.title + (channel.allowed ? '' : ' · limite do plano'),
+            channel.id,
+          );
+          option.disabled = !channel.allowed;
+          channelSelect.add(option);
+        }
+        channelSelect.value = id;
+      }
+      if (!id) {
+        status.textContent = linked.channels.length
+          ? 'Selecione o canal que quer consultar nesta aba ou confira o canal no menu da conta do YouTube.'
+          : 'Conecte um canal do YouTube no SchizoSync para começar.';
+        return;
+      }
+      const current = linked.channels.find((channel) => channel.id === id);
+      if (!current?.allowed) {
+        status.textContent = current ? messages.plan : messages.missing;
+        return;
+      }
+      selectionOrigin.textContent = studio
+        ? 'Canal desta página do Studio'
+        : active
+          ? 'Canal ativo no YouTube'
+          : manual || saved
+            ? 'Canal escolhido nesta aba'
+            : 'Canal padrão da extensão';
+      status.textContent = '';
+      query.hidden = false;
+      refresh.disabled = true;
+      const result = await send({ action: 'summary', channel: id, days: Number(period.value) });
+      if (!usable(ticket, url)) return;
+      refresh.disabled = false;
+      if (!result.ok || result.data?.id !== id) {
+        status.textContent = messages[result.reason] || messages.server;
+        return;
+      }
+      display(result.data);
+    } finally {
+      if (requestOrder.accepts(ticket)) pending = false;
     }
-    if (!id) {
-      status.textContent = linked.channels.length
-        ? 'Selecione o canal que quer consultar nesta aba. O canal do vídeo aberto não define as métricas.'
-        : 'Conecte um canal do YouTube no SchizoSync para começar.';
-      return;
-    }
-    const current = linked.channels.find((channel) => channel.id === id);
-    if (!current?.allowed) {
-      status.textContent = current ? messages.plan : messages.missing;
-      return;
-    }
-    selectionOrigin.textContent = studio
-      ? 'Canal desta página do Studio'
-      : 'Canal escolhido nesta aba';
-    status.textContent = '';
-    query.hidden = false;
-    refresh.disabled = true;
-    const result = await send({ action: 'summary', channel: id, days: Number(period.value) });
-    if (!usable(ticket, url)) return;
-    refresh.disabled = false;
-    if (!result.ok || result.data?.id !== id) {
-      status.textContent = messages[result.reason] || messages.server;
-      return;
-    }
-    display(result.data);
   }
 
   function invalidate() {
     manual = '';
+    pending = false;
     requestOrder.cancel();
     resetMetrics();
     channelLabel.hidden = true;
@@ -350,26 +478,30 @@
     schedulePlacement();
     accountMenu = false;
     invalidate();
-    if (!panel.hidden && !document.hidden) void load();
+    void loadIfNeeded();
+  }
+
+  function detectAccount() {
+    if (document.hidden || location.hostname !== 'www.youtube.com') return;
+    const account = currentAccount();
+    const key = core.avatarKey(account.avatar);
+    if (key === accountIdentity) return;
+    accountIdentity = key;
+    accountMenu = false;
+    invalidate();
+    void loadIfNeeded();
   }
 
   function setOpen(open, restoreFocus = true) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    clearInterval(heartbeat);
     if (open) {
       accountMenu = false;
       changePage();
-      void load();
+      if (!summaryData) void loadIfNeeded();
       close.focus();
-      heartbeat = setInterval(() => {
-        changePage();
-        if (!document.hidden && !accountMenu) void load();
-      }, 60000);
-    } else {
-      requestOrder.cancel();
-      resetMetrics();
-      if (restoreFocus) toggle.focus();
+    } else if (restoreFocus) {
+      toggle.focus();
     }
   }
 
@@ -380,54 +512,55 @@
   });
   channelSelect.addEventListener('change', () => {
     manual = channelSelect.value;
+    const { avatar } = currentAccount();
+    void send({ action: 'tabChannel', avatar, channel: manual });
     void load();
   });
   period.addEventListener('change', () => void load());
   refresh.addEventListener('click', () => void load());
   configure.addEventListener('click', () => void send({ action: 'options' }));
-  window.addEventListener('yt-navigate-start', () => {
-    if (!panel.hidden) invalidate();
-    else manual = '';
-  });
+  window.addEventListener('yt-navigate-start', invalidate);
   window.addEventListener('yt-navigate-finish', () => {
     if (href !== location.href) changePage();
-    else if (!panel.hidden && !document.hidden) void load();
+    else if (!summaryData) void loadIfNeeded();
   });
   window.addEventListener('popstate', changePage);
   window.addEventListener('pageshow', changePage);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) invalidate();
-    else if (!panel.hidden && !accountMenu) void load();
+    else void loadIfNeeded();
   });
   document.addEventListener(
     'click',
     (event) => {
       if (!(event.target instanceof Element) || event.target === container) return;
-      if (
-        event.target.closest(
-          '#avatar-btn, ytd-account-item-renderer, ytd-multi-page-menu-renderer, ytcp-account-menu, ytcp-header #avatar',
-        )
-      ) {
+      if (event.target.closest('ytd-account-item-renderer, ytcp-account-menu')) {
         accountMenu = true;
+        const { avatar } = currentAccount();
+        void send({ action: 'tabChannel', avatar, channel: '' });
         invalidate();
-      } else if (accountMenu) {
+      } else if (event.target.closest('#avatar-btn, ytcp-header #avatar')) {
+        accountMenu = !accountMenu;
+        if (accountMenu) invalidate();
+        else void loadIfNeeded();
+      } else if (accountMenu && !event.target.closest('ytd-multi-page-menu-renderer')) {
         accountMenu = false;
-        if (!panel.hidden) void load();
-      } else if (!panel.hidden) {
+        void loadIfNeeded();
+      } else if (!panel.hidden && !accountMenu) {
         setOpen(false, false);
       }
     },
     true,
   );
-  extension.storage.onChanged.addListener((changes, area) => {
-    if (area !== 'local') return;
-    if (changes['schizosync-link']) {
-      invalidate();
-      if (!panel.hidden) void load();
-    }
-  });
   setInterval(() => {
     changePage();
-    if (placement === 'auto') schedulePlacement();
+    detectAccount();
+    if (placement === 'auto' && !document.hidden) schedulePlacement();
   }, 1000);
+  setInterval(() => void loadIfNeeded(), 300000);
+  accountIdentity = core.avatarKey(currentAccount().avatar);
+  void send({ action: 'preferences' }).then((result) => {
+    if (result.ok) applyPreferences(result);
+    else void loadIfNeeded();
+  });
 })();

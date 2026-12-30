@@ -99,6 +99,15 @@ public class OAuthTests
         RejectNextReport = false;
         return new(HttpStatusCode.Unauthorized);
       }
+      if (request.RequestUri.AbsolutePath.EndsWith("/channels") && reportQuery.TryGetValue("id", out var requestedChannels))
+      {
+        var items = requestedChannels.ToString().Split(',').Select(id => new
+        {
+          id,
+          snippet = new { thumbnails = new { @default = new { url = "https://yt3.ggpht.com/ytc/" + id } } }
+        }).ToArray();
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items }) };
+      }
       if (request.RequestUri.AbsolutePath.EndsWith("/userinfo"))
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner }) };
       if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
@@ -265,6 +274,12 @@ public class OAuthTests
     addon.DefaultRequestHeaders.Authorization = new("Bearer", token);
     var extensionChannels = (await addon.GetFromJsonAsync<JsonElement>("/extension/v1/channels")).GetProperty("channels");
     Assert.Equal(2, extensionChannels.GetArrayLength());
+    var identified = (await addon.GetFromJsonAsync<JsonElement>("/extension/v1/channels?identify=true")).GetProperty("channels");
+    foreach (var channel in identified.EnumerateArray())
+      if (channel.GetProperty("allowed").GetBoolean())
+        Assert.Equal("https://yt3.ggpht.com/ytc/" + channel.GetProperty("id").GetString(), channel.GetProperty("avatar").GetString());
+      else
+        Assert.Equal(JsonValueKind.Null, channel.GetProperty("avatar").ValueKind);
     var extensionRoute = "/extension/v1/channels/";
     Assert.Equal(HttpStatusCode.Unauthorized, (await addon.GetAsync("/api/workspace")).StatusCode);
     Assert.Equal(HttpStatusCode.BadRequest, (await addon.GetAsync(extensionRoute + "UCsecond/summary?days=8")).StatusCode);

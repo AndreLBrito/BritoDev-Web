@@ -1,7 +1,17 @@
 const extension = globalThis.browser || chrome;
 const core = globalThis.SchizoSyncExtension;
 const storageKey = 'schizosync-link';
-const placementKey = 'schizosync-placement';
+const preferenceKeys = ['schizosync-placement', 'schizosync-bar-metrics', 'schizosync-bar-channel'];
+
+async function preferences() {
+  const [placement, metrics, channel] = preferenceKeys;
+  const stored = await extension.storage.local.get(preferenceKeys);
+  return {
+    placement: stored[placement] || 'auto',
+    metrics: core.metricSelection(stored[metrics]),
+    channel: core.channelId(stored[channel]) ? stored[channel] : '',
+  };
+}
 
 if (extension.storage.local.setAccessLevel) {
   void extension.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
@@ -55,11 +65,24 @@ async function handle(message, sender) {
   const youtube = sender.frameId === 0 && !!sender.tab && core.youtubePage(sender.url);
   if ((!ownPage && !youtube) || !message || typeof message.action !== 'string')
     return { ok: false, reason: 'request' };
-  if (youtube && message.action === 'placement') {
-    const stored = await extension.storage.local.get(placementKey);
-    return { ok: true, placement: stored[placementKey] };
-  }
+  if (youtube && message.action === 'preferences') return { ok: true, ...(await preferences()) };
   const link = await getLink();
+  if (youtube && message.action === 'tabChannel') {
+    const key = 'channel:' + sender.tab.id;
+    if (!link || !message.avatar || core.avatarKey(message.avatar) === '')
+      return { ok: true, channel: '' };
+    if (message.channel === '') await extension.storage.session.remove(key);
+    else if (core.channelId(message.channel)) {
+      await extension.storage.session.set({
+        [key]: { avatar: core.avatarKey(message.avatar), channel: message.channel },
+      });
+    }
+    const saved = (await extension.storage.session.get(key))[key];
+    return {
+      ok: true,
+      channel: saved?.avatar === core.avatarKey(message.avatar) ? saved.channel : '',
+    };
+  }
 
   if (youtube && message.action === 'options') {
     await extension.runtime.openOptionsPage();
@@ -87,11 +110,16 @@ async function handle(message, sender) {
   const { origin, token } = link;
   if (message.action === 'disconnect' && ownPage) {
     const revoke = await api(origin, '/session', { method: 'DELETE', token });
-    await extension.storage.local.remove(storageKey);
+    await extension.storage.session.clear();
+    await extension.storage.local.remove([storageKey, 'schizosync-bar-channel']);
     return { ok: true, revoked: revoke.ok || revoke.reason === 'session' };
   }
   if (message.action === 'channels') {
-    const result = await api(origin, '/channels', { token });
+    const result = await api(
+      origin,
+      message.identify && youtube ? '/channels?identify=true' : '/channels',
+      { token },
+    );
     if (!result.ok) return result;
     if (!Array.isArray(result.data.channels)) return { ok: false, reason: 'server' };
     return {
@@ -128,16 +156,24 @@ extension.action.onClicked.addListener(() => {
 });
 
 extension.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes[placementKey]) return;
-  const placement = changes[placementKey].newValue;
-  void extension.tabs
-    .query({})
-    .then((tabs) =>
+  if (area !== 'local') return;
+  const linkChanged = Boolean(changes[storageKey]);
+  if (!linkChanged && !preferenceKeys.some((key) => changes[key])) return;
+  void Promise.all([extension.tabs.query({}), preferences()])
+    .then(([tabs, options]) =>
       Promise.allSettled(
         tabs.map((tab) =>
-          extension.tabs.sendMessage(tab.id, { action: 'placementChanged', placement }),
+          extension.tabs.sendMessage(tab.id, {
+            action: 'preferencesChanged',
+            options,
+            linkChanged,
+          }),
         ),
       ),
     )
     .catch(() => {});
+});
+
+extension.tabs.onRemoved.addListener((tabId) => {
+  void extension.storage.session.remove('channel:' + tabId).catch(() => {});
 });

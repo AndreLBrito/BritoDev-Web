@@ -173,16 +173,23 @@ public static class BrowserExtension
         .Select((channel, index) => new ChannelAccess(channel, index < maximum)).ToArray();
   }
 
-  private static async Task<IResult> List(HttpContext context, NpgsqlDataSource db, Channels channels, IConfiguration config, CancellationToken ct)
+  private static async Task<IResult> List(bool? identify, HttpContext context, NpgsqlDataSource db,
+      Channels channels, IConfiguration config, YouTubeDashboard youtube, CancellationToken ct)
   {
     var grant = await FindGrant(context, db, ct);
     if (grant == null) return Results.Unauthorized();
     if (!Enabled(config)) return Results.StatusCode(403);
     var allowed = await Allowed(grant, config, channels, ct);
+    if (identify == true)
+    {
+      var missing = allowed.Where(row => row.Allowed && row.Channel.Avatar is null).Take(50).Select(row => row.Channel).ToArray();
+      if (await youtube.RestoreAvatars(grant.Owner, missing, ct))
+        allowed = await Allowed(grant, config, channels, ct);
+    }
     return Results.Ok(new
     {
       expires = grant.Expires,
-      channels = allowed.Select(row => new { row.Channel.Id, row.Channel.Title, row.Allowed })
+      channels = allowed.Select(row => new { row.Channel.Id, row.Channel.Title, row.Channel.Avatar, row.Allowed })
     });
   }
 
@@ -202,10 +209,7 @@ public static class BrowserExtension
     var item = channelData.GetProperty("items")[0];
     if (item.GetProperty("id").GetString() != channel) return Results.Conflict(new { code = "channel_mismatch" });
     var snippet = item.GetProperty("snippet");
-    string? avatar = null;
-    if (snippet.TryGetProperty("thumbnails", out var images) &&
-        images.TryGetProperty("default", out var thumbnail) && thumbnail.TryGetProperty("url", out var image))
-      avatar = image.GetString();
+    var avatar = GoogleClient.Avatar(snippet);
 
     var now = DateTimeOffset.UtcNow;
     var yesterday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(now, "America/Los_Angeles").Date).AddDays(-1);

@@ -8,8 +8,16 @@ runInNewContext(
   readFileSync(new URL('../extensions/schizosync/core.js', import.meta.url), 'utf8'),
   context,
 );
-const { studioChannel, youtubePage, backendOrigin, avatarAddress, requests } =
-  context.SchizoSyncExtension;
+const {
+  studioChannel,
+  youtubePage,
+  backendOrigin,
+  avatarAddress,
+  avatarChannel,
+  accountChannel,
+  metricSelection,
+  requests,
+} = context.SchizoSyncExtension;
 const channel = 'UCabcdefghijklmnopqrstuv';
 
 test('o canal do vídeo ou da página pública não vira canal ativo', () => {
@@ -47,4 +55,20 @@ test('endereço HTTPS e imagens usam origens validadas', () => {
   assert.equal(avatarAddress('https://yt3.ggpht.com/sample'), 'https://yt3.ggpht.com/sample');
   assert.equal(avatarAddress('https://yt3.ggpht.com.example/sample'), '');
   assert.equal(avatarAddress('data:image/png;base64,AAAA'), '');
+});
+
+test('reconhece somente o avatar de um único canal autorizado, independentemente do tamanho da imagem', () => {
+  const avatar = 'https://yt3.ggpht.com/ytc/picture=s88-c-k';
+  const sameAvatar = 'https://yt3.googleusercontent.com/ytc/picture=s32-c-k';
+  const channels = [{ id: channel, avatar }];
+  assert.equal(avatarChannel(sameAvatar, channels), channel);
+  assert.equal(avatarChannel(sameAvatar, [...channels, { id: 'duplicate', avatar }]), '');
+  assert.equal(avatarChannel('https://yt3.googleusercontent.com/a/shared', channels), '');
+  assert.equal(accountChannel('https://www.youtube.com/channel/' + channel), channel);
+  assert.equal(accountChannel('https://www.youtube.com/watch?channel=' + channel), '');
+});
+
+test('só aceita métricas configuráveis na barra', () => {
+  assert.deepEqual(Array.from(metricSelection(['likes', 'fake', 'likes'])), ['likes']);
+  assert.deepEqual(Array.from(metricSelection([])), []);
 });

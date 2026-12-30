@@ -39,6 +39,12 @@
       <section id="connected" hidden>
         <p id="connection"></p>
         <p id="channels"></p>
+        <label>
+          Canal padrão no YouTube
+          <select id="bar-channel">
+            <option value="">Escolher em cada aba</option>
+          </select>
+        </label>
         <a id="dashboard" target="_blank" rel="noopener">Abrir painel ↗</a>
         <button id="disconnect" type="button">Desvincular</button>
       </section>
@@ -50,6 +56,9 @@
           <option value="right">Canto inferior direito</option>
         </select>
       </label>
+      <fieldset id="bar-metrics">
+        <legend>Métricas na barra</legend>
+      </fieldset>
       <p id="status" role="status"></p>
     </main>
   </body>
