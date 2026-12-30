@@ -81,11 +81,18 @@ public class OAuthTests
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
       var reportQuery = QueryHelpers.ParseQuery(request.RequestUri.Query);
       if (request.RequestUri.AbsolutePath.EndsWith("/reports") &&
-          reportQuery.TryGetValue("metrics", out var metric) && metric == "views" &&
+          reportQuery.TryGetValue("metrics", out var metric) &&
           reportQuery.TryGetValue("dimensions", out var dimension) && dimension == "day")
       {
         var date = reportQuery["endDate"].ToString();
-        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { rows = new object[][] { [date, 321] } }) };
+        object[] row = metric.ToString() switch
+        {
+          "views" => [date, 321],
+          "views,estimatedMinutesWatched,likes,subscribersGained,subscribersLost" => [date, 321, 180, 12, 3, 5],
+          _ => []
+        };
+        if (row.Length > 0)
+          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { rows = new[] { row } }) };
       }
       if (RejectNextReport && request.RequestUri.AbsolutePath.EndsWith("/reports"))
       {
@@ -273,6 +280,12 @@ public class OAuthTests
     var summary = await addon.GetFromJsonAsync<JsonElement>(extensionRoute + metricChannel + "/summary?days=7");
     Assert.Equal(metricChannel, summary.GetProperty("id").GetString());
     Assert.Equal(321, summary.GetProperty("views").GetInt64());
+    Assert.Equal(180, summary.GetProperty("watchMinutes").GetInt64());
+    Assert.Equal(12, summary.GetProperty("likes").GetInt64());
+    Assert.Equal(-2, summary.GetProperty("netSubscribers").GetInt64());
+    var daily = Assert.Single(summary.GetProperty("dailyViews").EnumerateArray());
+    Assert.Equal(321, daily.GetProperty("views").GetInt64());
+    Assert.Equal(summary.GetProperty("requestedEnd").GetString(), daily.GetProperty("day").GetString());
     Assert.Equal(summary.GetProperty("requestedEnd").GetString(), summary.GetProperty("processedUntil").GetString());
     google.Channel = "UCsecond";
     string? mediaUrl = null;

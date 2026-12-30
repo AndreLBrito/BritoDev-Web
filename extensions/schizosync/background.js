@@ -1,6 +1,7 @@
 const extension = globalThis.browser || chrome;
 const core = globalThis.SchizoSyncExtension;
 const storageKey = 'schizosync-link';
+const placementKey = 'schizosync-placement';
 
 if (extension.storage.local.setAccessLevel) {
   void extension.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' }).catch(() => {});
@@ -54,6 +55,10 @@ async function handle(message, sender) {
   const youtube = sender.frameId === 0 && !!sender.tab && core.youtubePage(sender.url);
   if ((!ownPage && !youtube) || !message || typeof message.action !== 'string')
     return { ok: false, reason: 'request' };
+  if (youtube && message.action === 'placement') {
+    const stored = await extension.storage.local.get(placementKey);
+    return { ok: true, placement: stored[placementKey] };
+  }
   const link = await getLink();
 
   if (youtube && message.action === 'options') {
@@ -116,4 +121,23 @@ async function handle(message, sender) {
 extension.runtime.onMessage.addListener((message, sender, reply) => {
   void handle(message, sender).then(reply, () => reply({ ok: false, reason: 'server' }));
   return true;
+});
+
+extension.action.onClicked.addListener(() => {
+  void extension.runtime.openOptionsPage();
+});
+
+extension.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[placementKey]) return;
+  const placement = changes[placementKey].newValue;
+  void extension.tabs
+    .query({})
+    .then((tabs) =>
+      Promise.allSettled(
+        tabs.map((tab) =>
+          extension.tabs.sendMessage(tab.id, { action: 'placementChanged', placement }),
+        ),
+      ),
+    )
+    .catch(() => {});
 });

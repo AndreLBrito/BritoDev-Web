@@ -214,20 +214,22 @@ public static class BrowserExtension
     {
       ["startDate"] = requestedStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
       ["endDate"] = yesterday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-      ["metrics"] = "views",
+      ["metrics"] = "views,estimatedMinutesWatched,likes,subscribersGained,subscribersLost",
       ["dimensions"] = "day",
       ["sort"] = "day"
     });
     var reports = await youtube.Read(grant.Owner, channel, "reports", query, ct);
     if (!TryValue(reports, out var reportData)) return reports;
-    var processed = new List<(DateOnly Day, long Views)>();
+    var processed = new List<(DateOnly Day, long Views, long WatchMinutes, long Likes, long NetSubscribers)>();
     if (reportData.TryGetProperty("rows", out var rows) && rows.ValueKind == JsonValueKind.Array)
       foreach (var row in rows.EnumerateArray())
-        if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() == 2 &&
+        if (row.ValueKind == JsonValueKind.Array && row.GetArrayLength() == 6 &&
             row[0].ValueKind == JsonValueKind.String && DateOnly.TryParseExact(row[0].GetString(), "yyyy-MM-dd", out var day) &&
-            day >= requestedStart && day <= yesterday && row[1].ValueKind == JsonValueKind.Number &&
-            row[1].TryGetInt64(out var views) && views >= 0)
-          processed.Add((day, views));
+            day >= requestedStart && day <= yesterday &&
+            TryMetric(row[1], out var views) && TryMetric(row[2], out var watchMinutes) &&
+            TryMetric(row[3], out var likes) && TryMetric(row[4], out var gained) &&
+            TryMetric(row[5], out var lost))
+          processed.Add((day, views, watchMinutes, likes, gained - lost));
 
     return Results.Ok(new
     {
@@ -240,8 +242,18 @@ public static class BrowserExtension
       processedFrom = processed.Count > 0 ? processed.Min(row => row.Day) : (DateOnly?)null,
       processedUntil = processed.Count > 0 ? processed.Max(row => row.Day) : (DateOnly?)null,
       views = processed.Count > 0 ? processed.Sum(row => row.Views) : (long?)null,
+      watchMinutes = processed.Count > 0 ? processed.Sum(row => row.WatchMinutes) : (long?)null,
+      likes = processed.Count > 0 ? processed.Sum(row => row.Likes) : (long?)null,
+      netSubscribers = processed.Count > 0 ? processed.Sum(row => row.NetSubscribers) : (long?)null,
+      dailyViews = processed.OrderBy(row => row.Day).Select(row => new { day = row.Day, views = row.Views }),
       checkedAt = now
     });
+  }
+
+  private static bool TryMetric(JsonElement value, out long metric)
+  {
+    metric = 0;
+    return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out metric) && metric >= 0;
   }
 
   private static bool TryValue(IResult result, out JsonElement data)

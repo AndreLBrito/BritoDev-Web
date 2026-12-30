@@ -10,6 +10,7 @@ const channels = document.querySelector('#channels');
 const dashboard = document.querySelector('#dashboard');
 const status = document.querySelector('#status');
 const pair = document.querySelector('#pair');
+const pairCode = document.querySelector('#pair-code');
 const disconnect = document.querySelector('#disconnect');
 
 async function send(message) {
@@ -46,20 +47,98 @@ async function initialize() {
     ? current.channels.filter((channel) => channel.allowed).length +
       ' canais disponíveis para consulta.'
     : current.reason === 'session'
-      ? 'O vínculo expirou ou foi revogado. Desvincule e gere um novo código.'
+      ? 'O vínculo expirou ou foi revogado. Desvincule e vincule novamente.'
       : 'O painel não pôde confirmar os canais agora.';
 }
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
+function readApprovedCode(expectedUrl) {
+  if (location.href !== expectedUrl) return null;
+  const issue = document.querySelector('#issue');
+  const label = document.querySelector('#code-label');
+  const field = document.querySelector('#code');
+  if (!issue || !label || !field) return null;
+  issue.textContent = 'Autorizar extensão';
+  if (issue.previousElementSibling?.matches('p')) {
+    issue.previousElementSibling.textContent =
+      'Autorize a extensão a consultar as métricas dos seus canais vinculados, usando esta sessão do SchizoSync.';
+  }
+
+  return new Promise((resolve) => {
+    const observer = new MutationObserver(read);
+    const timeout = setTimeout(() => finish(null), 5 * 60 * 1000);
+
+    function finish(value) {
+      observer.disconnect();
+      clearTimeout(timeout);
+      resolve(value);
+    }
+
+    function read() {
+      if (label.hidden || !/^[A-Za-z0-9_-]{22}$/.test(field.value)) return;
+      label.hidden = true;
+      const result = document.querySelector('#result');
+      if (result) result.textContent = 'Concluindo o vínculo com a extensão…';
+      finish(field.value);
+    }
+
+    observer.observe(label, { attributeFilter: ['hidden'] });
+    read();
+  });
+}
+
+function waitForApproval(tabId, url) {
+  return new Promise((resolve) => {
+    let reading = false;
+    const timeout = setTimeout(() => finish(null), 5 * 60 * 1000);
+
+    function finish(value) {
+      clearTimeout(timeout);
+      extension.tabs.onUpdated.removeListener(onUpdated);
+      extension.tabs.onRemoved.removeListener(onRemoved);
+      resolve(value);
+    }
+
+    async function check(tab) {
+      if (reading || tab.status !== 'complete' || tab.url !== url) return;
+      reading = true;
+      try {
+        const [result] = await extension.scripting.executeScript({
+          target: { tabId },
+          func: readApprovedCode,
+          args: [url],
+        });
+        finish(result?.result ?? null);
+      } catch {
+        finish(null);
+      }
+    }
+
+    function onUpdated(id, change, tab) {
+      if (id === tabId && change.status === 'complete') void check(tab);
+    }
+
+    function onRemoved(id) {
+      if (id === tabId) finish(null);
+    }
+
+    extension.tabs.onUpdated.addListener(onUpdated);
+    extension.tabs.onRemoved.addListener(onRemoved);
+    void extension.tabs.get(tabId).then(check, () => finish(null));
+  });
+}
+
+async function link(manual = false) {
   const origin = core.backendOrigin(input.value);
-  const value = code.value.trim();
-  if (!origin || !/^[A-Za-z0-9_-]{22}$/.test(value)) {
-    status.textContent = 'Confira o endereço HTTPS e o código gerado no painel.';
+  let value = manual ? code.value.trim() : '';
+  if (!origin || (manual && !/^[A-Za-z0-9_-]{22}$/.test(value))) {
+    status.textContent = manual
+      ? 'Confira o endereço HTTPS e o código gerado no painel.'
+      : 'Confira o endereço HTTPS do SchizoSync.';
     return;
   }
-  pair.disabled = true;
+  pair.disabled = pairCode.disabled = true;
   status.textContent = '';
+  let approvalTab;
   try {
     const allowed = await extension.permissions.request({
       origins: ['https://' + new URL(origin).hostname + '/*'],
@@ -68,23 +147,43 @@ form.addEventListener('submit', async (event) => {
       status.textContent = 'Para vincular, permita o acesso ao endereço do SchizoSync.';
       return;
     }
+    const url = origin + '/extensao/vincular';
+    if (!manual) {
+      approvalTab = await extension.tabs.create({ url });
+      status.textContent = 'Confirme o vínculo na aba do SchizoSync.';
+      value = await waitForApproval(approvalTab.id, url);
+      if (!value) {
+        status.textContent = 'Autorização não concluída. Tente novamente ou use um código.';
+        return;
+      }
+    }
     const result = await send({ action: 'pair', origin, code: value });
     if (!result.ok) {
       status.textContent =
         result.reason === 'session'
-          ? 'Código expirado, usado ou inválido. Gere outro no painel.'
-          : 'Confira se o SchizoSync está aberto e se o endereço e o certificado funcionam no navegador.';
+          ? 'Autorização expirada ou já usada. Tente vincular novamente.'
+          : 'Confira se o SchizoSync está aberto e se o certificado funciona no navegador.';
       return;
     }
     code.value = '';
     status.textContent = 'Extensão vinculada. Abra o YouTube ou o YouTube Studio.';
     await initialize();
+    if (approvalTab) {
+      const tab = await extension.tabs.get(approvalTab.id).catch(() => null);
+      if (tab?.url === url) await extension.tabs.remove(approvalTab.id).catch(() => {});
+    }
   } catch {
-    status.textContent = 'O navegador não conseguiu solicitar a permissão do endereço.';
+    status.textContent = 'Não foi possível abrir a autorização. Tente novamente ou use um código.';
   } finally {
-    pair.disabled = false;
+    pair.disabled = pairCode.disabled = false;
   }
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  void link();
 });
+pairCode.addEventListener('click', () => void link(true));
 
 disconnect.addEventListener('click', async () => {
   disconnect.disabled = true;
@@ -96,5 +195,15 @@ disconnect.addEventListener('click', async () => {
       : 'Vínculo local removido. Para revogar no servidor, acesse a página de vínculo no SchizoSync.'
     : 'Não foi possível desvincular. Tente novamente.';
   await initialize();
+});
+const placement = document.querySelector('#placement');
+const placementKey = 'schizosync-placement';
+void extension.storage.local.get(placementKey).then((saved) => {
+  placement.value = saved[placementKey] || 'auto';
+});
+placement.addEventListener('change', () => {
+  void extension.storage.local.set({ [placementKey]: placement.value }).catch(() => {
+    status.textContent = 'Não foi possível salvar a posição.';
+  });
 });
 void initialize();

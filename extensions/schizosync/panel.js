@@ -9,20 +9,27 @@
   const shadow = container.attachShadow({ mode: 'closed' });
   const style = document.createElement('style');
   style.textContent = `
-    :host{all:initial;position:fixed;inset:auto 20px 20px auto;z-index:2147483000;color-scheme:dark;color:#f1f5ff;font:14px/1.45 system-ui,sans-serif;direction:ltr}
-    *{box-sizing:border-box} [hidden]{display:none!important} a{color:#d6fc54}
-    button,select{font:inherit;color:inherit;background:#222b43;border:1px solid #495777;border-radius:9px;padding:7px 10px;max-width:100%}
+    :host{all:initial;position:fixed;inset:auto 14px 14px auto;z-index:2147483000;color-scheme:dark;color:#f1f5ff;font:13px/1.4 system-ui,sans-serif;direction:ltr}
+    :host([data-placement="header"]){inset:var(--top) auto auto var(--left)}
+    :host([data-placement="left"]){inset:auto auto 14px 14px}
+    *{box-sizing:border-box} [hidden]{display:none!important} a{color:#dbf5a5}
+    button,select{font:inherit;color:inherit;background:#24282c;border:1px solid #454a50;border-radius:7px;padding:5px 8px;max-width:100%}
     button{cursor:pointer} button:disabled{cursor:default;opacity:.55}
-    :focus-visible{outline:2px solid #d6fc54;outline-offset:2px}
-    .launcher{display:flex;align-items:center;gap:7px;background:#141c30;border:1px solid #d6fc54;color:#e1ff8c;box-shadow:0 6px 24px #0006}
-    .panel{position:absolute;inset:auto 0 46px auto;width:min(340px,calc(100vw - 32px));max-height:min(540px,calc(100dvh - 84px));overflow:auto;
-      border:1px solid #495777;border-radius:16px;background:#141c30;box-shadow:0 15px 45px #0008;padding:14px}
-    .header,.actions,.identity{display:flex;align-items:center;gap:8px;min-width:0}.header{justify-content:space-between}
-    h2,p{margin:0}h2{font-size:1rem}.identity{margin-top:8px}.identity strong{overflow-wrap:anywhere}
-    .avatar{height:32px;width:32px;border-radius:50%}.muted{font-size:.86em;color:#becbea}.metric{font-size:1.55rem;color:#e1ff8c;font-weight:700}
-    .body{display:grid;gap:9px;margin-top:9px}.actions{justify-content:space-between;flex-wrap:wrap}
-    label{display:grid;gap:4px}select{width:100%;text-overflow:ellipsis}footer{margin-top:10px}
-    @media(max-width:500px){:host{inset:auto 14px 14px auto}}
+    :focus-visible{outline:2px solid #d5f78a;outline-offset:2px}
+    .launcher{display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:9px;background:#202326;border-color:#474d51}
+    .launcher:is(:hover,[aria-expanded="true"]){border-color:#a8c274}
+    .panel{position:absolute;inset:auto 0 40px auto;width:min(310px,calc(100vw - 28px));max-height:min(520px,calc(100dvh - 86px));overflow:auto;
+      border:1px solid #3d4247;border-radius:12px;background:#191c1f;box-shadow:0 8px 24px #0006;padding:12px}
+    :host([data-placement="left"]) .panel{inset:auto auto 40px 0}
+    :host([data-placement="header"]) .panel{inset:40px auto auto 0;width:min(310px,calc(100vw - var(--left) - 12px))}
+    .header,.actions,.identity{display:flex;align-items:center;gap:7px;min-width:0}.header,.actions{justify-content:space-between}
+    h2,p,dl,dd{margin:0}h2{font-size:1rem}.identity strong{overflow-wrap:anywhere}
+    .avatar{height:23px;width:23px;border-radius:50%}.muted,dt{font-size:.85em;color:#b9c0c6}.metric{font-size:1.25rem;color:#e0f4b4;font-weight:650}
+    .body{display:grid;gap:8px;margin-top:8px}.body .body{margin:0}.actions{flex-wrap:wrap}
+    dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-block:1px solid #383d42;padding-block:8px}
+    dt{overflow-wrap:anywhere}.actions label{display:flex;align-items:center;gap:6px}
+    label{display:grid;gap:4px}select{text-overflow:ellipsis}footer{margin-top:9px}
+    details summary{cursor:pointer}.history{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:6px}
   `;
   shadow.append(style);
 
@@ -39,7 +46,9 @@
   icon.src = extension.runtime.getURL('icon.png');
   icon.alt = '';
   icon.width = icon.height = 20;
-  toggle.append(icon, 'SchizoSync');
+  toggle.append(icon);
+  toggle.setAttribute('aria-label', 'SchizoSync');
+  toggle.title = 'SchizoSync';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'schizosync-panel');
   const panel = node('section', '', 'panel');
@@ -47,7 +56,8 @@
   panel.id = 'schizosync-panel';
   panel.setAttribute('aria-label', 'SchizoSync');
   const heading = node('div', '', 'header');
-  const close = node('button', 'Fechar');
+  const close = node('button', '×');
+  close.setAttribute('aria-label', 'Fechar');
   heading.append(node('h2', 'Métricas do canal'), close);
   const status = node('p', '', 'muted');
   status.setAttribute('role', 'status');
@@ -74,6 +84,68 @@
   panel.append(heading, body, footer);
   shadow.append(toggle, panel);
   document.body.append(container);
+
+  let placement = 'auto';
+  let placementFrame = 0;
+
+  function headerPosition() {
+    if (innerWidth < 720) return null;
+    const header = document.querySelector(
+      location.hostname === 'studio.youtube.com' ? 'ytcp-header' : 'ytd-masthead',
+    );
+    const mark = header?.querySelector(
+      '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer',
+    );
+    const logo = mark?.closest('a, button') || mark;
+    if (!logo) return null;
+    const bounds = logo.getBoundingClientRect();
+    const left = Math.ceil(bounds.right + 10);
+    const top = Math.round(bounds.top + (bounds.height - 32) / 2);
+    if (!bounds.width || !bounds.height || left + 322 > innerWidth || top < 4) return null;
+    for (const x of [left, left + 16, left + 31]) {
+      for (const y of [top, top + 16, top + 31]) {
+        const item = document.elementsFromPoint(x, y).find((element) => element !== container);
+        if (
+          !item ||
+          !header.contains(item) ||
+          item.closest(
+            'button, a, input, select, [role="button"], [role="search"], #search, #center, #end',
+          )
+        ) {
+          return null;
+        }
+      }
+    }
+    return { left, top };
+  }
+
+  function updatePlacement() {
+    const header = placement === 'auto' ? headerPosition() : null;
+    container.dataset.placement = header ? 'header' : placement === 'left' ? 'left' : 'right';
+    if (header) {
+      container.style.setProperty('--left', header.left + 'px');
+      container.style.setProperty('--top', header.top + 'px');
+    }
+  }
+
+  function schedulePlacement() {
+    cancelAnimationFrame(placementFrame);
+    placementFrame = requestAnimationFrame(updatePlacement);
+  }
+
+  void send({ action: 'placement' }).then((result) => {
+    if (result.ok) {
+      placement = result.placement || 'auto';
+      schedulePlacement();
+    }
+  });
+  extension.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id !== extension.runtime.id || message?.action !== 'placementChanged') return;
+    placement = message.placement || 'auto';
+    schedulePlacement();
+  });
+  window.addEventListener('resize', schedulePlacement);
+  window.addEventListener('yt-navigate-finish', schedulePlacement);
 
   let href = location.href;
   let manual = '';
@@ -127,35 +199,72 @@
       timeStyle: 'short',
     }).format(new Date(data.checkedAt));
     metrics.replaceChildren(identity);
-    if (data.views !== null && data.processedFrom && data.processedUntil) {
+    if (Number.isFinite(data.views) && data.processedFrom && data.processedUntil) {
+      const number = new Intl.NumberFormat('pt-BR');
+      const formatHours = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+      const totals = node('dl');
+      const pairs = [
+        ['Visualizações', number.format(data.views)],
+        [
+          'Horas assistidas',
+          Number.isFinite(data.watchMinutes) ? formatHours.format(data.watchMinutes / 60) : null,
+        ],
+        [
+          'Inscritos líquidos',
+          Number.isFinite(data.netSubscribers)
+            ? new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero' }).format(
+                data.netSubscribers,
+              )
+            : null,
+        ],
+        ['Curtidas', Number.isFinite(data.likes) ? number.format(data.likes) : null],
+      ];
+      for (const [label, value] of pairs) {
+        if (value === null) continue;
+        const stat = node('div');
+        stat.append(node('dt', label), node('dd', value, 'metric'));
+        totals.append(stat);
+      }
       metrics.append(
-        node('strong', new Intl.NumberFormat('pt-BR').format(data.views), 'metric'),
+        totals,
         node(
           'p',
-          'Visualizações nos dias processados, de ' +
+          'Dados processados de ' +
             date(data.processedFrom) +
             ' a ' +
             date(data.processedUntil) +
-            '.',
+            ' (Pacífico).',
           'muted',
         ),
       );
-    } else
+      if (Array.isArray(data.dailyViews) && data.dailyViews.length) {
+        const history = node('details');
+        const rows = node('div', '', 'history');
+        history.append(node('summary', 'Visualizações por dia'), rows);
+        for (const day of data.dailyViews) {
+          rows.append(node('span', date(day.day)), node('strong', number.format(day.views)));
+        }
+        metrics.append(history);
+      }
+    } else {
       metrics.append(
-        node('p', 'O YouTube Analytics ainda não retornou dias processados nesse período.'),
+        node('p', 'O YouTube Analytics ainda está processando os dados desse período.'),
       );
-    metrics.append(
+    }
+    const details = node('details', '', 'muted');
+    details.append(
+      node('summary', 'Sobre esta consulta'),
       node(
         'p',
         'Período consultado: ' +
           date(data.requestedStart) +
           ' a ' +
           date(data.requestedEnd) +
-          ' (horário do Pacífico).',
-        'muted',
+          ' (Pacífico).',
       ),
-      node('p', 'Última consulta: ' + consulted, 'muted'),
+      node('p', 'Última consulta: ' + consulted),
     );
+    metrics.append(details);
   }
 
   function usable(ticket, url) {
@@ -238,12 +347,13 @@
   function changePage() {
     if (href === location.href) return;
     href = location.href;
+    schedulePlacement();
     accountMenu = false;
     invalidate();
     if (!panel.hidden && !document.hidden) void load();
   }
 
-  function setOpen(open) {
+  function setOpen(open, restoreFocus = true) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
     clearInterval(heartbeat);
@@ -259,7 +369,7 @@
     } else {
       requestOrder.cancel();
       resetMetrics();
-      toggle.focus();
+      if (restoreFocus) toggle.focus();
     }
   }
 
@@ -303,15 +413,21 @@
       } else if (accountMenu) {
         accountMenu = false;
         if (!panel.hidden) void load();
+      } else if (!panel.hidden) {
+        setOpen(false, false);
       }
     },
     true,
   );
   extension.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes['schizosync-link']) {
+    if (area !== 'local') return;
+    if (changes['schizosync-link']) {
       invalidate();
       if (!panel.hidden) void load();
     }
   });
-  setInterval(changePage, 750);
+  setInterval(() => {
+    changePage();
+    if (placement === 'auto') schedulePlacement();
+  }, 1000);
 })();

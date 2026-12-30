@@ -2,12 +2,11 @@
   "manifest_version": 3,
   "name": "SchizoSync no YouTube",
   "description": "Consulte métricas dos canais autorizados no SchizoSync dentro do YouTube.",
-  "version": "0.1.0",
-  "permissions": ["storage"],
+  "version": "0.1.1",
+  "permissions": ["storage", "scripting"],
   "optional_host_permissions": ["https://*/*"],
   "action": {
     "default_title": "SchizoSync",
-    "default_popup": "options.html",
     "default_icon": "icon.png"
   },
   "icons": { "128": "icon.png" },

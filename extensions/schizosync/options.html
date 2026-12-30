@@ -25,12 +25,16 @@
             autocomplete="off"
           />
         </label>
-        <a id="open-pairing" target="_blank" rel="noopener">Gerar código no SchizoSync ↗</a>
-        <label
-          >Código de vínculo
-          <input id="code" required maxlength="22" spellcheck="false" autocomplete="off" />
-        </label>
-        <button id="pair" type="submit">Vincular extensão</button>
+        <button id="pair" type="submit">Vincular ao SchizoSync</button>
+        <details>
+          <summary>Usar um código de vínculo</summary>
+          <a id="open-pairing" target="_blank" rel="noopener">Gerar código no SchizoSync ↗</a>
+          <label
+            >Código de vínculo
+            <input id="code" maxlength="22" spellcheck="false" autocomplete="off" />
+          </label>
+          <button id="pair-code" type="button">Vincular com código</button>
+        </details>
       </form>
       <section id="connected" hidden>
         <p id="connection"></p>
@@ -38,6 +42,14 @@
         <a id="dashboard" target="_blank" rel="noopener">Abrir painel ↗</a>
         <button id="disconnect" type="button">Desvincular</button>
       </section>
+      <label class="placement">
+        Posição no YouTube
+        <select id="placement">
+          <option value="auto">Automática · ao lado do logo quando couber</option>
+          <option value="left">Canto inferior esquerdo</option>
+          <option value="right">Canto inferior direito</option>
+        </select>
+      </label>
       <p id="status" role="status"></p>
     </main>
   </body>
