@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.StaticFiles;
@@ -8,6 +9,7 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
+SessionProtection.Configure(builder);
 var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string.IsNullOrWhiteSpace(config["Google:ClientId"]);
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
@@ -25,9 +27,9 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
       o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
       o.Cookie.SameSite = SameSiteMode.Lax;
       o.SlidingExpiration = false;
-      o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext);
+      o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext, c.Properties.ExpiresUtc!.Value);
       o.Events.OnValidatePrincipal = WorkspaceApi.Validate;
-      o.ExpireTimeSpan = TimeSpan.FromDays(14);
+      o.ExpireTimeSpan = WorkspaceApi.SessionLifetime;
       o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     });
 
@@ -100,6 +102,8 @@ if (ready)
           return;
         }
         if (string.IsNullOrWhiteSpace(c.RefreshToken)) throw new InvalidOperationException();
+        if (c.Properties.Items.TryGetValue("channel", out var reconnect) && reconnect != result.Channel.Id)
+          throw new InvalidOperationException("channel_mismatch");
         await services.GetRequiredService<Channels>().Save(owner, result.Channel, c.RefreshToken, ct); services.GetRequiredService<IMemoryCache>().Remove((owner, result.Channel.Id));
       };
       if (link) o.Events.OnTicketReceived = c =>
@@ -117,7 +121,11 @@ if (ready)
           ? "correlation_failed" : "authorization_failed";
         c.HttpContext.RequestServices.GetRequiredService<DiagnosticLog>().Write(
             "api", publishing ? "youtube.publish.permission" : "oauth." + scheme, category, trace: c.HttpContext.TraceIdentifier);
-        c.Response.Redirect(link ? "/authorization-error" : "/?error=oauth");
+        c.Response.Redirect(link
+            ? c.Failure?.Message.Contains("channel_mismatch", StringComparison.Ordinal) == true
+                ? "/authorization-error?reason=channel"
+                : "/authorization-error"
+            : "/?error=oauth");
         return Task.CompletedTask;
       };
     });
@@ -197,11 +205,26 @@ app.MapGet("/", (HttpContext c) => Results.Content(
     (!ready ? "Configure Google:ClientSecret no User Secrets." : c.User.Identity?.IsAuthenticated == true ?
     "<a href='/pt-br/social-manager/#youtube'>Painel</a> · <a href='/connect'>Conectar canal do YouTube</a> · <a href='/api/channels'>Canais</a>" :
     "<a href='/login'>Entrar com Google</a>"), "text/html"));
-app.MapGet("/authorization-error", () => Results.Content("<meta charset=utf-8><p>Autorização não concluída. Confira a conta, o canal e as permissões.</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>", "text/html"));
+app.MapGet("/authorization-error", (string? reason) => Results.Content(
+    "<meta charset=utf-8><p>" + (reason == "channel"
+        ? "O canal escolhido é diferente do canal que você tentou reconectar. Escolha a identidade correta no Google."
+        : "Autorização não concluída. Confira a conta, o canal e as permissões.") +
+    "</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>",
+    "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
 app.MapGet("/login", () => ready ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/pt-br/social-manager/#youtube" }, ["login"]) : Results.StatusCode(503));
-app.MapGet("/connect", (ClaimsPrincipal user) => ready ? Results.Challenge(
-    new AuthenticationProperties { RedirectUri = "/", Items = { ["owner"] = Owner(user) } }, ["youtube"]) : Results.StatusCode(503)).RequireAuthorization();
+app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
+{
+  if (!ready) return Results.StatusCode(503);
+  var owner = Owner(user);
+  var properties = new AuthenticationProperties { RedirectUri = "/", Items = { ["owner"] = owner } };
+  if (channel != null)
+  {
+    if (!(await channels.List(owner, ct)).Any(row => row.Id == channel)) return Results.NotFound();
+    properties.Items["channel"] = channel;
+  }
+  return Results.Challenge(properties, ["youtube"]);
+}).RequireAuthorization();
 var api = app.MapGroup("/api").RequireAuthorization();
 WorkspaceApi.Map(api);
 DiagnosticLog.Map(api);
@@ -214,16 +237,17 @@ api.MapGet("/channels/{id}/youtube/{resource}", (string id, string resource, Cla
 api.MapDelete("/channels/{id}", async (string id, ClaimsPrincipal user, Channels store, IMemoryCache cache, CancellationToken ct) => { cache.Remove((Owner(user), id)); cache.Remove(("publish", Owner(user), id)); return await store.Remove(Owner(user), id, ct) ? Results.NoContent() : Results.NotFound(); });
 api.MapGet("/channels/{id}/statistics", async (string id, ClaimsPrincipal user, Channels store, GoogleClient google, CancellationToken ct) =>
 {
-  var refresh = await store.Read(Owner(user), id, ct);
-  if (refresh == null) return Results.NotFound();
   if (!ready) return Results.StatusCode(503);
   try
   {
+    var refresh = await store.Read(Owner(user), id, ct);
+    if (refresh == null) return Results.NotFound();
     var token = await google.Renew(refresh, ct);
     if (token == null) return Results.Conflict(new { code = "reconnect" });
     var result = await google.Mine(token, ct);
     return result.Channel.Id == id ? Results.Ok(result.Statistics) : Results.Conflict(new { code = "channel_mismatch" });
   }
+  catch (CryptographicException) { return Results.Conflict(new { code = "grant_unreadable" }); }
   catch (HttpRequestException) { return Results.StatusCode(502); }
 });
 app.Run();

@@ -954,7 +954,25 @@ export class Youtube implements OnDestroy, OnChanges {
         'Check your session and connection.',
         'Comprueba la sesión y la conexión.',
       );
-    if (/^(API )?401/.test(msg))
+    if (msg === 'workspace_session')
+      return this.l(
+        'A sessão do SchizoSync encerrou. Entre na conta do aplicativo para acessar seus canais.',
+        'Your SchizoSync session ended. Sign in to the app to access your channels.',
+        'La sesión de SchizoSync terminó. Inicia sesión en la aplicación para acceder a tus canales.',
+      );
+    if (msg === 'grant_unreadable')
+      return this.l(
+        'Não foi possível recuperar a autorização salva. Reconecte somente este canal.',
+        'The saved authorization could not be recovered. Reconnect this channel.',
+        'No se pudo recuperar la autorización guardada. Vuelve a conectar este canal.',
+      );
+    if (msg === 'channel_mismatch')
+      return this.l(
+        'O Google retornou outro canal. Reconecte escolhendo a identidade deste canal.',
+        'Google returned a different channel. Reconnect using this channel’s identity.',
+        'Google devolvió otro canal. Conecta de nuevo con la identidad de este canal.',
+      );
+    if (msg === 'reconnect' || /^(API )?401/.test(msg))
       return this.l(
         'Acesso expirado ou revogado. Reconecte o canal.',
         'Access expired or revoked. Reconnect the channel.',
@@ -1018,7 +1036,13 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   startConnection(row?: SavedChannel) {
     if (this.backend) {
-      location.assign(this.signedIn ? '/connect' : '/login');
+      location.assign(
+        !this.signedIn
+          ? '/login'
+          : row
+            ? '/connect?channel=' + encodeURIComponent(row.id)
+            : '/connect',
+      );
       return;
     }
     this.error.set('');

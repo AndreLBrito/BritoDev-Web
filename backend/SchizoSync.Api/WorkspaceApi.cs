@@ -40,33 +40,54 @@ public static class WorkspaceApi
 
   public static string Owner(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
   public static Guid Session(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue("sid")!);
-  public static async Task Register(ClaimsPrincipal user, HttpContext ctx)
+  public static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
+
+  public static async Task Register(ClaimsPrincipal user, HttpContext ctx, DateTimeOffset expires)
   {
     var id = Guid.NewGuid();
     var agent = ctx.Request.Headers.UserAgent.ToString();
     await using var cmd = ctx.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
-        INSERT INTO sessions(id,owner_id,agent,expires) VALUES($1,$2,$3,now()+interval '14 days')
+        INSERT INTO sessions(id,owner_id,agent,expires) VALUES($1,$2,$3,$4)
         """);
     cmd.Parameters.AddWithValue(id);
     cmd.Parameters.AddWithValue(Owner(user));
     cmd.Parameters.AddWithValue(agent[..Math.Min(agent.Length, 200)]);
+    cmd.Parameters.AddWithValue(expires.UtcDateTime);
     await cmd.ExecuteNonQueryAsync(ctx.RequestAborted);
     ((ClaimsIdentity)user.Identity!).AddClaim(new Claim("sid", id.ToString()));
   }
 
   public static async Task Validate(CookieValidatePrincipalContext c)
   {
+    var now = c.Options.TimeProvider!.GetUtcNow();
+    var expires = now + SessionLifetime;
+    var renew = c.Properties.ExpiresUtc <= now + SessionLifetime / 2;
     if (c.Principal?.FindFirst("sid") == null)
     {
-      await Register(c.Principal!, c.HttpContext);
-      c.ShouldRenew = true;
-      return;
+      await Register(c.Principal!, c.HttpContext, expires);
+      renew = true;
     }
-    await using var cmd = c.HttpContext.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand(
-    "SELECT 1 FROM sessions WHERE id=$1 AND owner_id=$2 AND expires>now()");
-    cmd.Parameters.AddWithValue(Session(c.Principal));
-    cmd.Parameters.AddWithValue(Owner(c.Principal));
-    if (await cmd.ExecuteScalarAsync(c.HttpContext.RequestAborted) == null) c.RejectPrincipal();
+    else
+    {
+      var sql = renew
+          ? "UPDATE sessions SET expires=GREATEST(expires,$3), seen=now() WHERE id=$1 AND owner_id=$2 AND expires>now() RETURNING 1"
+          : "SELECT 1 FROM sessions WHERE id=$1 AND owner_id=$2 AND expires>now()";
+      await using var cmd = c.HttpContext.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand(sql);
+      cmd.Parameters.AddWithValue(Session(c.Principal));
+      cmd.Parameters.AddWithValue(Owner(c.Principal));
+      if (renew) cmd.Parameters.AddWithValue(expires.UtcDateTime);
+      if (await cmd.ExecuteScalarAsync(c.HttpContext.RequestAborted) == null)
+      {
+        c.RejectPrincipal();
+        return;
+      }
+    }
+    if (renew)
+    {
+      c.Properties.IssuedUtc = now;
+      c.Properties.ExpiresUtc = expires;
+      c.ShouldRenew = true;
+    }
   }
 
   public static void Map(RouteGroupBuilder api)

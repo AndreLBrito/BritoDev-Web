@@ -41,6 +41,14 @@ Para usar o YouTube, entre com Google e reconecte cada canal no Linux. As chaves
 
 Para retomar, consulte o [roteiro de tarefas e testes](social-manager-tarefas.md), o [guia do frontend](../README.md) e o [guia da API](../backend/README.md).
 
+## Sessão e canais conectados
+
+Use o mesmo perfil do navegador e o endereço `https://localhost:7282` para manter a sessão local. Sessões ativas são renovadas por mais 30 dias. Sair ou revogar uma sessão na área de conta encerra seu acesso.
+
+O ambiente Linux guarda as chaves em `.ambiente/api-home/.aspnet/DataProtection-Keys` e usa uma identidade estável para proteger sessões e autorizações. Preserve esse diretório junto dos dados ao mover o ambiente. Para uma implantação, use um diretório persistente e privado em `DataProtection__KeyDirectory`. Use `DataProtection__LegacyApplicationNames__0` e índices seguintes apenas para identidades anteriores conhecidas que usavam as mesmas chaves. [Data Protection do ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview)
+
+Se uma autorização de leitura precisar ser refeita, use **Reconectar** no canal correspondente. A autorização de publicação é confirmada separadamente quando necessária.
+
 ## Teste integrado pelo túnel
 
 Use um endereço HTTPS de teste. Aponte o túnel para `https://localhost:7282` e, com a API anterior encerrada, rode o comando na raiz do repositório.

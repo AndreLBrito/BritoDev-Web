@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
 using Npgsql;
 using Microsoft.Extensions.Configuration;
 using System.Net;
@@ -34,6 +37,8 @@ public class OAuthTests
     public string Channel = "UCfirst";
     public bool Revoked;
     public bool PromoteProbe;
+    public bool RejectNextReport;
+    public int Renewals;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.RequestUri!.AbsolutePath == "/token")
@@ -41,6 +46,7 @@ public class OAuthTests
         var form = await request.Content!.ReadAsStringAsync(cancellationToken);
         if (form.Contains("grant_type=refresh_token"))
         {
+          Renewals++;
           Assert.Contains("refresh_token=test-refresh", form);
           if (Revoked) return new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = "invalid_grant" }) };
         }
@@ -73,6 +79,11 @@ public class OAuthTests
         return new(HttpStatusCode.OK);
       }
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
+      if (RejectNextReport && request.RequestUri.AbsolutePath.EndsWith("/reports"))
+      {
+        RejectNextReport = false;
+        return new(HttpStatusCode.Unauthorized);
+      }
       if (request.RequestUri.AbsolutePath.EndsWith("/userinfo"))
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner }) };
       if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
@@ -85,7 +96,7 @@ public class OAuthTests
     }
   }
 
-  private static async Task Authorize(HttpClient client, string path, string scheme)
+  private static async Task<string?> Authorize(HttpClient client, string path, string scheme)
   {
     using var start = await client.GetAsync(path);
     Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
@@ -96,6 +107,9 @@ public class OAuthTests
     using var response = await client.GetAsync(QueryHelpers.AddQueryString("/oauth/" + scheme + "?code=test", "state", query["state"].ToString()));
     Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
     Assert.DoesNotContain("error", response.Headers.Location!.ToString());
+    return response.Headers.TryGetValues("Set-Cookie", out var cookies)
+        ? cookies.FirstOrDefault(cookie => cookie.StartsWith("__Host-SchizoSync="))?.Split(';')[0]
+        : null;
   }
 
   [Theory]
@@ -105,11 +119,15 @@ public class OAuthTests
   {
     var origin = external ? "https://painel.teste.example" : "https://localhost";
     using var media = new MediaFixture();
+    var keys = Directory.CreateDirectory(Path.Combine(media.Root, "keys"));
+    const string previousApp = "SchizoSync legacy test";
     var google = new FakeGoogle();
     using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
       builder.UseSetting("Collection:Disabled", "true"); builder.UseSetting("Google:ClientSecret", "test-secret");
       builder.UseSetting("LocalMedia:Root", media.Root);
+      builder.UseSetting("DataProtection:KeyDirectory", keys.FullName);
+      builder.UseSetting("DataProtection:LegacyApplicationNames:0", previousApp);
       if (external) builder.UseSetting("DevelopmentAccess:Origin", origin);
       builder.ConfigureServices(s =>
       {
@@ -138,7 +156,8 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.Redirect, failedCallback.StatusCode);
     Assert.Equal("/authorization-error", failedCallback.Headers.Location?.ToString());
     Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/channels")).StatusCode);
-    await Authorize(first, "/login", "login");
+    var sessionCookie = await Authorize(first, "/login", "login");
+    Assert.NotNull(sessionCookie);
     await Authorize(first, "/connect", "youtube");
     google.Channel = "UCsecond";
     await Authorize(first, "/connect", "youtube");
@@ -146,6 +165,52 @@ public class OAuthTests
     Assert.Contains("UCfirst", channels);
     Assert.Contains("UCsecond", channels);
     Assert.DoesNotContain("test-refresh", channels);
+    Assert.Equal(HttpStatusCode.NotFound, (await first.GetAsync("/connect?channel=UCunregistered")).StatusCode);
+    using var reconnect = await first.GetAsync("/connect?channel=UCfirst");
+    var state = QueryHelpers.ParseQuery(reconnect.Headers.Location!.Query)["state"].ToString();
+    using var wrong = await first.GetAsync(QueryHelpers.AddQueryString("/oauth/youtube?code=test", "state", state));
+    Assert.Equal("/authorization-error?reason=channel", wrong.Headers.Location?.ToString());
+    Assert.Equal(channels, await first.GetStringAsync("/api/channels"));
+
+    // Reload a session and channel saved before the app name was made stable.
+    var legacy = DataProtectionProvider.Create(keys, config => config.SetApplicationName(previousApp));
+    var format = factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+        .Get(CookieAuthenticationDefaults.AuthenticationScheme).TicketDataFormat;
+    var ticket = format.Unprotect(sessionCookie.Split('=', 2)[1])!;
+    var expiry = DateTimeOffset.UtcNow.AddDays(7);
+    ticket.Properties.IssuedUtc = expiry.AddDays(-14);
+    ticket.Properties.ExpiresUtc = expiry;
+    var previousFormat = new TicketDataFormat(legacy.CreateProtector(
+        "Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationMiddleware", "Cookies", "v2"));
+    var oldRefresh = legacy.CreateProtector("SchizoSync.YouTube.v1", google.Owner, "UCsecond").Protect("test-refresh");
+    var db = factory.Services.GetRequiredService<NpgsqlDataSource>();
+    await using (var updateGrant = db.CreateCommand("UPDATE youtube_channels SET protected_refresh=$3 WHERE owner_id=$1 AND channel_id=$2"))
+    {
+      updateGrant.Parameters.AddWithValue(google.Owner);
+      updateGrant.Parameters.AddWithValue("UCsecond");
+      updateGrant.Parameters.AddWithValue(oldRefresh);
+      Assert.Equal(1, await updateGrant.ExecuteNonQueryAsync());
+    }
+    await using (var expireSoon = db.CreateCommand("UPDATE sessions SET expires=$2 WHERE id=$1"))
+    {
+      expireSoon.Parameters.AddWithValue(WorkspaceApi.Session(ticket.Principal));
+      expireSoon.Parameters.AddWithValue(expiry.UtcDateTime);
+      Assert.Equal(1, await expireSoon.ExecuteNonQueryAsync());
+    }
+    using var restarted = factory.WithWebHostBuilder(_ => { });
+    using var continuing = restarted.CreateClient(new() { BaseAddress = first.BaseAddress!, AllowAutoRedirect = false });
+    continuing.DefaultRequestHeaders.Add("Cookie", "__Host-SchizoSync=" + previousFormat.Protect(ticket));
+    using var restored = await continuing.GetAsync("/api/channels/UCsecond/youtube/channels");
+    Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+    var renewedCookie = Assert.Single(restored.Headers.GetValues("Set-Cookie")).Split(';')[0].Split('=', 2)[1];
+    var renewed = format.Unprotect(renewedCookie)!;
+    Assert.True(renewed.Properties.ExpiresUtc > DateTimeOffset.UtcNow.AddDays(29));
+    Assert.Equal(WorkspaceApi.Session(ticket.Principal), WorkspaceApi.Session(renewed.Principal));
+    await using (var checkExpiry = db.CreateCommand("SELECT expires FROM sessions WHERE id=$1"))
+    {
+      checkExpiry.Parameters.AddWithValue(WorkspaceApi.Session(ticket.Principal));
+      Assert.True((DateTime)(await checkExpiry.ExecuteScalarAsync())! > DateTime.UtcNow.AddDays(29));
+    }
     const string stats = "/api/channels/UCsecond/statistics";
     Assert.Contains("123", await first.GetStringAsync(stats));
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync("/api/channels/UCfirst/statistics")).StatusCode);
@@ -155,6 +220,10 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?dimensions=day&filters=channel==UCfirst")).StatusCode);
     Assert.Equal(HttpStatusCode.OK, (await first.GetAsync(dashboard + "reports?metrics=likes&startDate=2026-12-18&endDate=2026-12-24")).StatusCode);
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?metrics=likes&startDate=2026-12-24&endDate=2026-12-18")).StatusCode);
+    var renewals = google.Renewals;
+    google.RejectNextReport = true;
+    Assert.Equal(HttpStatusCode.OK, (await first.GetAsync(dashboard + "reports?metrics=views&startDate=2026-12-18&endDate=2026-12-24")).StatusCode);
+    Assert.Equal(renewals + 1, google.Renewals);
 
     var workspace = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
     var data = new { version = 1, active = "", profiles = Array.Empty<object>(), posts = Array.Empty<object>(), languages = new[] { "pt-BR" }, events = Array.Empty<object>() };
@@ -239,18 +308,18 @@ public class OAuthTests
     var confirmed = await recovered.Content.ReadFromJsonAsync<JsonElement>();
     Assert.Equal("uploaded", confirmed.GetProperty("video").GetProperty("processing").GetString());
     Assert.Contains("video2", await first.GetStringAsync("/api/youtube/upload-attempts"));
-    var legacy = Guid.NewGuid();
+    var previousUpload = Guid.NewGuid();
     await using (var cmd = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
       INSERT INTO publications(owner_id, channel_id, post, transfer) VALUES ($1,$2,$3,$4)
       """))
     {
       cmd.Parameters.AddWithValue(google.Owner);
       cmd.Parameters.AddWithValue("UCsecond");
-      cmd.Parameters.AddWithValue(legacy);
+      cmd.Parameters.AddWithValue(previousUpload);
       cmd.Parameters.AddWithValue(Guid.NewGuid());
       await cmd.ExecuteNonQueryAsync();
     }
-    var legacyStatus = $"/api/channels/UCsecond/publish/{legacy}/status";
+    var legacyStatus = $"/api/channels/UCsecond/publish/{previousUpload}/status";
     using var needsId = await first.PostAsJsonAsync(legacyStatus, new { });
     Assert.Contains("needs_video_id", await needsId.Content.ReadAsStringAsync());
     Assert.Equal(HttpStatusCode.NotFound, (await first.PostAsJsonAsync(legacyStatus, new { videoId = "badVideo001" })).StatusCode);

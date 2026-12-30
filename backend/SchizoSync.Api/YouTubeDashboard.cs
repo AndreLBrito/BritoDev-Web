@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.WebUtilities;
@@ -37,42 +38,49 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
 
   public async Task<IResult> Read(string owner, string id, string resource, IQueryCollection query, CancellationToken ct)
   {
-    var refresh = await store.Read(owner, id, ct);
-    if (refresh == null) return Results.NotFound();
     var key = (owner, id);
-    try
+    for (var attempt = 0; ; attempt++)
     {
-      if (!cache.TryGetValue<Access>(key, out var access) || access is null)
+      var usedCache = false;
+      try
       {
-        var token = await google.Renew(refresh, ct);
-        if (token == null) return Results.Conflict(new { code = "reconnect" });
-        var identity = await google.Read(Data + "channels?part=snippet,contentDetails,statistics&mine=true", token, ct);
-        var items = identity.GetProperty("items");
-        if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != id)
-          return Results.Conflict(new { code = "channel_mismatch" });
-        access = new Access(token, identity);
-        cache.Set(key, access, TimeSpan.FromMinutes(10));
+        var refresh = await store.Read(owner, id, ct);
+        if (refresh == null) return Results.NotFound();
+        if (!cache.TryGetValue<Access>(key, out var access) || access is null)
+        {
+          var token = await google.Renew(refresh, ct);
+          if (token == null) return Results.Conflict(new { code = "reconnect" });
+          var identity = await google.Read(Data + "channels?part=snippet,contentDetails,statistics&mine=true", token, ct);
+          var items = identity.GetProperty("items");
+          if (items.GetArrayLength() != 1 || items[0].GetProperty("id").GetString() != id)
+            return Results.Conflict(new { code = "channel_mismatch" });
+          access = new Access(token, identity);
+          cache.Set(key, access, TimeSpan.FromMinutes(10));
+        }
+        else usedCache = true;
+        if (resource == "channels") return Results.Ok(access.Identity);
+        var url = Target(resource, id, query, access.Identity.GetProperty("items")[0]);
+        if (url == null) return Results.BadRequest();
+        var reportKey = (owner, id, url);
+        if (resource == "reports" && cache.TryGetValue<JsonElement>(reportKey, out var cached)) return Results.Ok(cached);
+        var result = await google.Read(url, access.Token, ct);
+        if (resource == "reports") cache.Set(reportKey, result, TimeSpan.FromMinutes(10));
+        if (resource == "videos") return Results.Ok(new
+        {
+          items = result.GetProperty("items").EnumerateArray()
+            .Where(v => v.GetProperty("snippet").GetProperty("channelId").GetString() == id).ToArray()
+        });
+        return Results.Ok(result);
       }
-      if (resource == "channels") return Results.Ok(access.Identity);
-      var url = Target(resource, id, query, access.Identity.GetProperty("items")[0]);
-      if (url == null) return Results.BadRequest();
-      var reportKey = (owner, id, url);
-      if (resource == "reports" && cache.TryGetValue<JsonElement>(reportKey, out var cached)) return Results.Ok(cached);
-      var result = await google.Read(url, access.Token, ct);
-      if (resource == "reports") cache.Set(reportKey, result, TimeSpan.FromMinutes(10));
-      if (resource == "videos") return Results.Ok(new
+      catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
       {
-        items = result.GetProperty("items").EnumerateArray()
-          .Where(v => v.GetProperty("snippet").GetProperty("channelId").GetString() == id).ToArray()
-      });
-      return Results.Ok(result);
+        cache.Remove(key);
+        if (usedCache && attempt == 0) continue;
+        return Results.StatusCode(502);
+      }
+      catch (CryptographicException) { return Results.Conflict(new { code = "grant_unreadable" }); }
+      catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.TooManyRequests) { return Results.StatusCode(429); }
+      catch (HttpRequestException) { return Results.StatusCode(502); }
     }
-    catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
-    {
-      cache.Remove(key);
-      return Results.Conflict(new { code = "reconnect" });
-    }
-    catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.TooManyRequests) { return Results.StatusCode(429); }
-    catch (HttpRequestException) { return Results.StatusCode(502); }
   }
 }

@@ -163,7 +163,9 @@ export async function request(auth: Auth, url: string, options: RequestInit = {}
     );
     if ([401, 404, 409].includes(res.status)) {
       auth.until = 0;
-      throw Error('401');
+      if (res.status === 401) throw Error('workspace_session');
+      const error = await res.json().catch(() => null);
+      throw Error(error?.code || 'reconnect');
     }
   } else
     res = await fetch(url, {

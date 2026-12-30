@@ -74,6 +74,9 @@ case "${1:-ajuda}" in
         export Collection__Disabled="${Collection__Disabled:-true}"
         export Diagnostics__Path="$runtime/logs/schizosync.jsonl"
         export LocalMedia__Root="${LocalMedia__Root:-$HOME/Criacao}"
+        export DataProtection__KeyDirectory="${DataProtection__KeyDirectory:-$runtime/api-home/.aspnet/DataProtection-Keys}"
+        export DataProtection__LegacyApplicationNames__0="${DataProtection__LegacyApplicationNames__0:-$HOME/Desenvolvimento/BritoDev-Web/backend/SchizoSync.Api/}"
+        export DataProtection__LegacyApplicationNames__1="${DataProtection__LegacyApplicationNames__1:-$HOME/Codex/BritoDev/repositorios/SchizoSync/backend/SchizoSync.Api/}"
         export HOME="$runtime/api-home"
         exec "$DOTNET_ROOT/dotnet" run --project backend/SchizoSync.Api --no-restore
         ;;
