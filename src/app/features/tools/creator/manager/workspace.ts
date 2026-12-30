@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import type { Plan, Network } from '../plan';
 
-export const stages = ['draft', 'planned', 'sent', 'scheduled', 'published', 'failed'] as const;
+export const stages = [
+  'draft',
+  'planned',
+  'sent',
+  'scheduled',
+  'published',
+  'unconfirmed',
+  'failed',
+] as const;
 export const kinds = ['video', 'cover', 'srt'] as const;
 export type Kind = (typeof kinds)[number];
 export type Stage = (typeof stages)[number];
@@ -46,7 +54,14 @@ const item = z.strictObject({
   profile: text,
   plan: fields.extend({
     perfil: text.optional(),
-    redes: z.partialRecord(network, fields.partial().extend({ destino: text.optional() })),
+    arquivos: z.partialRecord(z.enum(['video', 'capa', 'srt']), text.min(1).max(4096)).optional(),
+    redes: z.partialRecord(
+      network,
+      fields.partial().extend({
+        destino: text.optional(),
+        feitoParaCriancas: z.enum(['sim', 'nao']).optional(),
+      }),
+    ),
   }),
   files: z.strictObject({ video: text, cover: text, srt: text }),
   states: z.partialRecord(network, z.enum(stages)),
@@ -75,6 +90,9 @@ export type Workspace = z.infer<typeof schema>;
 export type Profile = z.infer<typeof profile>;
 export type Channel = z.infer<typeof channel>;
 export type Post = z.infer<typeof item>;
+export function restoreEditorPost(value: unknown): Post {
+  return item.parse(value);
+}
 export const empty = (): Workspace => ({
   version: 1,
   languages: [],
@@ -175,10 +193,17 @@ export function createPost(plan: Plan, p?: Profile): Post {
     id: crypto.randomUUID(),
     profile: p?.id ?? '',
     plan: copy,
-    files: { video: '', cover: '', srt: '' },
+    files: {
+      video: mediaName(copy.arquivos?.video),
+      cover: mediaName(copy.arquivos?.capa),
+      srt: mediaName(copy.arquivos?.srt),
+    },
     states: {},
     updated: new Date().toISOString(),
   };
+}
+function mediaName(path?: string) {
+  return path?.split(/[\\/]/).at(-1) || '';
 }
 export function effective(post: Post, p: Profile | undefined, n: Network) {
   const c = destination(post, p, n),

@@ -55,7 +55,7 @@ test('chunking, retry limits and permanent failures', async () => {
     async (h, b) => {
       if (++count === 1) {
         assert.equal(b.size, 4194304);
-        return new Response(null, { status: 308, headers: { Range: 'bytes=0-4194303' } });
+        return new Response(null, { status: 202, headers: { Range: 'bytes=0-4194303' } });
       }
       assert.equal(b.size, 1);
       return Response.json({});

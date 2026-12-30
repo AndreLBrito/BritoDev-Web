@@ -383,7 +383,7 @@ export async function sendVideo(
       const result = await fetch(location, {
         method: 'PUT',
         headers: a.serverId
-          ? { ...headers, 'X-SchizoSync': '1' }
+          ? { ...headers, 'X-SchizoSync': '1', 'X-SchizoSync-Upload-Flow': 'partial-202' }
           : { ...headers, Authorization: 'Bearer ' + a.token },
         body,
         credentials: a.serverId ? 'same-origin' : 'omit',

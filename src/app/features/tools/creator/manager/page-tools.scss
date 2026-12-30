@@ -1,0 +1,109 @@
+.page-header {
+  align-items: end;
+  column-gap: 1.25rem;
+}
+.page-context,
+.page-tools {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.page-context {
+  align-items: baseline;
+  margin-bottom: 0.25rem;
+}
+.page-status {
+  border-inline-start: 1px solid var(--color-border);
+  padding-inline-start: 0.5rem;
+}
+.page-tools .profile-picker {
+  margin-inline-end: 0.5rem;
+  max-width: min(100%, 15rem);
+}
+
+.search-trigger,
+.import-menu > summary {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+}
+.import-menu {
+  position: relative;
+}
+.import-menu > summary {
+  padding: 0.6rem 0.8rem;
+  color: inherit;
+  font-weight: 650;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+.import-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.import-menu[open] > summary {
+  background: var(--color-surface-strong);
+}
+.import-panel {
+  position: absolute;
+  z-index: 5;
+  inset-inline-end: 0;
+  width: min(20rem, calc(100vw - 2rem));
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.9rem;
+  background: var(--color-surface);
+  box-shadow: 0 0.75rem 2rem #0007;
+}
+.import-panel > :is(button, a) {
+  justify-content: start;
+  text-align: start;
+}
+.search-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: 80dvh;
+  padding: 1rem;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  box-shadow: 0 1rem 3rem #0008;
+}
+.search-dialog::backdrop {
+  background: #070910bc;
+}
+.search-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.search-heading button {
+  padding: 0.45rem;
+  background: transparent;
+}
+.search-results {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  max-height: min(21rem, 50dvh);
+  overflow-y: auto;
+}
+.search-results button {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  text-align: left;
+}
+
+@media (max-width: 47rem) {
+  .import-panel {
+    position: static;
+  }
+}

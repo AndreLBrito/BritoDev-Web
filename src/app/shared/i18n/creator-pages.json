@@ -3,40 +3,40 @@
     "pt-BR": {
       "label": "Central de publicações",
       "path": "pt-br/ferramentas/central-de-publicacoes",
-      "title": "Central de publicações | BritoDev",
+      "title": "Central de publicações online para preparar vídeos e textos | BritoDev",
       "description": "Prepare vídeo, capa e textos para YouTube, TikTok, Instagram e Facebook com um arquivo YAML ou JSON."
     },
     "en": {
       "label": "Publishing planner",
       "path": "en/tools/publishing-planner",
-      "title": "Publishing planner | BritoDev",
-      "description": "Prepare video, cover and copy for YouTube, TikTok, Instagram and Facebook using YAML or JSON."
+      "title": "Online Publishing Workspace for Videos and Captions | BritoDev",
+      "description": "Prepare videos, cover images and captions from a YAML or JSON publishing plan."
     },
     "es": {
       "label": "Central de publicaciones",
       "path": "es/herramientas/central-de-publicaciones",
-      "title": "Central de publicaciones | BritoDev",
-      "description": "Prepara vídeo, portada y textos para YouTube, TikTok, Instagram y Facebook con YAML o JSON."
+      "title": "Centro de publicaciones en línea para preparar vídeos y textos | BritoDev",
+      "description": "Prepara vídeos, portadas y textos a partir de un plan YAML o JSON."
     }
   },
   "manager": {
     "pt-BR": {
       "label": "SchizoSync",
       "path": "pt-br/social-manager",
-      "title": "SchizoSync | BritoDev",
-      "description": "Organize canais, perfis, rascunhos e o calendário editorial neste navegador."
+      "title": "SchizoSync para organizar canais e calendário editorial online | BritoDev",
+      "description": "Gerencie canais, perfis, rascunhos e calendário editorial no painel SchizoSync."
     },
     "en": {
       "label": "SchizoSync",
       "path": "en/social-manager",
-      "title": "SchizoSync | BritoDev",
-      "description": "Manage profiles, channels, drafts and your editorial calendar locally."
+      "title": "SchizoSync Channel and Editorial Calendar Manager | BritoDev",
+      "description": "Organize channels, profiles, drafts and your editorial calendar."
     },
     "es": {
       "label": "SchizoSync",
       "path": "es/social-manager",
-      "title": "SchizoSync | BritoDev",
-      "description": "Organiza perfiles, canales, borradores y el calendario editorial en este navegador."
+      "title": "SchizoSync para gestionar canales y un calendario editorial | BritoDev",
+      "description": "Organiza canales, perfiles, borradores y el calendario editorial."
     }
   }
 }

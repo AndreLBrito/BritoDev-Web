@@ -31,11 +31,7 @@ export async function transfer(
     } catch (e) {
       if (!(e instanceof TypeError)) throw e;
     }
-    if (res?.ok) {
-      progress(100);
-      return res;
-    }
-    if (res?.status === 308) {
+    if (res?.status === 202 || res?.status === 308) {
       const range = res.headers.get('Range');
       const match = range?.match(/^bytes=0-(\d+)$/i);
       if (range && !match) throw Error('Range');
@@ -48,6 +44,9 @@ export async function transfer(
         progress(Math.floor((100 * offset) / size));
         continue;
       }
+    } else if (res?.ok) {
+      progress(100);
+      return res;
     } else if (res && ![429, 500, 502, 503, 504].includes(res.status))
       throw Error(String(res.status));
     if (++retries > 3) throw Error('Upload interrupted');

@@ -3,6 +3,7 @@
   <h1>{{ info.label }}<span>.</span></h1>
   <p>{{ info.description }}</p>
   <input
+    class="file-picker"
     hidden
     #picker
     type="file"
@@ -17,7 +18,7 @@
     (drop)="drop($event)"
   >
     @if (!loaded()) {
-      <button class="upload" (click)="picker.click()">
+      <button type="button" class="upload" (click)="picker.click()">
         <svg lucideImageUp></svg><strong>{{ t.drop }}</strong
         >JPG · PNG · WebP · AVIF<b class="primary">{{ t.open }}</b>
       </button>

@@ -12,6 +12,7 @@ builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionS
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
 builder.Services.AddSingleton<Channels>();
 builder.Services.AddScoped<PublishingAccess>();
+builder.Services.AddSingleton<DiagnosticLog>();
 builder.Services.AddTransient<CallBudget>();
 if (ready && builder.Configuration["Collection:Disabled"] != "true") builder.Services.AddHostedService<Collection>();
 builder.Services.AddHttpClient<GoogleClient>().AddHttpMessageHandler<CallBudget>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
@@ -110,7 +111,12 @@ if (ready)
       o.Events.OnRemoteFailure = c =>
       {
         c.HandleResponse();
-        c.Response.Redirect(c.Properties?.Items.ContainsKey("publish") == true ? "/authorization-error" : "/?error=oauth");
+        var publishing = c.Properties?.Items.ContainsKey("publish") == true;
+        var category = c.Failure?.Message.StartsWith("Correlation failed", StringComparison.OrdinalIgnoreCase) == true
+          ? "correlation_failed" : "authorization_failed";
+        c.HttpContext.RequestServices.GetRequiredService<DiagnosticLog>().Write(
+            "api", publishing ? "youtube.publish.permission" : "oauth." + scheme, category, trace: c.HttpContext.TraceIdentifier);
+        c.Response.Redirect(link ? "/authorization-error" : "/?error=oauth");
         return Task.CompletedTask;
       };
     });
@@ -120,7 +126,21 @@ if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"
   throw new InvalidOperationException("API em desenvolvimento local.");
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
-app.UseExceptionHandler(error => error.Run(c => Results.Problem(statusCode: 500).ExecuteAsync(c)));
+var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
+diagnostics.Write("api", "startup", "ready");
+app.Use(async (c, next) =>
+{
+  var operation = (c.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+  await next();
+  if (c.Response.StatusCode >= 400 && c.Request.Path.StartsWithSegments("/api"))
+    diagnostics.Write("api", operation ?? "unmapped_api", "http", c.Response.StatusCode, c.TraceIdentifier);
+});
+app.UseExceptionHandler(error => error.Run(c =>
+{
+  var failure = c.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+  diagnostics.Write("api", "exception", failure?.GetType().Name ?? "unexpected", 500, c.TraceIdentifier);
+  return Results.Problem(statusCode: 500).ExecuteAsync(c);
+}));
 app.Use(async (c, next) =>
 {
   c.Response.Headers.CacheControl = "no-store";
@@ -153,13 +173,15 @@ app.MapGet("/", (HttpContext c) => Results.Content(
     (!ready ? "Configure Google:ClientSecret no User Secrets." : c.User.Identity?.IsAuthenticated == true ?
     "<a href='/pt-br/social-manager/#youtube'>Painel</a> · <a href='/connect'>Conectar canal do YouTube</a> · <a href='/api/channels'>Canais</a>" :
     "<a href='/login'>Entrar com Google</a>"), "text/html"));
-app.MapGet("/authorization-error", () => Results.Content("<meta charset=utf-8>Autorização não concluída. Confira a conta, o canal e as permissões.<script>window.opener?.postMessage('schizo-denied',location.origin);window.close()</script>", "text/html"));
+app.MapGet("/authorization-error", () => Results.Content("<meta charset=utf-8><p>Autorização não concluída. Confira a conta, o canal e as permissões.</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>", "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
 app.MapGet("/login", () => ready ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/pt-br/social-manager/#youtube" }, ["login"]) : Results.StatusCode(503));
 app.MapGet("/connect", (ClaimsPrincipal user) => ready ? Results.Challenge(
     new AuthenticationProperties { RedirectUri = "/", Items = { ["owner"] = Owner(user) } }, ["youtube"]) : Results.StatusCode(503)).RequireAuthorization();
 var api = app.MapGroup("/api").RequireAuthorization();
 WorkspaceApi.Map(api);
+DiagnosticLog.Map(api);
+LocalMedia.Map(api, config["LocalMedia:Root"]);
 Collection.Map(api);
 Publishing.Map(api);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));

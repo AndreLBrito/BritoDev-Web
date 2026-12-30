@@ -1,5 +1,7 @@
 import type { Transfer } from './youtube-transfer';
 import { readSessions } from './youtube-session';
+import { reportDiagnostic, type DiagnosticOperation } from './diagnostics';
+import { isLocalMediaUrl } from './local-media';
 import {
   entry,
   readDirectory,
@@ -18,7 +20,15 @@ import { Component, Input, OnDestroy, signal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { words } from './words';
-import { destination, effective, record, type Workspace, type Kind, type Post } from './workspace';
+import {
+  destination,
+  effective,
+  record,
+  type Workspace,
+  type Kind,
+  type Post,
+  type Stage,
+} from './workspace';
 import {
   totalLikes,
   intervalDays,
@@ -59,6 +69,21 @@ interface Account {
   samples?: Sample[];
   issue: string;
 }
+interface UploadAttempt {
+  post: string;
+  channel: string;
+  channelTitle: string;
+  title?: string;
+  created: string;
+  videoId?: string;
+}
+type UploadStatus =
+  | {
+      state: 'confirmed';
+      video: { id: string; title: string; privacy: string; processing: string; publishAt?: string };
+    }
+  | { state: 'incomplete'; received?: number; total: number }
+  | { state: 'needs_video_id' | 'expired' | 'permission_required' };
 const prefix = 'social.yt.v1.';
 function historyKey(id: string, video = '') {
   return prefix + id + '/' + video;
@@ -138,6 +163,9 @@ export class Youtube implements OnDestroy, OnChanges {
   @Input() activeProfile = '';
   @Input() lang = 'pt-br';
   save = output<void>();
+  draftChanged = output<void>();
+  uploadActive = output<boolean>();
+  attachmentsPending = output<string>();
   @Input() draftContext?: { post: Post; updated: string; channel?: string };
   get draft() {
     return this.draftContext?.post;
@@ -168,6 +196,7 @@ export class Youtube implements OnDestroy, OnChanges {
     };
   }
   private lastWorkspace?: Workspace;
+  private recoveryVisible = false;
   ngOnChanges() {
     if (this.backend && this.db && this.lastWorkspace !== this.db) {
       this.lastWorkspace = this.db;
@@ -176,6 +205,10 @@ export class Youtube implements OnDestroy, OnChanges {
         return { ...row, alias: link?.alias ?? '', localId: link?.localId ?? '' };
       });
     }
+    const recoveryVisible = this.backend && this.visible && !this.editor;
+    if (recoveryVisible && !this.recoveryVisible && this.signedIn)
+      void this.loadAttempts().catch((e) => reportDiagnostic('youtube.publish.verify', e));
+    this.recoveryVisible = recoveryVisible;
     if (this.visible && this.editor && this.draft) {
       const p = this.draft;
       const c = destination(p, this.profile, 'YouTube');
@@ -304,7 +337,6 @@ export class Youtube implements OnDestroy, OnChanges {
   postId = '';
   privacy = 'private';
   private draftDate = '';
-  kids = '';
   language = 'pt-BR';
   receipt = '';
   lastId = '';
@@ -365,6 +397,126 @@ export class Youtube implements OnDestroy, OnChanges {
   readonly backend = location.origin === 'https://localhost:7282';
   readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
   signedIn = false;
+  readonly attempts = signal<UploadAttempt[]>([]);
+  readonly attemptStatus = signal<Record<string, UploadStatus>>({});
+  readonly studioLinks: Record<string, string> = {};
+  private async loadAttempts() {
+    const response = await fetch('/api/youtube/upload-attempts', { redirect: 'error' });
+    if (!response.ok) throw Error('API ' + response.status);
+    this.attempts.set(await response.json());
+  }
+  attemptTitle(attempt: UploadAttempt) {
+    return (
+      attempt.title ||
+      this.db.events.find((event) => event.post === attempt.post && event.network === 'YouTube')
+        ?.title ||
+      this.l(
+        'Envio sem título registrado',
+        'Upload without a recorded title',
+        'Envío sin título registrado',
+      )
+    );
+  }
+  checkAttempt(attempt: UploadAttempt, link?: string) {
+    return this.run(
+      async () => {
+        const videoId = link ? this.studioVideoId(link.trim()) : undefined;
+        if (link && !videoId)
+          throw Error(
+            this.l(
+              'Cole o link do vídeo no Studio ou seu ID.',
+              'Paste the Studio video link or its ID.',
+              'Pega el enlace de Studio o el ID del vídeo.',
+            ),
+          );
+        const response = await fetch(publishPath(attempt.channel, attempt.post) + 'status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-SchizoSync': '1' },
+          body: JSON.stringify({ videoId }),
+          redirect: 'error',
+        });
+        if (response.status === 404 && videoId)
+          throw Error(
+            this.l(
+              'O vídeo não foi encontrado nesse canal.',
+              'The video was not found on this channel.',
+              'El vídeo no se encontró en este canal.',
+            ),
+          );
+        if (response.status === 409)
+          throw Error(
+            this.l(
+              'Esse vídeo já está vinculado a outro envio, ou o registro mudou. Atualize a lista.',
+              'This video is already linked to an upload, or the record changed. Refresh the list.',
+              'El vídeo ya está vinculado a otro envío o el registro cambió. Actualiza la lista.',
+            ),
+          );
+        if (!response.ok) throw Error('API ' + response.status);
+        const status: UploadStatus = await response.json();
+        this.attemptStatus.update((rows) => ({ ...rows, [attempt.post]: status }));
+        if (status.state === 'confirmed') {
+          this.reconcileHistory(attempt, status.video);
+          delete this.studioLinks[attempt.post];
+          await this.loadAttempts();
+        }
+      },
+      () => 'youtube.publish.verify',
+    );
+  }
+  private studioVideoId(value: string) {
+    const valid = /^[A-Za-z0-9_-]{11}$/;
+    if (valid.test(value)) return value;
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:') return;
+      const id =
+        url.hostname === 'studio.youtube.com'
+          ? /^\/video\/([\w-]{11})(?:\/|$)/.exec(url.pathname)?.[1]
+          : ['www.youtube.com', 'youtube.com'].includes(url.hostname)
+            ? url.searchParams.get('v') || /^\/shorts\/([\w-]{11})(?:\/|$)/.exec(url.pathname)?.[1]
+            : url.hostname === 'youtu.be'
+              ? url.pathname.slice(1)
+              : undefined;
+      return id && valid.test(id) ? id : undefined;
+    } catch {
+      return;
+    }
+  }
+  private reconcileHistory(
+    attempt: UploadAttempt,
+    video: Extract<UploadStatus, { state: 'confirmed' }>['video'],
+  ) {
+    const post =
+      this.db.posts.find((item) => item.id === attempt.post) ??
+      (this.draft?.id === attempt.post ? this.draft : undefined);
+    const profile = this.db.profiles.find((item) => item.id === post?.profile);
+    const prior = this.db.events.find(
+      (event) => event.post === attempt.post && event.network === 'YouTube',
+    );
+    const failed = ['failed', 'rejected', 'deleted'].includes(video.processing);
+    const stage: Stage = failed
+      ? 'failed'
+      : video.publishAt
+        ? 'scheduled'
+        : video.privacy === 'public' && video.processing === 'processed'
+          ? 'published'
+          : 'sent';
+    localStorage.setItem(this.uploadKey(attempt.channel, attempt.post), video.id);
+    if (prior?.stage === stage && prior.note.startsWith(video.id)) return;
+    const note = [video.id, video.privacy, video.processing].filter(Boolean).join(' · ');
+    if (post) post.states.YouTube = stage;
+    this.db.events.unshift({
+      post: attempt.post,
+      profile: profile?.id ?? prior?.profile ?? '',
+      title: video.title || this.attemptTitle(attempt),
+      network: 'YouTube',
+      target: attempt.channelTitle,
+      stage,
+      at: new Date().toISOString(),
+      note,
+    });
+    this.save.emit();
+  }
   serverIds = new Set<string>();
   private restoreServer() {
     return this.run(async () => {
@@ -372,6 +524,7 @@ export class Youtube implements OnDestroy, OnChanges {
       if (response.status === 401) return;
       if (!response.ok) throw Error('API ' + response.status);
       this.signedIn = true;
+      void this.loadAttempts().catch((e) => reportDiagnostic('youtube.publish.verify', e));
       const rows: { id: string; title: string }[] = await response.json();
       this.serverIds = new Set(rows.map((row) => row.id));
       const errors: string[] = [];
@@ -388,6 +541,7 @@ export class Youtube implements OnDestroy, OnChanges {
           this.accounts.push(account);
           await this.sync(account, true);
         } catch (e) {
+          reportDiagnostic('youtube.dashboard', e);
           if (!this.saved(row.id))
             this.storeChannels(
               upsert(this.savedChannels, {
@@ -691,13 +845,14 @@ export class Youtube implements OnDestroy, OnChanges {
         }) ?? []
     );
   }
-  async run(fn: () => Promise<void>) {
+  async run(fn: () => Promise<void>, phase?: () => DiagnosticOperation) {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     try {
       await fn();
     } catch (e) {
+      reportDiagnostic(phase?.() ?? 'youtube.dashboard', e);
       this.error.set(this.reason(e));
     } finally {
       this.sending.set('');
@@ -852,7 +1007,7 @@ export class Youtube implements OnDestroy, OnChanges {
         'Check the upload and attachments in YouTube Studio before retrying.',
         'Comprueba el envío y los adjuntos en YouTube Studio antes de reintentar.',
       );
-    if (/^(API |\d{3}\b|report$|request$)/.test(msg))
+    if (e instanceof TypeError || /^(API |\d{3}\b|report$|request$)/.test(msg))
       return this.l(
         'O YouTube não concluiu a solicitação. Tente novamente mais tarde.',
         'YouTube could not complete the request. Try again later.',
@@ -1089,37 +1244,39 @@ export class Youtube implements OnDestroy, OnChanges {
   get profile() {
     return this.db.profiles.find((p) => p.id === this.activeProfile && !p.archived);
   }
-  get posts() {
-    return this.db.posts.filter(
-      (p) =>
-        p.profile === this.profile?.id &&
-        p.plan.redes.YouTube &&
-        destination(p, this.profile, 'YouTube'),
-    );
-  }
   get post() {
-    return this.posts.find((p) => p.id === this.postId);
+    const draft = this.draft;
+    return draft?.id === this.postId && this.target(draft) ? draft : undefined;
   }
   fields(p: Post) {
     return effective(p, this.profile, 'YouTube');
   }
   target(p: Post) {
-    return destination(p, this.profile, 'YouTube')!;
+    return destination(p, this.profile, 'YouTube');
   }
   pick(id: string) {
     this.postId = id;
-    this.kids = '';
     const c = this.post && this.target(this.post);
     this.language = c?.language || this.profile?.language || 'pt-BR';
     this.draftDate = this.post ? this.fields(this.post).data || '' : '';
     this.privacy = this.draftDate ? 'schedule' : 'private';
   }
+  get kids() {
+    return this.post?.plan.redes.YouTube?.feitoParaCriancas === 'sim' ? 'yes' : 'no';
+  }
+  setKids(kids: 'yes' | 'no') {
+    const settings = this.post?.plan.redes.YouTube;
+    if (!settings) return;
+    settings.feitoParaCriancas = kids === 'yes' ? 'sim' : 'nao';
+    this.error.set('');
+    this.draftChanged.emit();
+  }
   description(p: Post) {
     const f = this.fields(p);
     return [f.descricao, f.hashtags].filter(Boolean).join('\n\n');
   }
-  matches(p: Post, account = this.selected!) {
-    return matchesChannel(this.savedChannels, this.target(p), account.info);
+  matches(p: Post, account = this.selected) {
+    return !!account && matchesChannel(this.savedChannels, this.target(p), account.info);
   }
   progress = signal<number | null>(null);
   private interrupted?: Transfer & { key: string; signature: string; marker: string };
@@ -1208,7 +1365,7 @@ export class Youtube implements OnDestroy, OnChanges {
     this.draftDate = this.fields(p).data || '';
     this.privacy = 'schedule';
     this.error.set('');
-    this.save.emit();
+    this.draftChanged.emit();
   }
   sent(p: Post) {
     return (
@@ -1216,243 +1373,261 @@ export class Youtube implements OnDestroy, OnChanges {
     );
   }
   publish() {
-    return this.run(async () => {
-      if (this.retry.cover || this.retry.srt)
-        throw Error(
-          this.l(
-            'Conclua os anexos pendentes antes do próximo envio.',
-            'Finish pending attachments before uploading.',
-            'Completa los adjuntos pendientes antes de subir.',
-          ),
-        );
-      const p = this.post!,
-        a = this.selected!,
-        urls = { ...this.files.get(p.id) },
-        f = this.fields(p),
-        lang = this.language;
-      if (!urls.video)
-        throw Error(
-          this.l(
-            'Anexe o vídeo no editor. Após recarregar a página, selecione o arquivo novamente.',
-            'Attach the video again after reloading the editor.',
-            'Vuelve a adjuntar el vídeo después de recargar el editor.',
-          ),
-        );
-      if (
-        !a.auth ||
-        !this.matches(p) ||
-        this.lastPost === p.id ||
-        ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
-      )
-        throw Error(
-          this.l(
-            'Confira o destino, o estado e o vídeo no editor.',
-            'Check destination, status and video in editor.',
-            'Revisa el destino, el estado y el vídeo.',
-          ),
-        );
-      if ((p.files.cover && !urls.cover) || (p.files.srt && !urls.srt))
-        throw Error(
-          this.l(
-            'Reanexe os arquivos no editor.',
-            'Reattach files in editor.',
-            'Adjunta los archivos en el editor.',
-          ),
-        );
-      if (urls.srt && !/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang)) throw Error(this.t.language);
-      if (this.interrupted && this.interrupted.key !== this.uploadKey(a.info.id, p.id))
-        throw Error(
-          this.l(
-            'Conclua ou descarte o envio anterior.',
-            'Finish or discard the previous upload.',
-            'Completa o descarta el envío anterior.',
-          ),
-        );
-      if (!this.kids)
-        throw Error(
-          this.l(
-            'Informe se o vídeo é feito para crianças.',
-            'Select the intended audience.',
-            'Indica si es para niños.',
-          ),
-        );
-      const meta = metadata(f.titulo, this.description(p), this.privacy, this.kids, f.data);
-      if (
-        !confirm(
-          [
-            a.info.title,
-            a.info.handle,
-            meta.snippet.title,
-            p.files.video,
-            p.files.cover,
-            p.files.srt,
-            meta.status.publishAt
-              ? this.l(
-                  'Agendar publicação pública para',
-                  'Schedule public release for',
-                  'Programar publicación pública para',
-                ) +
-                ' ' +
-                new Date(meta.status.publishAt).toLocaleString(this.lang) +
-                ' · ' +
-                this.zone
-              : this.privacy === 'public'
-                ? this.l('Publicar agora', 'Publish now', 'Publicar ahora')
-                : (this.privacy === 'private' ? this.t.private : this.t.unlisted) +
-                  this.l(' · Sem agendamento', ' · Not scheduled', ' · Sin programar'),
-            this.l('Enviar ao YouTube?', 'Upload to YouTube?', '¿Enviar a YouTube?'),
-          ]
-            .filter(Boolean)
-            .join('\n'),
-        )
-      )
-        return;
-      const auth = await this.permission(a.info.id, p.id, !!urls.srt);
-      this.sending.set(
-        this.l(
-          'Validando vídeo e destino…',
-          'Checking video and destination…',
-          'Verificando vídeo y destino…',
-        ),
-      );
-      const get = async (url: string) => {
-        if (!url.startsWith('blob:')) throw Error('URL');
-        return (await fetch(url)).blob();
-      };
-      const video = await get(urls.video),
-        cover = urls.cover ? await get(urls.cover) : undefined,
-        srt = urls.srt ? await get(urls.srt) : undefined;
-      if (!video.size || !video.type.startsWith('video/')) throw Error(this.t.video);
-      if (cover && (cover.size > 2097152 || !['image/png', 'image/jpeg'].includes(cover.type)))
-        throw Error('PNG/JPG · 2 MB');
-      if (srt && srt.size > 104857600) throw Error('SRT · 100 MB');
-      if (
-        (await identity(auth)).id !== a.info.id ||
-        this.post !== p ||
-        !this.matches(p) ||
-        JSON.stringify(meta) !==
-          JSON.stringify(
-            metadata(
-              this.fields(p).titulo,
-              this.description(p),
-              this.privacy,
-              this.kids,
-              this.fields(p).data,
-            ),
-          )
-      )
-        throw Error('channel / draft');
-      this.lastChannel = a.info.id;
-      this.lastId = '';
-      this.receipt = this.l(
-        'Enviando. Se houver interrupção, confira o Studio antes de repetir.',
-        'Uploading. Check Studio before retrying.',
-        'Enviando. Revisa Studio antes de repetir.',
-      );
-      const key = this.uploadKey(a.info.id, p.id);
-      const signature = JSON.stringify([meta, urls, lang]);
-      await navigator.locks.request(key, { ifAvailable: true }, async (lock) => {
-        const state =
-          this.interrupted?.key === key
-            ? this.interrupted
-            : ({ key, signature, marker: 'pending:' + crypto.randomUUID() } as Transfer & {
-                key: string;
-                signature: string;
-                marker: string;
-              });
-        const saved = localStorage.getItem(key);
-        if (
-          !lock ||
-          ((saved || state.location) &&
-            (saved !== state.marker ||
-              !state.location ||
-              state.uncertain ||
-              state.signature !== signature))
-        ) {
-          this.receipt = '';
+    if (this.busy()) return;
+    this.uploadActive.emit(true);
+    let phase: DiagnosticOperation = 'youtube.publish.validation';
+    return this.run(
+      async () => {
+        if (this.retry.cover || this.retry.srt)
           throw Error(
             this.l(
-              'Envio já iniciado. Confira o Studio antes de repetir. Para retomar, mantenha os arquivos e dados originais.',
-              'Upload already started. Check Studio. Resume with original files and metadata.',
-              'Envío ya iniciado. Revisa Studio. Reanuda con los archivos y datos originales.',
+              'Conclua os anexos pendentes antes do próximo envio.',
+              'Finish pending attachments before uploading.',
+              'Completa los adjuntos pendientes antes de subir.',
             ),
           );
-        }
-        localStorage.setItem(key, state.marker);
-        this.sending.set(
-          this.l('Enviando ao YouTube…', 'Uploading to YouTube…', 'Enviando a YouTube…'),
-        );
-        this.progress.set(0);
-        let result;
-        try {
-          result = await sendVideo(auth, meta, video, state, (n) => this.progress.set(n));
-          if (result.snippet.channelId !== a.info.id) throw Error('channel');
-          localStorage.setItem(key, result.id);
-          this.interrupted = undefined;
-        } catch (e) {
-          if (!this.backend && !state.location && !state.uncertain) localStorage.removeItem(key);
-          else if (state.location && !state.uncertain) this.interrupted = state;
-          else this.interrupted = undefined;
-          this.receipt = this.l(
-            'Envio interrompido. Verifique o Studio.',
-            'Upload interrupted. Check Studio.',
-            'Envío interrumpido. Revisa Studio.',
+        const p = this.post!,
+          a = this.selected!,
+          urls = { ...this.files.get(p.id) },
+          f = this.fields(p),
+          lang = this.language;
+        if (!urls.video)
+          throw Error(
+            this.l(
+              'Anexe o vídeo no editor. Após recarregar a página, selecione o arquivo novamente.',
+              'Attach the video again after reloading the editor.',
+              'Vuelve a adjuntar el vídeo después de recargar el editor.',
+            ),
           );
-          if (record(this.db, p, 'YouTube', 'failed', this.receipt)) this.save.emit();
-          if (e instanceof Error && e.message === 'Location')
-            throw Error(
-              this.l(
-                'O navegador não disponibilizou a retomada. Tente um vídeo de até 64 MB.',
-                'Resume unavailable. Try a video up to 64 MB.',
-                'Reanudación no disponible. Prueba un vídeo de hasta 64 MB.',
-              ),
-              { cause: e },
-            );
-          throw e;
-        } finally {
-          this.progress.set(null);
-        }
-
+        if (
+          !a.auth ||
+          !this.matches(p) ||
+          this.lastPost === p.id ||
+          ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
+        )
+          throw Error(
+            this.l(
+              'Confira o destino, o estado e o vídeo no editor.',
+              'Check destination, status and video in editor.',
+              'Revisa el destino, el estado y el vídeo.',
+            ),
+          );
+        if ((p.files.cover && !urls.cover) || (p.files.srt && !urls.srt))
+          throw Error(
+            this.l(
+              'Reanexe os arquivos no editor.',
+              'Reattach files in editor.',
+              'Adjunta los archivos en el editor.',
+            ),
+          );
+        if (urls.srt && !/^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$/.test(lang))
+          throw Error(this.t.language);
+        if (this.interrupted && this.interrupted.key !== this.uploadKey(a.info.id, p.id))
+          throw Error(
+            this.l(
+              'Conclua ou descarte o envio anterior.',
+              'Finish or discard the previous upload.',
+              'Completa o descarta el envío anterior.',
+            ),
+          );
+        const meta = metadata(f.titulo, this.description(p), this.privacy, this.kids, f.data);
+        if (
+          !confirm(
+            [
+              a.info.title,
+              a.info.handle,
+              meta.snippet.title,
+              p.files.video,
+              p.files.cover,
+              p.files.srt,
+              meta.status.publishAt
+                ? this.l(
+                    'Agendar publicação pública para',
+                    'Schedule public release for',
+                    'Programar publicación pública para',
+                  ) +
+                  ' ' +
+                  new Date(meta.status.publishAt).toLocaleString(this.lang) +
+                  ' · ' +
+                  this.zone
+                : this.privacy === 'public'
+                  ? this.l('Publicar agora', 'Publish now', 'Publicar ahora')
+                  : (this.privacy === 'private' ? this.t.private : this.t.unlisted) +
+                    this.l(' · Sem agendamento', ' · Not scheduled', ' · Sin programar'),
+              this.l('Enviar ao YouTube?', 'Upload to YouTube?', '¿Enviar a YouTube?'),
+            ]
+              .filter(Boolean)
+              .join('\n'),
+          )
+        )
+          return;
+        phase = 'youtube.publish.permission';
+        const auth = await this.permission(a.info.id, p.id, !!urls.srt);
+        phase = 'youtube.publish.validation';
         this.sending.set(
           this.l(
-            'Vídeo recebido. Conferindo processamento…',
-            'Received. Checking processing…',
-            'Recibido. Comprobando el procesamiento…',
+            'Validando vídeo e destino…',
+            'Checking video and destination…',
+            'Verificando vídeo y destino…',
           ),
         );
-        this.lastId = result.id;
-        this.lastPost = p.id;
+        const get = async (url: string) => {
+          if (!url.startsWith('blob:') && !(this.backend && isLocalMediaUrl(url)))
+            throw Error('URL');
+          const response = await fetch(url, { redirect: 'error' });
+          if (!response.ok) throw Error('API ' + response.status);
+          return response.blob();
+        };
+        const video = await get(urls.video),
+          cover = urls.cover ? await get(urls.cover) : undefined,
+          srt = urls.srt ? await get(urls.srt) : undefined;
+        if (!video.size || !video.type.startsWith('video/')) throw Error(this.t.video);
+        if (cover && (cover.size > 2097152 || !['image/png', 'image/jpeg'].includes(cover.type)))
+          throw Error('PNG/JPG · 2 MB');
+        if (srt && srt.size > 104857600) throw Error('SRT · 100 MB');
+        if (
+          (await identity(auth)).id !== a.info.id ||
+          this.post !== p ||
+          !this.matches(p) ||
+          JSON.stringify(meta) !==
+            JSON.stringify(
+              metadata(
+                this.fields(p).titulo,
+                this.description(p),
+                this.privacy,
+                this.kids,
+                this.fields(p).data,
+              ),
+            )
+        )
+          throw Error('channel / draft');
         this.lastChannel = a.info.id;
-        this.retry = { cover, srt };
-        this.captionLanguage = lang;
-        this.receipt = result.id + ' · ' + result.status.privacyStatus;
-        const scheduled = result.status.publishAt;
-        record(
-          this.db,
-          p,
-          'YouTube',
-          scheduled ? 'scheduled' : 'sent',
-          this.receipt + (scheduled ? ' · ' + scheduled : ''),
+        this.lastId = '';
+        this.receipt = this.l(
+          'Enviando. Se houver interrupção, confira o Studio antes de repetir.',
+          'Uploading. Check Studio before retrying.',
+          'Enviando. Revisa Studio antes de repetir.',
         );
-        this.save.emit();
-        await this.verify(auth);
-      });
-    });
+        const key = this.uploadKey(a.info.id, p.id);
+        const signature = JSON.stringify([meta, urls, lang]);
+        await navigator.locks.request(key, { ifAvailable: true }, async (lock) => {
+          const state =
+            this.interrupted?.key === key
+              ? this.interrupted
+              : ({ key, signature, marker: 'pending:' + crypto.randomUUID() } as Transfer & {
+                  key: string;
+                  signature: string;
+                  marker: string;
+                });
+          const saved = localStorage.getItem(key);
+          if (
+            !lock ||
+            ((saved || state.location) &&
+              (saved !== state.marker ||
+                !state.location ||
+                state.uncertain ||
+                state.signature !== signature))
+          ) {
+            this.receipt = '';
+            throw Error(
+              this.l(
+                'Envio já iniciado. Confira o Studio antes de repetir. Para retomar, mantenha os arquivos e dados originais.',
+                'Upload already started. Check Studio. Resume with original files and metadata.',
+                'Envío ya iniciado. Revisa Studio. Reanuda con los archivos y datos originales.',
+              ),
+            );
+          }
+          localStorage.setItem(key, state.marker);
+          this.sending.set(
+            this.l('Enviando ao YouTube…', 'Uploading to YouTube…', 'Enviando a YouTube…'),
+          );
+          this.progress.set(0);
+          phase = 'youtube.publish.transfer';
+          let result;
+          try {
+            result = await sendVideo(auth, meta, video, state, (n) => this.progress.set(n));
+            if (result.snippet.channelId !== a.info.id) throw Error('channel');
+            localStorage.setItem(key, result.id);
+            this.interrupted = undefined;
+          } catch (e) {
+            if (!this.backend && !state.location && !state.uncertain) localStorage.removeItem(key);
+            else if (state.location && !state.uncertain) this.interrupted = state;
+            else this.interrupted = undefined;
+            this.receipt = this.l(
+              'Envio sem confirmação. Confira em YouTube → Acompanhar envios.',
+              'Upload not confirmed. Check YouTube → Track uploads.',
+              'Envío sin confirmar. Revisa YouTube → Seguir envíos.',
+            );
+            if (
+              record(this.db, p, 'YouTube', this.backend ? 'unconfirmed' : 'failed', this.receipt)
+            )
+              this.save.emit();
+            if (e instanceof Error && e.message === 'Location')
+              throw Error(
+                this.l(
+                  'O navegador não disponibilizou a retomada. Tente um vídeo de até 64 MB.',
+                  'Resume unavailable. Try a video up to 64 MB.',
+                  'Reanudación no disponible. Prueba un vídeo de hasta 64 MB.',
+                ),
+                { cause: e },
+              );
+            throw e;
+          } finally {
+            this.progress.set(null);
+          }
+
+          this.sending.set(
+            this.l(
+              'Vídeo recebido. Conferindo processamento…',
+              'Received. Checking processing…',
+              'Recibido. Comprobando el procesamiento…',
+            ),
+          );
+          this.lastId = result.id;
+          this.lastPost = p.id;
+          this.lastChannel = a.info.id;
+          this.retry = { cover, srt };
+          this.attachmentsPending.emit(cover || srt ? p.id : '');
+          this.captionLanguage = lang;
+          this.receipt = result.id + ' · ' + result.status.privacyStatus;
+          const scheduled = result.status.publishAt;
+          record(
+            this.db,
+            p,
+            'YouTube',
+            scheduled ? 'scheduled' : 'sent',
+            this.receipt + (scheduled ? ' · ' + scheduled : ''),
+          );
+          this.save.emit();
+          phase = 'youtube.publish.verify';
+          await this.verify(auth, p);
+        });
+      },
+      () => phase,
+    ).finally(() => this.uploadActive.emit(false));
   }
   captionLanguage = '';
   check() {
-    return this.run(async () => {
-      const a = this.selected!;
-      if (!a.auth || a.info.id !== this.lastChannel) return;
-      const auth =
-        this.retry.srt || this.retry.cover
-          ? await this.permission(a.info.id, this.lastPost, !!this.retry.srt)
-          : a.auth;
-      if ((await identity(auth)).id !== this.lastChannel) throw Error('channel');
-      await this.verify(auth);
-    });
+    return this.run(
+      async () => {
+        const a = this.selected!;
+        if (!a.auth || a.info.id !== this.lastChannel) return;
+        const auth =
+          this.retry.srt || this.retry.cover
+            ? await this.permission(a.info.id, this.lastPost, !!this.retry.srt)
+            : a.auth;
+        if ((await identity(auth)).id !== this.lastChannel) throw Error('channel');
+        await this.verify(auth);
+      },
+      () => 'youtube.publish.verify',
+    );
   }
-  async verify(auth: Auth) {
+  async verify(
+    auth: Auth,
+    p = this.draft?.id === this.lastPost
+      ? this.draft
+      : this.db.posts.find((post) => post.id === this.lastPost),
+  ) {
     const v = await checkVideo(auth, this.lastId);
     if (!v || v.id !== this.lastId || v.snippet.channelId !== this.lastChannel)
       throw Error('videoId');
@@ -1478,7 +1653,6 @@ export class Youtube implements OnDestroy, OnChanges {
     ]
       .filter(Boolean)
       .join(' · ');
-    const p = this.db.posts.find((post) => post.id === this.lastPost);
     if (
       p &&
       v.status.uploadStatus === 'processed' &&
@@ -1490,6 +1664,7 @@ export class Youtube implements OnDestroy, OnChanges {
     if (['failed', 'rejected', 'deleted'].includes(v.status.uploadStatus)) {
       if (p && record(this.db, p, 'YouTube', 'failed', this.receipt)) this.save.emit();
       this.retry = {};
+      this.attachmentsPending.emit('');
       throw Error(this.receipt);
     }
     if (v.status.uploadStatus !== 'processed') return;
@@ -1501,5 +1676,6 @@ export class Youtube implements OnDestroy, OnChanges {
       await addCaption(auth, v.id, this.retry.srt, this.captionLanguage);
       delete this.retry.srt;
     }
+    this.attachmentsPending.emit('');
   }
 }

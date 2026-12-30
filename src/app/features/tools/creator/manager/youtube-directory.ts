@@ -73,9 +73,10 @@ export function sameChannel(name: string, info: Pick<Entity, 'id' | 'handle'>) {
 }
 export function matchesChannel(
   rows: SavedChannel[],
-  local: { name: string; id: string },
+  local: { name: string; id: string } | undefined,
   info: Pick<Entity, 'id' | 'handle'>,
 ) {
+  if (!local) return false;
   const link = rows.find((r) => r.localId === local.id);
   if (link) return link.id === info.id;
   return !rows.some((r) => r.id === info.id && r.localId) && sameChannel(local.name, info);

@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.Json;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
@@ -11,11 +12,28 @@ using Microsoft.Extensions.DependencyInjection;
 
 public class OAuthTests
 {
+  private sealed class MediaFixture : IDisposable
+  {
+    private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("schizosync-media-");
+    public string Root { get; }
+    public string Outside { get; }
+    public MediaFixture()
+    {
+      Root = directory.CreateSubdirectory("media").FullName;
+      Outside = Path.Combine(directory.FullName, "outside.mp4");
+      File.WriteAllText(Outside, "outside");
+      File.WriteAllBytes(Path.Combine(Root, "test.mp4"), [1, 2, 3, 4]);
+      File.CreateSymbolicLink(Path.Combine(Root, "link.mp4"), Outside);
+    }
+    public void Dispose() => directory.Delete(recursive: true);
+  }
+
   private sealed class FakeGoogle : HttpMessageHandler
   {
     public string Owner = Guid.NewGuid().ToString();
     public string Channel = "UCfirst";
     public bool Revoked;
+    public bool PromoteProbe;
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.RequestUri!.AbsolutePath == "/token")
@@ -33,7 +51,16 @@ public class OAuthTests
       {
         if (request.Method == HttpMethod.Put)
         {
-          Assert.Equal("bytes 0-2/3", request.Content!.Headers.ContentRange!.ToString());
+          var range = request.Content!.Headers.ContentRange!.ToString();
+          if (range is "bytes 0-1/3" or "bytes */3")
+          {
+            if (range == "bytes */3" && PromoteProbe)
+              return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = "video2", snippet = new { channelId = Channel, title = "Recovered" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } }) };
+            var partial = new HttpResponseMessage(HttpStatusCode.PermanentRedirect);
+            partial.Headers.TryAddWithoutValidation("Range", "bytes=0-1");
+            return partial;
+          }
+          Assert.Equal("bytes 2-2/3", range);
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = "video1", snippet = new { channelId = Channel }, status = new { privacyStatus = "private" } }) };
         }
         if (request.RequestUri.AbsolutePath.EndsWith("videos"))
@@ -48,6 +75,12 @@ public class OAuthTests
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
       if (request.RequestUri.AbsolutePath.EndsWith("/userinfo"))
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner }) };
+      if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
+      {
+        var id = QueryHelpers.ParseQuery(request.RequestUri.Query)["id"].ToString();
+        var channel = id == "oldVideo001" ? Channel : "UCother";
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id, snippet = new { channelId = channel, title = "Antigo" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } } } }) };
+      }
       return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id = Channel, snippet = new { title = "Teste" }, statistics = new { viewCount = "123" } } } }) };
     }
   }
@@ -67,10 +100,12 @@ public class OAuthTests
   [Fact]
   public async Task SeparatesOwnersAndChecksRenewedChannel()
   {
+    using var media = new MediaFixture();
     var google = new FakeGoogle();
     using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
       builder.UseSetting("Collection:Disabled", "true"); builder.UseSetting("Google:ClientSecret", "test-secret");
+      builder.UseSetting("LocalMedia:Root", media.Root);
       builder.ConfigureServices(s =>
       {
         s.AddSingleton(provider =>
@@ -87,6 +122,9 @@ public class OAuthTests
     });
     HttpClient Browser() => factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
     using var first = Browser();
+    using var failedCallback = await first.GetAsync("/oauth/youtube?error=access_denied");
+    Assert.Equal(HttpStatusCode.Redirect, failedCallback.StatusCode);
+    Assert.Equal("/authorization-error", failedCallback.Headers.Location?.ToString());
     Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/channels")).StatusCode);
     await Authorize(first, "/login", "login");
     await Authorize(first, "/connect", "youtube");
@@ -115,8 +153,34 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);
     Assert.Equal(HttpStatusCode.Conflict, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);
     Assert.Contains("pt-BR", await first.GetStringAsync("/api/workspace"));
+    using var linked = await first.PostAsJsonAsync("/api/local-media", new { kind = "video", path = "test.mp4" });
+    Assert.Equal(HttpStatusCode.OK, linked.StatusCode);
+    var mediaUrl = (await linked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString();
+    using var rangeRequest = new HttpRequestMessage(HttpMethod.Get, mediaUrl);
+    rangeRequest.Headers.Range = new(1, 2);
+    using var range = await first.SendAsync(rangeRequest);
+    Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
+    Assert.Equal(new byte[] { 2, 3 }, await range.Content.ReadAsByteArrayAsync());
+    foreach (var path in new[] { media.Outside, "../outside.mp4", "link.mp4" })
+      Assert.Equal(HttpStatusCode.NotFound, (await first.PostAsJsonAsync("/api/local-media", new { kind = "video", path })).StatusCode);
+    var permission = "/api/channels/UCsecond/publish/permission?captions=true";
+    var previousProtection = new EphemeralDataProtectionProvider()
+      .CreateProtector("SchizoSync.Publish.v1", google.Owner, "UCsecond");
+    await using (var previousGrant = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+      INSERT INTO publish_grants(owner_id, channel_id, protected_refresh, captions) VALUES ($1,$2,$3,true)
+      """))
+    {
+      previousGrant.Parameters.AddWithValue(google.Owner);
+      previousGrant.Parameters.AddWithValue("UCsecond");
+      previousGrant.Parameters.AddWithValue(previousProtection.Protect("test-old-refresh"));
+      await previousGrant.ExecuteNonQueryAsync();
+    }
+    Assert.Contains("false", await first.GetStringAsync(permission));
+    Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsJsonAsync("/api/diagnostics",
+      new { operation = "youtube.publish.permission", category = "http", status = 500 })).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await first.PostAsJsonAsync("/api/diagnostics",
+      new { operation = "youtube.publish.permission", category = "arbitrary text" })).StatusCode);
     await Authorize(first, "/api/channels/UCsecond/publish/authorize?captions=true", "youtube");
-    const string permission = "/api/channels/UCsecond/publish/permission?captions=true";
     Assert.Contains("true", await first.GetStringAsync(permission));
     factory.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove(("publish", google.Owner, "UCsecond"));
     Assert.Contains("true", await first.GetStringAsync(permission));
@@ -132,15 +196,52 @@ public class OAuthTests
     var upload = await Start();
     Assert.Equal(HttpStatusCode.Created, upload.StatusCode);
     Assert.Equal(HttpStatusCode.Conflict, (await Start()).StatusCode);
-    var block = new ByteArrayContent([1, 2, 3]); block.Headers.ContentRange = new(0, 2, 3);
+    first.DefaultRequestHeaders.Add("X-SchizoSync-Upload-Flow", "partial-202");
+    var firstBlock = new ByteArrayContent([1, 2]); firstBlock.Headers.ContentRange = new(0, 1, 3);
+    using var accepted = await first.PutAsync(upload.Headers.Location, firstBlock);
+    Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+    Assert.Equal("bytes=0-1", Assert.Single(accepted.Headers.GetValues("Range")));
+    using var partialStatus = await first.PostAsJsonAsync(route + "status", new { });
+    Assert.Equal(HttpStatusCode.OK, partialStatus.StatusCode);
+    var partial = await partialStatus.Content.ReadFromJsonAsync<JsonElement>();
+    Assert.Equal("incomplete", partial.GetProperty("state").GetString());
+    Assert.Equal(2, partial.GetProperty("received").GetInt64());
+    var block = new ByteArrayContent([3]); block.Headers.ContentRange = new(2, 2, 3);
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsync(upload.Headers.Location, block)).StatusCode);
     Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync(route + "caption?videoId=video1&language=pt-BR", new StringContent("SRT"))).StatusCode);
+    route = "/api/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
+    using var missingReceipt = await Start();
+    Assert.Equal(HttpStatusCode.Created, missingReceipt.StatusCode);
+    google.PromoteProbe = true;
+    using var recovered = await first.PostAsJsonAsync(route + "status", new { });
+    Assert.Equal(HttpStatusCode.OK, recovered.StatusCode);
+    var confirmed = await recovered.Content.ReadFromJsonAsync<JsonElement>();
+    Assert.Equal("uploaded", confirmed.GetProperty("video").GetProperty("processing").GetString());
+    Assert.Contains("video2", await first.GetStringAsync("/api/youtube/upload-attempts"));
+    var legacy = Guid.NewGuid();
+    await using (var cmd = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+      INSERT INTO publications(owner_id, channel_id, post, transfer) VALUES ($1,$2,$3,$4)
+      """))
+    {
+      cmd.Parameters.AddWithValue(google.Owner);
+      cmd.Parameters.AddWithValue("UCsecond");
+      cmd.Parameters.AddWithValue(legacy);
+      cmd.Parameters.AddWithValue(Guid.NewGuid());
+      await cmd.ExecuteNonQueryAsync();
+    }
+    var legacyStatus = $"/api/channels/UCsecond/publish/{legacy}/status";
+    using var needsId = await first.PostAsJsonAsync(legacyStatus, new { });
+    Assert.Contains("needs_video_id", await needsId.Content.ReadAsStringAsync());
+    Assert.Equal(HttpStatusCode.NotFound, (await first.PostAsJsonAsync(legacyStatus, new { videoId = "badVideo001" })).StatusCode);
+    Assert.Equal(HttpStatusCode.OK, (await first.PostAsJsonAsync(legacyStatus, new { videoId = "oldVideo001" })).StatusCode);
+    Assert.Contains("oldVideo001", await first.GetStringAsync("/api/youtube/upload-attempts"));
     first.DefaultRequestHeaders.Remove("X-SchizoSync");
     google.Revoked = true;
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync(stats)).StatusCode);
     using var second = Browser();
     google.Owner = Guid.NewGuid().ToString();
     await Authorize(second, "/login", "login");
+    Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(mediaUrl)).StatusCode);
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(dashboard + "channels")).StatusCode);
     Assert.Contains("false", await second.GetStringAsync(permission));
     Assert.DoesNotContain("pt-BR", await second.GetStringAsync("/api/workspace"));

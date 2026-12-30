@@ -198,7 +198,7 @@ const portuguese = {
   'contact.formDemandMaintenance': 'Manutenção ou evolução',
   'contact.formDemandPartnership': 'Parceria técnica',
   'contact.formProblem': 'Descrição do problema',
-  'contact.formDeadline': 'Prazo',
+  'contact.formDeadline': 'Prazo (opcional)',
   'contact.formSubmit': 'Enviar mensagem',
   'contact.formSending': 'Enviando...',
   'contact.formSuccess': 'Mensagem enviada com sucesso.',
@@ -410,7 +410,7 @@ const spanish: TranslationDictionary = {
   'contact.formDemandMaintenance': 'Mantenimiento o evolución',
   'contact.formDemandPartnership': 'Alianza técnica',
   'contact.formProblem': 'Descripción del problema',
-  'contact.formDeadline': 'Plazo',
+  'contact.formDeadline': 'Plazo (opcional)',
   'contact.formSubmit': 'Enviar mensaje',
   'contact.formSending': 'Enviando...',
   'contact.formSuccess': 'Mensaje enviado con éxito.',
@@ -618,7 +618,7 @@ const english: TranslationDictionary = {
   'contact.formDemandMaintenance': 'Maintenance or evolution',
   'contact.formDemandPartnership': 'Technical partnership',
   'contact.formProblem': 'Problem description',
-  'contact.formDeadline': 'Deadline',
+  'contact.formDeadline': 'Deadline (optional)',
   'contact.formSubmit': 'Send message',
   'contact.formSending': 'Sending...',
   'contact.formSuccess': 'Message sent successfully.',
@@ -707,6 +707,8 @@ export class LanguageService {
   isTool(): boolean {
     return !!this.toolInfo(this.language());
   }
+  readonly page = this.currentPage.asReadonly();
+
   private toolInfo(language: SupportedLanguage) {
     const page = this.currentPage();
     if (page === 'home' || page === 'notFound') return null;

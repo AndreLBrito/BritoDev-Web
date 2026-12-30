@@ -31,6 +31,8 @@ public static class WorkspaceApi
             destination text, video_id text, created timestamptz DEFAULT now(),
             PRIMARY KEY(owner_id,channel_id,post),
             FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS total_bytes bigint;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS title text;
         DELETE FROM sessions WHERE expires<now();
         """);
     await cmd.ExecuteNonQueryAsync();

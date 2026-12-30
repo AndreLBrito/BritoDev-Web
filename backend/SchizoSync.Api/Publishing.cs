@@ -11,6 +11,7 @@ public static class Publishing
   private const string Upload = "https://www.googleapis.com/upload/youtube/v3/";
   public static void Map(RouteGroupBuilder api)
   {
+    PublishingRecovery.Map(api);
     var routes = api.MapGroup("/channels/{id}/publish");
     routes.MapGet("/permission", async (string id, bool captions, ClaimsPrincipal user, PublishingAccess access, CancellationToken ct) => Results.Ok(new { authorized = await access.Token(WorkspaceApi.Owner(user), id, captions, ct) != null }));
     routes.MapGet("/authorize", async (string id, bool captions, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
@@ -28,7 +29,7 @@ public static class Publishing
     routes.MapMethods("/{post:guid}/{actionName}", ["POST", "PUT", "DELETE"], Send);
   }
   private static async Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
-      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache, IDataProtectionProvider protection, CancellationToken ct)
+      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
   {
     var user = context.User;
     var owner = WorkspaceApi.Owner(user);
@@ -52,10 +53,11 @@ public static class Publishing
     var init = actionName == "start" && request.Method == "POST";
     var chunk = request.Method == "PUT" && Guid.TryParse(actionName, out _);
     var transfer = Guid.NewGuid();
+    long bytes = 0;
     string url;
     if (init)
     {
-      if (request.ContentLength is null or > 65536 || !long.TryParse(request.Headers["X-Upload-Content-Length"], out var bytes) || bytes <= 0 ||
+      if (request.ContentLength is null or > 65536 || !long.TryParse(request.Headers["X-Upload-Content-Length"], out bytes) || bytes <= 0 ||
           !request.Headers["X-Upload-Content-Type"].ToString().StartsWith("video/")) return Results.BadRequest();
       url = Upload + "videos?uploadType=resumable&part=snippet,status&notifySubscribers=false";
     }
@@ -85,8 +87,10 @@ public static class Publishing
       if (status.TryGetProperty("publishAt", out var at) && (privacy.GetString() != "private" || !at.TryGetDateTimeOffset(out var scheduled) || scheduled <= DateTimeOffset.UtcNow)) return Results.BadRequest();
       message.Content = JsonContent.Create(new { snippet, status });
       foreach (var h in new[] { "X-Upload-Content-Type", "X-Upload-Content-Length" }) message.Headers.Add(h, request.Headers[h].ToString());
-      await using var reserve = Command("INSERT INTO publications(owner_id,channel_id,post,transfer) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING");
+      await using var reserve = Command("INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING");
       reserve.Parameters.AddWithValue(transfer);
+      reserve.Parameters.AddWithValue(bytes);
+      reserve.Parameters.AddWithValue(title.GetString()!);
       if (await reserve.ExecuteNonQueryAsync(ct) != 1) return Results.Conflict();
     }
     else
@@ -115,7 +119,9 @@ public static class Publishing
     if ((int)response.StatusCode == 308)
     {
       if (response.Headers.TryGetValues("Range", out var ranges)) context.Response.Headers.Range = ranges.First();
-      return Results.StatusCode(308);
+      return request.Headers["X-SchizoSync-Upload-Flow"] == "partial-202"
+        ? Results.Accepted()
+        : Results.StatusCode(308);
     }
     if ((int)response.StatusCode is 401 or 403) cache.Remove(("publish", owner, id));
     if (!response.IsSuccessStatusCode)
@@ -133,6 +139,7 @@ public static class Publishing
       await using var save = Command("UPDATE publications SET destination=$4 WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
       save.Parameters.AddWithValue(protector.Protect(location.AbsoluteUri)); save.Parameters.AddWithValue(transfer);
       await save.ExecuteNonQueryAsync(ct);
+      log.Write("api", "youtube.publish.transfer", "started", 201, context.TraceIdentifier);
       return Results.Created($"/api/channels/{id}/publish/{post}/{transfer}", new { transfer });
     }
     if (!chunk) return Results.NoContent();
@@ -141,6 +148,7 @@ public static class Publishing
     await using var complete = Command("UPDATE publications SET destination=NULL,video_id=$4 WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
     complete.Parameters.AddWithValue(result.GetProperty("id").GetString()!); complete.Parameters.AddWithValue(transfer);
     await complete.ExecuteNonQueryAsync(CancellationToken.None);
+    log.Write("api", "youtube.publish.transfer", "completed", 200, context.TraceIdentifier);
     return Results.Ok(result);
   }
 }

@@ -89,7 +89,8 @@
         ></textarea>
       </label>
       <div class="row">
-        <button class="button button-primary" (click)="copy()">{{ t.copy }}</button
+        <button class="button button-primary" (click)="copy()">
+          {{ page === 'json' ? t.copyResult : t.copy }}</button
         ><button class="button button-secondary" (click)="download()">
           {{ t.download }}
         </button>

@@ -34,16 +34,22 @@ export async function chooseMedia(description: string, kind?: Kind) {
   });
   return Promise.all(handles.map(async (handle) => ({ handle, file: await handle.getFile() })));
 }
-export interface Reference {
-  handle: LocalHandle;
+interface FileIdentity {
   name: string;
   size: number;
   modified: number;
 }
-export function reference(handle: LocalHandle, file: File): Reference {
-  return { handle, name: file.name, size: file.size, modified: file.lastModified };
+export type Reference = FileIdentity & ({ handle: LocalHandle } | { file: File });
+export function reference(handle: LocalHandle | undefined, file: File): Reference {
+  return {
+    ...(handle ? { handle } : { file }),
+    name: file.name,
+    size: file.size,
+    modified: file.lastModified,
+  };
 }
 export async function recover(ref: Reference, request: boolean) {
+  if ('file' in ref) return ref.file;
   const permission = await (request
     ? ref.handle.requestPermission()
     : ref.handle.queryPermission());
@@ -53,6 +59,18 @@ export async function recover(ref: Reference, request: boolean) {
   if (file.name === ref.name && file.size === ref.size && file.lastModified === ref.modified)
     return file;
   return;
+}
+export const isLocalMediaUrl = (url: string) => /^\/api\/local-media\/[a-f0-9]{32}$/.test(url);
+export async function linkLocalMedia(kind: Kind, path: string) {
+  const response = await fetch('/api/local-media', {
+    method: 'POST',
+    headers: { 'X-SchizoSync': '1', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind, path }),
+    redirect: 'error',
+  });
+  if (!response.ok) return;
+  const { url } = await response.json();
+  return typeof url === 'string' && isLocalMediaUrl(url) ? url : undefined;
 }
 let db: Promise<IDBDatabase> | undefined;
 function open() {
@@ -75,6 +93,21 @@ export async function mediaRef(key: string, change?: Reference | null) {
           ? store.delete(key)
           : store.put(change, key);
     tx.oncomplete = () => resolve(change === undefined ? req.result : undefined);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+export async function moveMediaRef(from: string, to: string) {
+  const database = await open();
+  return new Promise<void>((resolve, reject) => {
+    const tx = database.transaction('references', 'readwrite');
+    const store = tx.objectStore('references');
+    const read = store.get(from);
+    read.onsuccess = () => {
+      if (read.result) store.put(read.result, to);
+      store.delete(from);
+    };
+    tx.oncomplete = () => resolve();
     tx.onabort = () => reject(tx.error);
   });
 }

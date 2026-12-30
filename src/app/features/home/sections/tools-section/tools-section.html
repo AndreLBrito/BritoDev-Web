@@ -1,0 +1,18 @@
+<section id="tools" class="section" aria-labelledby="featured-tools-title">
+  <div class="container">
+    <h2 id="featured-tools-title">{{ copy().title }}</h2>
+    <p>{{ copy().description }}</p>
+    <ul>
+      @for (tool of featured(); track tool.path) {
+        <li>
+          <a [href]="'/' + tool.path + '/'">
+            <span>{{ tool.label }}</span>
+            <svg lucideArrowUpRight aria-hidden="true"></svg>
+            <small>{{ tool.description }}</small>
+          </a>
+        </li>
+      }
+    </ul>
+    <a class="button button-secondary" [href]="i18n.toolPath()">{{ copy().catalog }} →</a>
+  </div>
+</section>

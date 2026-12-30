@@ -1,3 +1,5 @@
+import { parseTree, type ParseError } from 'jsonc-parser';
+
 export type DocumentKind = 'cpf' | 'cnpj' | 'cep';
 const patterns = {
   cpf: /^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/,
@@ -63,9 +65,28 @@ export function base64(input: string, decode: boolean) {
     out += String.fromCharCode(...data.subarray(i, i + 8192));
   return btoa(out);
 }
+export class JsonSyntaxError extends Error {
+  readonly line: number;
+  readonly column: number;
+
+  constructor(line: number, column: number) {
+    super('Invalid JSON');
+    this.line = line;
+    this.column = column;
+  }
+}
+
 // Keep numeric literals and key order intact when changing JSON whitespace.
 export function formatJson(input: string, compact: boolean) {
-  JSON.parse(input);
+  try {
+    JSON.parse(input);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    const issues: ParseError[] = [];
+    parseTree(input, issues);
+    const lines = input.slice(0, issues[0]?.offset ?? input.length).split(/\r\n|\r|\n/);
+    throw new JsonSyntaxError(lines.length, lines.at(-1)!.length + 1);
+  }
   let depth = 0,
     quoted = false,
     escape = false,

@@ -1,8 +1,9 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
 
-public sealed class PublishingAccess(NpgsqlDataSource db, IDataProtectionProvider protection, IMemoryCache cache, GoogleClient google)
+public sealed class PublishingAccess(NpgsqlDataSource db, IDataProtectionProvider protection, IMemoryCache cache, GoogleClient google, DiagnosticLog log)
 {
   private IDataProtector Protector(string owner, string channel) => protection.CreateProtector("SchizoSync.Publish.v1", owner, channel);
   private record Grant(string Token, bool Captions);
@@ -36,7 +37,14 @@ public sealed class PublishingAccess(NpgsqlDataSource db, IDataProtectionProvide
       withCaptions = reader.GetBoolean(1);
     }
     if (captions && !withCaptions) return null;
-    var token = await google.Renew(Protector(owner, channel).Unprotect(encrypted), ct);
+    string refresh;
+    try { refresh = Protector(owner, channel).Unprotect(encrypted); }
+    catch (CryptographicException)
+    {
+      log.Write("api", "youtube.publish.permission", "grant_unreadable");
+      return null;
+    }
+    var token = await google.Renew(refresh, ct);
     if (token == null || (await google.Mine(token, ct)).Channel.Id != channel) return null;
     cache.Set(key, new Grant(token, withCaptions), TimeSpan.FromMinutes(40));
     return token;

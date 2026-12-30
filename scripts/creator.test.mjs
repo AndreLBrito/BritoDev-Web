@@ -25,3 +25,24 @@ test('rejeita rede desconhecida, campo errado e data inexistente', () => {
 
 test('aceita hashtags manuscritas', () =>
   assert.equal(readPlan('hashtags: #teste #video').hashtags, '#teste #video'));
+
+test('preserva a escolha explícita de conteúdo infantil no YouTube', () => {
+  const plan = readPlan('redes:\n  YouTube:\n    feitoParaCriancas: sim');
+  assert.equal(plan.redes.YouTube.feitoParaCriancas, 'sim');
+  assert.deepEqual(readPlan(serialize(plan)), plan);
+  assert.throws(() => readPlan('redes:\n  TikTok:\n    feitoParaCriancas: sim'));
+});
+
+test('preserva os caminhos de vídeo, capa e legenda em YAML e JSON', () => {
+  const plan = readPlan(
+    'titulo: Teste\narquivos:\n  video: /midia/Short final.mp4\n  srt: legenda.srt\n  capa: capa.png',
+  );
+  assert.deepEqual(plan.arquivos, {
+    video: '/midia/Short final.mp4',
+    srt: 'legenda.srt',
+    capa: 'capa.png',
+  });
+  assert.deepEqual(readPlan(serialize(plan)), plan);
+  assert.deepEqual(readPlan(serialize(plan, true)), plan);
+  assert.throws(() => readPlan('arquivos: {link: teste.mp4}'));
+});

@@ -18,22 +18,16 @@
   @let connectLabel = l('Conectar canal', 'Connect channel', 'Conectar canal');
   @let detailTitle = l('Detalhes', 'Details', 'Detalles');
   @if (error() && !editor) {
-    <p role="alert">{{ error() }}</p>
+    <p class="dashboard-alert" role="alert">{{ error() }}</p>
   }
   @if (busy()) {
     <progress aria-label="YouTube"></progress>
   }
   <fieldset [disabled]="busy()">
-    @if (!editor && backend) {
-      <div class="row">
-        @if (signedIn) {
-          <button (click)="logout()">{{ l('Sair da conta', 'Sign out', 'Cerrar sesión') }}</button>
-        } @else if (!busy()) {
-          <a href="/login"
-            >{{ l('Entrar com Google', 'Sign in with Google', 'Iniciar sesión con Google') }} →</a
-          >
-        }
-      </div>
+    @if (!editor && backend && !signedIn && !busy()) {
+      <a href="/login"
+        >{{ l('Entrar com Google', 'Sign in with Google', 'Iniciar sesión con Google') }} →</a
+      >
     } @else if (!editor && localDev) {
       <a [href]="'https://localhost:7282/' + lang.toLowerCase() + '/social-manager/#youtube'"
         >{{
@@ -174,7 +168,11 @@
                   <small
                     >{{
                       p.files.video ||
-                        l('Anexe o vídeo abaixo', 'Attach a video below', 'Adjunta el vídeo abajo')
+                        l(
+                          'Anexe o vídeo no editor',
+                          'Attach a video in the editor',
+                          'Adjunta el vídeo en el editor'
+                        )
                     }}
                     @if (p.files.cover) {
                       · {{ p.files.cover }}
@@ -201,10 +199,9 @@
                 >
                 <label
                   >{{ l('Feito para crianças?', 'Made for kids?', '¿Creado para niños?')
-                  }}<select [(ngModel)]="kids">
-                    <option value="">—</option>
-                    <option value="yes">{{ l('Sim', 'Yes', 'Sí') }}</option>
+                  }}<select [ngModel]="kids" (ngModelChange)="setKids($event)">
                     <option value="no">{{ l('Não', 'No', 'No') }}</option>
+                    <option value="yes">{{ l('Sim', 'Yes', 'Sí') }}</option>
                   </select></label
                 >
                 @if (p.files.srt) {
@@ -265,6 +262,11 @@
             }
             @if (post; as current) {
               @if (!busy() && pendingUpload(current)) {
+                @if (backend) {
+                  <button (click)="go('home'); configure.emit()">
+                    {{ l('Acompanhar envio', 'Track upload', 'Seguir envío') }} →
+                  </button>
+                }
                 <button (click)="clearUpload(current)">
                   {{
                     l(
@@ -348,6 +350,141 @@
           </button>
         }
       </nav>
+      @if (backend && tab === 'home' && attempts().length) {
+        <details class="upload-recovery" open>
+          <summary>{{ l('Acompanhar envios', 'Track uploads', 'Seguir envíos') }}</summary>
+          @for (attempt of attempts(); track attempt.post) {
+            @let status = attemptStatus()[attempt.post];
+            @let video = status?.state === 'confirmed' ? status?.video : undefined;
+            @let linkId = attempt.videoId || video?.id;
+            <div class="upload-attempt">
+              <div class="row upload-attempt-heading">
+                <div>
+                  <strong>{{ attemptTitle(attempt) }}</strong>
+                  <small
+                    >{{ attempt.channelTitle }} ·
+                    {{ attempt.created | date: 'dd/MM/yyyy HH:mm' }}</small
+                  >
+                </div>
+                <button type="button" (click)="checkAttempt(attempt)">
+                  {{ l('Conferir no YouTube', 'Check on YouTube', 'Verificar en YouTube') }}
+                </button>
+              </div>
+              <div role="status" class="upload-attempt-status">
+                @switch (status?.state) {
+                  @case ('confirmed') {
+                    @if (video) {
+                      {{
+                        video.processing === 'uploaded'
+                          ? l(
+                              'Recebido pelo YouTube · Em processamento',
+                              'Received by YouTube · Processing',
+                              'Recibido por YouTube · En procesamiento'
+                            )
+                          : video.processing === 'processed'
+                            ? l(
+                                'Processamento concluído',
+                                'Processing complete',
+                                'Procesamiento completado'
+                              )
+                            : l(
+                                'Vídeo localizado no YouTube',
+                                'Video found on YouTube',
+                                'Vídeo encontrado en YouTube'
+                              )
+                      }}
+                      <span> · {{ visibilityName(video.privacy) }}</span>
+                    }
+                  }
+                  @case ('incomplete') {
+                    {{
+                      l(
+                        'O YouTube ainda não confirmou o envio completo.',
+                        'YouTube has not confirmed the complete upload yet.',
+                        'YouTube aún no ha confirmado el envío completo.'
+                      )
+                    }}
+                    @if (typeof status?.received === 'number') {
+                      <small
+                        >{{ status?.received | number }} / {{ status?.total | number }} bytes</small
+                      >
+                    }
+                  }
+                  @case ('needs_video_id') {
+                    {{
+                      l(
+                        'Para conferir esta tentativa antiga, informe o link ou ID que aparece no Studio.',
+                        'To check this older attempt, enter the link or ID shown in Studio.',
+                        'Para verificar este intento anterior, indica el enlace o ID que aparece en Studio.'
+                      )
+                    }}
+                  }
+                  @case ('expired') {
+                    {{
+                      l(
+                        'A sessão de envio expirou. Se o vídeo aparece no Studio, vincule o vídeo existente.',
+                        'The upload session expired. If the video appears in Studio, link the existing video.',
+                        'La sesión de envío caducó. Si el vídeo aparece en Studio, vincula el vídeo existente.'
+                      )
+                    }}
+                  }
+                  @case ('permission_required') {
+                    {{
+                      l(
+                        'Confira a autorização deste canal no Google.',
+                        'Check this channel’s Google authorization.',
+                        'Comprueba la autorización de Google de este canal.'
+                      )
+                    }}
+                  }
+                  @default {
+                    {{ attempt.videoId ? t.sent : t.unconfirmed }}
+                  }
+                }
+              </div>
+              @if (linkId) {
+                <a
+                  [href]="'https://studio.youtube.com/video/' + linkId + '/edit'"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {{ l('Abrir no Studio', 'Open in Studio', 'Abrir en Studio') }} ↗
+                </a>
+              } @else if (
+                status?.state === 'needs_video_id' ||
+                status?.state === 'expired' ||
+                status?.state === 'incomplete'
+              ) {
+                <div class="row upload-attempt-link">
+                  <label>
+                    {{
+                      l(
+                        'Link ou ID do vídeo no Studio',
+                        'Studio video link or ID',
+                        'Enlace o ID del vídeo en Studio'
+                      )
+                    }}
+                    <input [(ngModel)]="studioLinks[attempt.post]" autocomplete="off" />
+                  </label>
+                  <button
+                    type="button"
+                    [disabled]="!studioLinks[attempt.post]?.trim()"
+                    (click)="checkAttempt(attempt, studioLinks[attempt.post])"
+                  >
+                    {{
+                      l(
+                        'Vincular vídeo existente',
+                        'Link existing video',
+                        'Vincular vídeo existente'
+                      )
+                    }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </details>
+      }
       @if (tab === 'settings' || !selected) {
         @if (visibleChannels.length) {
           <section>
@@ -398,11 +535,16 @@
       }
       @if (tab === 'settings') {
         <section>
-          <div class="row">
+          <div class="row settings-heading">
             <h2>{{ l('Conexão com o Google', 'Google connection', 'Conexión con Google') }}</h2>
             @if (ready() || appClient) {
               <button class="primary" (click)="startConnection()">
                 {{ connectLabel }} · Google
+              </button>
+            }
+            @if (backend && signedIn) {
+              <button (click)="logout()">
+                {{ l('Sair da conta', 'Sign out', 'Cerrar sesión') }}
               </button>
             }
           </div>

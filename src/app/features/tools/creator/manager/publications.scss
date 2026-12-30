@@ -1,0 +1,43 @@
+.publication-list {
+  display: grid;
+  gap: 0.75rem;
+}
+.publication-card {
+  margin: 0;
+  gap: 0;
+}
+.publication-heading,
+.publication-destination,
+.publication-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+}
+.publication-heading {
+  justify-content: space-between;
+  padding-bottom: 0.6rem;
+}
+.publication-heading h2 {
+  font-size: 1rem;
+}
+.publication-destination {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--color-border);
+}
+.publication-destination + .publication-destination {
+  margin-top: 0.6rem;
+}
+.publication-actions {
+  margin-inline-start: auto;
+}
+.remove-post {
+  background: transparent;
+}
+.remove-post:hover:not(:disabled) {
+  color: var(--color-coral);
+  border-color: currentColor;
+}
+.editor-draft-note {
+  margin-bottom: 1rem;
+}

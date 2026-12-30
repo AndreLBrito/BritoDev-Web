@@ -267,3 +267,11 @@ form .button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+select:required:has(option[value='']:checked):not(:user-invalid) {
+  color: var(--color-text-muted);
+}
+
+:is(input, select, textarea):user-invalid {
+  border-color: var(--color-coral);
+}

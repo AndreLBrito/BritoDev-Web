@@ -2,10 +2,14 @@ import { parseDocument, stringify } from 'yaml';
 export const networks = ['YouTube', 'TikTok', 'Instagram', 'Facebook'] as const;
 export type Network = (typeof networks)[number];
 export const keys = ['titulo', 'descricao', 'hashtags', 'data'] as const;
+export const fileKeys = { video: 'video', cover: 'capa', srt: 'srt' } as const;
+type FileKey = (typeof fileKeys)[keyof typeof fileKeys];
 export type Fields = Record<(typeof keys)[number], string>;
+type NetworkFields = Partial<Fields> & { destino?: string; feitoParaCriancas?: 'sim' | 'nao' };
 export type Plan = Fields & {
   perfil?: string;
-  redes: Partial<Record<Network, Partial<Fields> & { destino?: string }>>;
+  arquivos?: Partial<Record<FileKey, string>>;
+  redes: Partial<Record<Network, NetworkFields>>;
 };
 export function blank(): Plan {
   return {
@@ -28,10 +32,15 @@ function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error();
   return value as Record<string, unknown>;
 }
-function fields(source: Record<string, unknown>, root = false) {
-  const result: Partial<Fields> = {};
+function fields(source: Record<string, unknown>, root = false, network?: Network) {
+  const result: NetworkFields = {};
   for (const [k, v] of Object.entries(source)) {
-    if (root && k === 'redes') continue;
+    if (root && (k === 'redes' || k === 'arquivos')) continue;
+    if (network === 'YouTube' && k === 'feitoParaCriancas') {
+      if (v !== 'sim' && v !== 'nao') throw Error();
+      result.feitoParaCriancas = v;
+      continue;
+    }
     if (k === (root ? 'perfil' : 'destino')) {
       if (typeof v !== 'string' || !v.trim()) throw Error();
       Object.assign(result, { [k]: v.trim() });
@@ -65,6 +74,21 @@ export function readPlan(text: string): Plan {
   const source = object(doc.toJS({ maxAliasCount: 0 }));
   if (!Object.keys(source).length) throw Error();
   const plan = { ...blank(), ...fields(source, true) };
+  if (Object.hasOwn(source, 'arquivos')) {
+    plan.arquivos = {};
+    for (const [key, value] of Object.entries(object(source['arquivos']))) {
+      const name = Object.values(fileKeys).find((field) => field === key);
+      if (
+        !name ||
+        typeof value !== 'string' ||
+        !value.trim() ||
+        value.length > 4096 ||
+        [...value].some((char) => char < ' ' || char === '\u007f')
+      )
+        throw Error();
+      plan.arquivos[name] = value.trim();
+    }
+  }
   if (Object.hasOwn(source, 'redes')) {
     plan.redes = {};
     const entries = Array.isArray(source['redes'])
@@ -75,7 +99,7 @@ export function readPlan(text: string): Plan {
         (n) => typeof k === 'string' && n.toLowerCase() === k.toLowerCase(),
       );
       if (!name || plan.redes[name]) throw Error();
-      plan.redes[name] = fields(object(v));
+      plan.redes[name] = fields(object(v), false, name);
     }
     if (!Object.keys(plan.redes).length) throw Error();
   }

@@ -43,3 +43,6 @@ test('vínculo por ID prevalece sobre arroba antiga e exige destino correto', ()
   assert.ok(!matchesChannel([row], local, { ...channel, id: 'UCwrong' }));
   assert.ok(!matchesChannel([row], { ...local, id: 'other' }, channel));
 });
+test('rascunho sem canal não corresponde a uma conta conectada', () => {
+  assert.equal(matchesChannel([row], undefined, channel), false);
+});
