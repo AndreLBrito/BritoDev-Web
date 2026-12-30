@@ -29,6 +29,7 @@ start_database() {
 cd -- "$project"
 if [[ ${1:-} == local ]]; then
     npm run build
+    "$DOTNET_ROOT/dotnet" restore backend/SchizoSync.slnx
     set -- api
 fi
 

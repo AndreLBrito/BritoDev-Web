@@ -10,7 +10,7 @@ Para subir o projeto completo para teste no Ubuntu, execute a partir da raiz do 
 ./desenvolvimento.sh local
 ```
 
-O comando compila o Angular, inicia o PostgreSQL se necessário e sobe a API que serve o site e o painel. Quando a API estiver pronta, abra o [SchizoSync](https://localhost:7282/pt-br/social-manager/). Ctrl+C encerra a API no terminal. O PostgreSQL continua ativo para o próximo uso.
+O comando compila o Angular, restaura as dependências .NET, inicia o PostgreSQL se necessário e sobe a API que serve o site e o painel. Quando a API estiver pronta, abra o [SchizoSync](https://localhost:7282/pt-br/social-manager/). Ctrl+C encerra a API no terminal. O PostgreSQL continua ativo para o próximo uso.
 
 | Comando                            | Função                                                                                                                |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
