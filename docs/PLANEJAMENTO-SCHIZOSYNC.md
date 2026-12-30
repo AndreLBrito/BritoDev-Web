@@ -38,6 +38,15 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] Fazer a troca de canal limpar os dados anteriores e descartar respostas atrasadas. Testar duas abas, logout, revogação e limites do plano.
 - [ ] Preparar pacotes, políticas e materiais para revisão nas lojas do Chrome e do Firefox.
 
+### Assim que a extensão for concluída · Agendamento multirrede
+
+- [ ] Retomar esta decisão com o proprietário assim que os testes da extensão forem aprovados e esta fase for encerrada.
+- [ ] Desenhar um fluxo único para preparar e revisar mídia, texto e horários, com padrões por perfil e ajustes por rede. A pessoa deve poder configurar os destinos em lote, confirmar uma vez e acompanhar o resultado por canal.
+- [ ] Mapear YouTube, Instagram, Facebook e TikTok por formato, tipo de conta e permissões. Priorizar o agendamento nativo quando ele for oferecido. Quando a rede exigir execução no horário, avaliar uma fila persistente e o que precisa estar disponível com a aba fechada. Indicar claramente quais destinos ainda exigem uma ação manual.
+- [ ] Dimensionar o custo na KingHost com os volumes esperados, incluindo armazenamento temporário, transferência, processamento, cota e frequência de consultas. Reaproveitar a mesma mídia entre destinos quando possível e definir retenção e exclusão só depois de confirmar os envios pendentes.
+- [ ] Definir o mínimo durável para recuperar o processo. Guardar estado por destino, horário e fuso, ID externo e dados necessários para evitar duplicatas e retomar falhas. Decidir quando a mídia precisa ficar temporariamente acessível e o que entra no backup.
+- [ ] Validar app fechado, reinício do servidor, autorização revogada, falha parcial, reagendamento, cancelamento e restauração de backup. Conferir que a ação recupera apenas o destino pendente e mantém a confirmação dos que já publicaram.
+
 ### 6 · Instagram, Facebook e TikTok
 
 - [ ] Validar os fluxos assistidos no Meta Business Suite e no TikTok Studio com uma publicação preparada para vários destinos.
