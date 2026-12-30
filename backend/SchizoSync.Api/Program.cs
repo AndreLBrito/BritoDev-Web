@@ -142,13 +142,15 @@ bool Integrated(HttpRequest request) => developmentOrigin is { } origin
   : request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
+await BrowserExtension.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
 diagnostics.Write("api", "startup", "ready");
 app.Use(async (c, next) =>
 {
   var operation = (c.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
   await next();
-  if (c.Response.StatusCode >= 400 && c.Request.Path.StartsWithSegments("/api"))
+  if (c.Response.StatusCode >= 400 &&
+      (c.Request.Path.StartsWithSegments("/api") || c.Request.Path.StartsWithSegments("/extension")))
     diagnostics.Write("api", operation ?? "unmapped_api", "http", c.Response.StatusCode, c.TraceIdentifier);
 });
 app.UseExceptionHandler(error => error.Run(c =>
@@ -174,7 +176,8 @@ app.Use(async (c, next) =>
       c.Response.StatusCode = 401; return;
     }
     if (path.StartsWithSegments("/oauth") || path.StartsWithSegments("/login") ||
-        path.StartsWithSegments("/connect") || path.StartsWithSegments("/authorized"))
+        path.StartsWithSegments("/connect") || path.StartsWithSegments("/authorized") ||
+        path.StartsWithSegments("/extension") || path.StartsWithSegments("/extensao"))
     {
       c.Response.StatusCode = 404; return;
     }
@@ -212,7 +215,10 @@ app.MapGet("/authorization-error", (string? reason) => Results.Content(
     "</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>",
     "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
-app.MapGet("/login", () => ready ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/pt-br/social-manager/#youtube" }, ["login"]) : Results.StatusCode(503));
+app.MapGet("/login", (string? retorno) => ready ? Results.Challenge(new AuthenticationProperties
+{
+  RedirectUri = retorno == "extensao" ? "/extensao/vincular" : "/pt-br/social-manager/#youtube"
+}, ["login"]) : Results.StatusCode(503));
 app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
 {
   if (!ready) return Results.StatusCode(503);
@@ -227,6 +233,7 @@ app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels ch
 }).RequireAuthorization();
 var api = app.MapGroup("/api").RequireAuthorization();
 WorkspaceApi.Map(api);
+BrowserExtension.Map(app, api);
 DiagnosticLog.Map(api);
 if (developmentOrigin == null)
   LocalMedia.Map(api, config["LocalMedia:Root"]);

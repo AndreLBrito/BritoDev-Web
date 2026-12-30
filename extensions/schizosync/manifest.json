@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "SchizoSync no YouTube",
+  "description": "Consulte métricas dos canais autorizados no SchizoSync dentro do YouTube.",
+  "version": "0.1.0",
+  "permissions": ["storage"],
+  "optional_host_permissions": ["https://*/*"],
+  "action": {
+    "default_title": "SchizoSync",
+    "default_popup": "options.html",
+    "default_icon": "icon.png"
+  },
+  "icons": { "128": "icon.png" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*", "https://studio.youtube.com/*"],
+      "js": ["core.js", "panel.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["icon.png"],
+      "matches": ["https://www.youtube.com/*", "https://studio.youtube.com/*"]
+    }
+  ]
+}

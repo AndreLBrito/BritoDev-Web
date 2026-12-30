@@ -77,7 +77,9 @@ Implementação local disponível com demonstração. As caixas abaixo dependem 
 
 Testes com dados reais exigem comparação com o Studio pelo proprietário e autorização específica para upload privado e agendamento.
 
-## 5. Extensão Chrome do YouTube
+## 5. Extensão para Chrome e Firefox
+
+[Instalação, permissões e roteiro de testes da extensão](EXTENSAO-SCHIZOSYNC.md).
 
 - [ ] Validar o [símbolo do SchizoSync](schizosync/README.md) como favicon e junto às estatísticas.
 

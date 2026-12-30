@@ -1,4 +1,10 @@
 const labels = {
+  extensionTitle: ['Extensão para YouTube', 'YouTube extension', 'Extensión para YouTube'],
+  extensionManage: [
+    'Vincular ou revogar acesso',
+    'Link or revoke access',
+    'Vincular o revocar el acceso',
+  ],
   replaceServer: [
     'Substituir os perfis, rascunhos e histórico da conta pela cópia selecionada?',
     'Replace account profiles, drafts and history with this copy?',

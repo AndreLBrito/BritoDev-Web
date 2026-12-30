@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Configurar extensão · SchizoSync</title>
+    <link rel="stylesheet" href="options.css" />
+    <script src="core.js" defer></script>
+    <script src="options.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" width="36" height="36" alt="" />
+        <h1>SchizoSync</h1>
+      </header>
+      <form>
+        <label
+          >Endereço do SchizoSync
+          <input
+            id="origin"
+            type="url"
+            required
+            value="https://localhost:7282"
+            autocomplete="off"
+          />
+        </label>
+        <a id="open-pairing" target="_blank" rel="noopener">Gerar código no SchizoSync ↗</a>
+        <label
+          >Código de vínculo
+          <input id="code" required maxlength="22" spellcheck="false" autocomplete="off" />
+        </label>
+        <button id="pair" type="submit">Vincular extensão</button>
+      </form>
+      <section id="connected" hidden>
+        <p id="connection"></p>
+        <p id="channels"></p>
+        <a id="dashboard" target="_blank" rel="noopener">Abrir painel ↗</a>
+        <button id="disconnect" type="button">Desvincular</button>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+  </body>
+</html>

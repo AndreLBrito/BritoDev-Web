@@ -79,6 +79,14 @@ public class OAuthTests
         return new(HttpStatusCode.OK);
       }
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
+      var reportQuery = QueryHelpers.ParseQuery(request.RequestUri.Query);
+      if (request.RequestUri.AbsolutePath.EndsWith("/reports") &&
+          reportQuery.TryGetValue("metrics", out var metric) && metric == "views" &&
+          reportQuery.TryGetValue("dimensions", out var dimension) && dimension == "day")
+      {
+        var date = reportQuery["endDate"].ToString();
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { rows = new object[][] { [date, 321] } }) };
+      }
       if (RejectNextReport && request.RequestUri.AbsolutePath.EndsWith("/reports"))
       {
         RejectNextReport = false;
@@ -128,7 +136,11 @@ public class OAuthTests
       builder.UseSetting("LocalMedia:Root", media.Root);
       builder.UseSetting("DataProtection:KeyDirectory", keys.FullName);
       builder.UseSetting("DataProtection:LegacyApplicationNames:0", previousApp);
-      if (external) builder.UseSetting("DevelopmentAccess:Origin", origin);
+      if (external)
+      {
+        builder.UseSetting("DevelopmentAccess:Origin", origin);
+        builder.UseSetting("Extension:ChannelLimit", "1");
+      }
       builder.ConfigureServices(s =>
       {
         s.AddSingleton(provider =>
@@ -234,6 +246,35 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);
     Assert.Equal(HttpStatusCode.Conflict, (await first.PutAsJsonAsync("/api/workspace", update)).StatusCode);
     Assert.Contains("pt-BR", await first.GetStringAsync("/api/workspace"));
+    using var pairing = await first.PostAsync("/api/extension/code", content: null);
+    Assert.Equal(HttpStatusCode.OK, pairing.StatusCode);
+    var code = (await pairing.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+    using var addon = restarted.CreateClient(new() { BaseAddress = first.BaseAddress!, AllowAutoRedirect = false, HandleCookies = false });
+    addon.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    using var exchanged = await addon.PostAsJsonAsync("/extension/v1/exchange", new { code });
+    Assert.Equal(HttpStatusCode.OK, exchanged.StatusCode);
+    var token = (await exchanged.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+    Assert.Equal(HttpStatusCode.Unauthorized, (await addon.PostAsJsonAsync("/extension/v1/exchange", new { code })).StatusCode);
+    addon.DefaultRequestHeaders.Authorization = new("Bearer", token);
+    var extensionChannels = (await addon.GetFromJsonAsync<JsonElement>("/extension/v1/channels")).GetProperty("channels");
+    Assert.Equal(2, extensionChannels.GetArrayLength());
+    var extensionRoute = "/extension/v1/channels/";
+    Assert.Equal(HttpStatusCode.Unauthorized, (await addon.GetAsync("/api/workspace")).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await addon.GetAsync(extensionRoute + "UCsecond/summary?days=8")).StatusCode);
+    Assert.Equal(HttpStatusCode.NotFound, (await addon.GetAsync(extensionRoute + "UCunregistered/summary?days=7")).StatusCode);
+    if (external)
+    {
+      var beforeLimit = google.Renewals;
+      Assert.Equal(HttpStatusCode.Forbidden, (await addon.GetAsync(extensionRoute + "UCsecond/summary?days=7")).StatusCode);
+      Assert.Equal(beforeLimit, google.Renewals);
+    }
+    var metricChannel = external ? "UCfirst" : "UCsecond";
+    google.Channel = metricChannel;
+    var summary = await addon.GetFromJsonAsync<JsonElement>(extensionRoute + metricChannel + "/summary?days=7");
+    Assert.Equal(metricChannel, summary.GetProperty("id").GetString());
+    Assert.Equal(321, summary.GetProperty("views").GetInt64());
+    Assert.Equal(summary.GetProperty("requestedEnd").GetString(), summary.GetProperty("processedUntil").GetString());
+    google.Channel = "UCsecond";
     string? mediaUrl = null;
     if (external)
       Assert.Equal(HttpStatusCode.NotFound, (await first.PostAsJsonAsync("/api/local-media", new { kind = "video", path = "test.mp4" })).StatusCode);
@@ -345,5 +386,6 @@ public class OAuthTests
     var sessions = await first.GetFromJsonAsync<JsonElement>("/api/sessions");
     Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync("/api/sessions/" + sessions[0].GetProperty("id"))).StatusCode);
     Assert.Equal(HttpStatusCode.Unauthorized, (await first.GetAsync("/api/workspace")).StatusCode);
+    Assert.Equal(HttpStatusCode.Unauthorized, (await addon.GetAsync("/extension/v1/channels")).StatusCode);
   }
 }

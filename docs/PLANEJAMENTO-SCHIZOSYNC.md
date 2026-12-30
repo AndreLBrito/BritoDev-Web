@@ -31,6 +31,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 ### 5 · Extensão para Chrome e Firefox
 
+[Instalação e testes do protótipo](EXTENSAO-SCHIZOSYNC.md).
+
 - [ ] Prototipar a identificação do canal ativo por aba e verificar se ela distingue a identidade conectada do canal do vídeo assistido.
 - [ ] Criar o painel com avatar, nome, visualizações recentes, período, última atualização e atalho para o SchizoSync. Definir permissões mínimas e o comportamento quando o canal não puder ser confirmado.
 - [ ] Fazer a troca de canal limpar os dados anteriores e descartar respostas atrasadas. Testar duas abas, logout, revogação e limites do plano.

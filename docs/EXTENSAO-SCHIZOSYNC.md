@@ -1,0 +1,48 @@
+# SchizoSync no YouTube
+
+A extensão 0.1 consulta visualizações de canais já autorizados no SchizoSync. O painel fica no canto da página, com seleção de 7 ou 28 dias, período com dados processados e atalho para o painel completo. Os dados são do YouTube Analytics, com datas no horário do Pacífico. [Modelo de dados do YouTube Analytics](https://developers.google.com/youtube/analytics/data_model)
+
+## Instalar no Ubuntu
+
+Com Node.js e `zip` disponíveis, gere as duas variantes na raiz do repositório.
+
+```bash
+node scripts/build-extension.mjs
+./desenvolvimento.sh local
+```
+
+- **Chrome** — abra `chrome://extensions`, ative **Modo do desenvolvedor**, clique em **Carregar sem compactação** e escolha `dist/extensions/chrome`. [Extensões no modo de desenvolvedor](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)
+- **Firefox** — abra `about:debugging#/runtime/this-firefox`, clique em **Carregar extensão temporária** e selecione `dist/extensions/firefox/manifest.json`. O Firefox remove instalações temporárias ao reiniciar. [Instalação temporária no Firefox](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
+- As pastas e ZIPs ficam em `dist/extensions`. Os pacotes são de teste, sem assinatura e sem publicação nas lojas.
+
+Para o certificado local, abra o painel e confirme que `https://localhost:7282/health` funciona no perfil usado para instalar a extensão. Em caso de erro de certificado no vínculo, instale como confiável o certificado local do SchizoSync no navegador ou use um ambiente de testes com HTTPS confiável.
+
+## Vincular e testar
+
+1. Entre no SchizoSync com Google e conecte os canais do YouTube pelas configurações do painel.
+2. Abra as opções da extensão no navegador e escolha **Gerar código no SchizoSync**. Gere o código na página autenticada e cole nas opções dentro de cinco minutos.
+3. Clique em **Vincular extensão** e autorize o acesso ao endereço do seu SchizoSync.
+4. No YouTube Studio, visite a página que começa com `/channel/UC…` e abra **SchizoSync** no canto inferior direito. O painel consulta o ID dessa página somente se estiver entre os canais autorizados.
+5. No YouTube comum, escolha o canal autorizado que deseja consultar naquela aba. A extensão identifica essa seleção como manual. O canal do vídeo assistido não é usado como identidade da conta.
+6. Abra uma segunda aba, troque de canal, alterne 7 e 28 dias e confira se cada painel mostra o destino esperado. Troque o contexto durante uma consulta para verificar que respostas atrasadas não aparecem.
+7. Revogue o vínculo na página onde o código foi gerado ou desvincule nas opções. A extensão perde acesso quando a sessão que gerou o código é encerrada ou revogada. Compare o período processado com o Studio.
+
+O painel não armazena métricas no navegador. Uma aba oculta limpa a seleção manual e as métricas. Mudanças de página e interações no seletor de contas conhecido também limpam o painel. A leitura automática fora das rotas identificáveis do Studio depende de validar uma fonte confiável do ID, incluindo os diferentes layouts do YouTube.
+
+### Permissões e dados
+
+A extensão roda em `www.youtube.com` e `studio.youtube.com`. Ela pede acesso ao host HTTPS do SchizoSync no momento do vínculo. O código de uso único é trocado por uma credencial de leitura revogável, armazenada no perfil do navegador. A extensão envia ao SchizoSync a credencial, o ID do canal consultado e o período escolhido. O servidor guarda o resumo criptográfico da credencial e verifica a sessão e o acesso ao canal a cada consulta. As credenciais do Google permanecem no backend. A extensão não solicita escopos de publicação nem envia vídeos.
+
+`Extension__Enabled=false` desativa a API da extensão. `Extension__ChannelLimit=1` permite simular o limite por conta na ordem do ID dos canais. Esses parâmetros de homologação ainda não representam os planos comerciais. O limite é aplicado no servidor antes da consulta ao YouTube.
+
+Para publicação nas lojas, faltam validação com contas reais em Chrome e Firefox, política de privacidade pública, ícones e materiais de listagem aprovados, auditoria de permissões e assinatura. [Requisitos da Mozilla](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/browser_specific_settings)
+
+### Texto para revisão nas lojas
+
+**Nome** — SchizoSync no YouTube
+
+**Descrição** — Consulte as visualizações dos seus canais autorizados no SchizoSync enquanto usa o YouTube ou o YouTube Studio. Veja o período processado pelo Analytics, alterne entre 7 e 28 dias e abra o painel completo para mais detalhes.
+
+**Finalidade das permissões** — O acesso ao YouTube e ao Studio insere o painel e identifica o contexto do canal quando há um ID explícito. O armazenamento local mantém o vínculo do navegador. A permissão opcional ao endereço escolhido do SchizoSync permite autenticar a extensão e consultar as métricas desse canal.
+
+**Privacidade em revisão** — A extensão usa o código de vínculo, uma credencial de leitura, o identificador do canal solicitado e o período escolhido para fazer as consultas. As métricas são exibidas na aba sem armazenamento permanente pela extensão. É possível desvincular nas opções ou revogar na página de vínculo do SchizoSync. A credencial da extensão tem validade máxima de 30 dias e depende da sessão que a autorizou. Os dados do YouTube e as credenciais Google são tratados pelo servidor SchizoSync. Valide a política pública do serviço, os prazos de retenção e o contato de privacidade antes de submeter às lojas.

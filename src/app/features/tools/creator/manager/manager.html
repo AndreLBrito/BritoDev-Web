@@ -1046,6 +1046,16 @@
           </section>
         }
         @case ('bridge') {
+          @if (server) {
+            <section style="margin-bottom: 0.8rem">
+              <h2>{{ t.extensionTitle }}</h2>
+              <div class="row">
+                <a href="/extensao/vincular" target="_blank" rel="noopener">
+                  {{ t.extensionManage }} ↗
+                </a>
+              </div>
+            </section>
+          }
           <section>
             <h2>{{ t.directAI }}</h2>
             <a href="/social-manager-ia.md" target="_blank" rel="noopener">{{ t.guideAI }} ↗</a>
