@@ -21,7 +21,7 @@ O comando compila o Angular, restaura as dependências .NET, inicia o PostgreSQL
 | `./desenvolvimento.sh testes`      | Roda os testes do frontend, lint, formatação e testes da API em um banco separado                                     |
 | `./desenvolvimento.sh parar-banco` | Para o PostgreSQL local                                                                                               |
 
-O SDK .NET 10, o npm, o PostgreSQL 17, os dados e a configuração privada ficam em `.ambiente/`, ignorada pelo Git. O banco `schizosync` foi restaurado do backup de 28/12 e o banco `schizosync_tests` é usado pela suíte .NET. O banco só escuta em `127.0.0.1:55432`.
+Use Node.js 24 LTS compatível com o Angular do projeto. O script também procura o Node.js em `~/.local/bin`. O SDK .NET 10, o npm, o PostgreSQL 17, os dados e a configuração privada ficam em `.ambiente/`, ignorada pelo Git. O banco `schizosync` foi restaurado do backup de 28/12 e o banco `schizosync_tests` é usado pela suíte .NET. O banco só escuta em `127.0.0.1:55432`.
 
 O [log local de diagnóstico](../.ambiente/logs/schizosync.jsonl) recebe falhas da API integrada e etapas do navegador, como autorização, transferência e verificação do envio. A API mantém o arquivo atual e uma rotação de 1 MB. Os registros usam códigos de operação e status, sem credenciais, conteúdo de vídeos ou endereços de retomada. Se der erro, informe a hora aproximada e a ação que estava realizando.
 

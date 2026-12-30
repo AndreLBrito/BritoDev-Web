@@ -7,7 +7,7 @@ runtime="$workspace/.ambiente"
 project="$workspace"
 pg="$runtime/pg17/usr/lib/postgresql/17/bin"
 
-export PATH="$runtime/bin:$PATH"
+export PATH="$runtime/bin:$HOME/.local/bin:$PATH"
 export DOTNET_ROOT="$runtime/dotnet"
 export DOTNET_CLI_HOME="$runtime/dotnet-home"
 export NUGET_PACKAGES="$runtime/nuget"
@@ -27,6 +27,15 @@ start_database() {
 }
 
 cd -- "$project"
+case "${1:-}" in
+    local|build|frontend|testes)
+        if ! command -v node >/dev/null; then
+            printf 'Node.js não encontrado. Instale uma versão compatível e disponibilize node no PATH.\n' >&2
+            exit 1
+        fi
+        ;;
+esac
+
 if [[ ${1:-} == local ]]; then
     npm run build
     "$DOTNET_ROOT/dotnet" restore backend/SchizoSync.slnx
