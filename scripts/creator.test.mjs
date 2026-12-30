@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   readPlan,
   serialize,
   example,
   content,
   calendar,
+  UnknownPlanField,
 } from '../src/app/features/tools/creator/plan.ts';
 test('preserva modelo YAML e JSON', () => {
   for (const json of [true, false]) assert.deepEqual(readPlan(serialize(example, json)), example);
@@ -21,6 +23,34 @@ test('separa redes, datas e textos', () => {
 test('rejeita rede desconhecida, campo errado e data inexistente', () => {
   for (const s of ['redes: [Outra]', 'data: 2027-02-30 10:00', 'texto: x'])
     assert.throws(() => readPlan(s));
+});
+
+test('indica as chaves do modelo ao importar campos desconhecidos', () => {
+  for (const input of ['title: Teste', '{"description":"Teste"}']) {
+    assert.throws(
+      () => readPlan(input),
+      (error) =>
+        error instanceof UnknownPlanField &&
+        ['title', 'description'].includes(error.field) &&
+        error.expected.includes('titulo') &&
+        error.expected.includes('descricao'),
+    );
+  }
+  assert.throws(
+    () => readPlan('redes:\n  YouTube:\n    title: Teste'),
+    (error) =>
+      error instanceof UnknownPlanField &&
+      error.expected.includes('destino') &&
+      error.expected.includes('feitoParaCriancas') &&
+      !error.expected.includes('perfil'),
+  );
+});
+test('o exemplo YAML disponível para baixar pode ser importado', () => {
+  const file = new URL('../public/social-manager.yaml', import.meta.url);
+  const plan = readPlan(readFileSync(file, 'utf8'));
+  assert.ok(plan.titulo);
+  assert.ok(plan.descricao);
+  assert.ok(plan.redes.YouTube);
 });
 
 test('aceita hashtags manuscritas', () =>

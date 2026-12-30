@@ -2,6 +2,7 @@ using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.AspNetCore.WebUtilities;
 using Npgsql;
 
@@ -157,7 +158,9 @@ if (Directory.Exists(web))
 {
   var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(web);
   app.UseWhen(c => c.Request.Path != "/", branch => branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files }));
-  app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+  var contentTypes = new FileExtensionContentTypeProvider();
+  contentTypes.Mappings[".yaml"] = "application/yaml";
+  app.UseStaticFiles(new StaticFileOptions { FileProvider = files, ContentTypeProvider = contentTypes });
 }
 app.UseAuthentication();
 app.UseAuthorization();

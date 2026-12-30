@@ -28,6 +28,17 @@ export const example: Plan = {
   redes: { ...blank().redes, TikTok: { descricao: 'Como você sabe que algo é verdade?' } },
 };
 
+export class UnknownPlanField extends Error {
+  readonly field: string;
+  readonly expected: readonly string[];
+
+  constructor(field: string, expected: readonly string[]) {
+    super('Unknown publication field');
+    this.field = field;
+    this.expected = expected;
+  }
+}
+
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error();
   return value as Record<string, unknown>;
@@ -47,7 +58,12 @@ function fields(source: Record<string, unknown>, root = false, network?: Network
       continue;
     }
     const key = k as keyof Fields;
-    if (!keys.includes(key) || typeof v !== 'string') throw Error();
+    if (!keys.includes(key)) {
+      const additionalFields = root ? ['perfil', 'arquivos', 'redes'] : ['destino'];
+      if (network === 'YouTube') additionalFields.push('feitoParaCriancas');
+      throw new UnknownPlanField(k, [...keys, ...additionalFields]);
+    }
+    if (typeof v !== 'string') throw Error();
     if (
       key === 'data' &&
       v &&
@@ -78,8 +94,8 @@ export function readPlan(text: string): Plan {
     plan.arquivos = {};
     for (const [key, value] of Object.entries(object(source['arquivos']))) {
       const name = Object.values(fileKeys).find((field) => field === key);
+      if (!name) throw new UnknownPlanField(key, Object.values(fileKeys));
       if (
-        !name ||
         typeof value !== 'string' ||
         !value.trim() ||
         value.length > 4096 ||

@@ -44,6 +44,7 @@ import {
   networks,
   keys,
   fileKeys,
+  UnknownPlanField,
   readPlan,
   serialize,
   calendar,
@@ -1232,8 +1233,14 @@ export class Manager implements OnDestroy {
       if (!this.edit(post, undefined, { importInEditor })) return;
       this.yaml = '';
       if (!post.profile) this.message.set(this.t.resolve);
-    } catch {
-      this.message.set(this.t.invalid);
+    } catch (error) {
+      this.message.set(
+        error instanceof UnknownPlanField
+          ? this.t.unknownImportField
+              .replace('{fields}', () => error.expected.join(', '))
+              .replace('{field}', () => error.field.slice(0, 80))
+          : this.t.invalidImport,
+      );
     }
   }
   download(name: string, value: string) {

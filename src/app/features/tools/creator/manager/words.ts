@@ -344,6 +344,16 @@ const labels = {
   ],
   paste: ['Colar texto', 'Paste text', 'Pegar texto'],
   sample: ['Baixar exemplo', 'Download example', 'Descargar ejemplo'],
+  unknownImportField: [
+    'Campo “{field}” não reconhecido. Neste trecho, use {fields}. O modelo está no menu Importar.',
+    'Unknown field “{field}”. Use {fields} in this section. Find the example in the Import menu.',
+    'Campo «{field}» desconocido. Usa {fields} en esta sección. El ejemplo está en el menú Importar.',
+  ],
+  invalidImport: [
+    'Confira o YAML ou JSON com a opção Baixar exemplo no menu Importar.',
+    'Check your YAML or JSON against Download example in the Import menu.',
+    'Compara tu YAML o JSON con Descargar ejemplo en el menú Importar.',
+  ],
   empty: ['Nenhuma publicação encontrada.', 'No posts found.', 'No hay publicaciones.'],
   start: ['Comece criando um perfil', 'Start with a profile', 'Crea tu primer perfil'],
   guide: [
