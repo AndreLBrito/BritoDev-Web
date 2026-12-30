@@ -182,46 +182,37 @@
 
   function movementBounds() {
     return {
-      width: Math.max(1, innerWidth - 24),
-      height: Math.max(1, innerHeight - toggle.offsetHeight - 24),
+      width: Math.max(1, innerWidth),
+      height: Math.max(1, innerHeight - toggle.offsetHeight),
     };
   }
 
   function screenPosition(position) {
     const bounds = movementBounds();
     return {
-      left: Math.min(
-        12 + position.x * bounds.width,
-        Math.max(12, innerWidth - toggle.offsetWidth - 12),
-      ),
-      top: 12 + position.y * bounds.height,
+      left: Math.min(position.x * bounds.width, Math.max(0, innerWidth - toggle.offsetWidth)),
+      top: position.y * bounds.height,
     };
   }
 
   function normalizedPosition(left, top) {
     const bounds = movementBounds();
-    const fraction = (pixels, size) => Math.max(0, Math.min(1, (pixels - 12) / size));
+    const fraction = (pixels, size) => Math.max(0, Math.min(1, pixels / size));
     return { x: fraction(left, bounds.width), y: fraction(top, bounds.height) };
   }
 
   function updatePlacement() {
-    const header = pageHeader();
     const custom = draftPosition || (typeof placement === 'object' ? placement : null);
     if (custom) {
       container.dataset.slots = '';
       const point = screenPosition(custom);
-      if (
-        draftPosition ||
-        !header ||
-        !overlaps(nativeControls(header), point.left, point.top, toggle.offsetWidth)
-      ) {
-        container.dataset.placement = 'custom';
-        positionAt(point.left, point.top);
-        return;
-      }
+      container.dataset.placement = 'custom';
+      positionAt(point.left, point.top);
+      return;
     }
 
-    if (header && (placement === 'auto' || custom)) {
+    const header = placement === 'auto' ? pageHeader() : null;
+    if (header) {
       const matches = header.querySelectorAll(
         '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer',
       );
@@ -269,10 +260,7 @@
     container.dataset.slots = '';
     const expandedWidth = toggle.offsetWidth;
     // Keep the grab area in place when a compact header expands into the movable bar.
-    draftPosition = normalizedPosition(
-      Math.min(rect.left, innerWidth - expandedWidth - 12),
-      rect.top,
-    );
+    draftPosition = normalizedPosition(Math.min(rect.left, innerWidth - expandedWidth), rect.top);
     setMoveMode(true);
   }
 
@@ -641,14 +629,7 @@
   cancel.addEventListener('click', cancelMove);
   reset.addEventListener('click', () => void savePlacement('auto'));
   lock.addEventListener('click', () => {
-    if (!draftPosition) return;
-    const header = pageHeader();
-    const point = screenPosition(draftPosition);
-    if (header && overlaps(nativeControls(header), point.left, point.top, toggle.offsetWidth)) {
-      moveStatus.textContent = 'Mova a barra para longe dos botões ou da busca do YouTube.';
-      return;
-    }
-    void savePlacement(draftPosition);
+    if (draftPosition) void savePlacement(draftPosition);
   });
   toggle.addEventListener('pointerdown', (event) => {
     if (!draftPosition || lock.disabled || event.button !== 0) return;
