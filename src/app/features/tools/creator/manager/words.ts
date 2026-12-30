@@ -183,6 +183,13 @@ const labels = {
   ],
   untitledPost: ['Publicação sem título', 'Untitled post', 'Publicación sin título'],
   keepDraft: ['Salvar em Publicações', 'Save to Posts', 'Guardar en Publicaciones'],
+  editorSections: ['Seções do editor', 'Editor sections', 'Secciones del editor'],
+  editorContent: ['Conteúdo', 'Content', 'Contenido'],
+  editorMedia: ['Anexos', 'Attachments', 'Adjuntos'],
+  editorPublish: ['Publicação', 'Publishing', 'Publicación'],
+  editorReview: ['Revisar publicação', 'Review post', 'Revisar publicación'],
+  editorMore: ['Mais ações', 'More actions', 'Más acciones'],
+  editorCalendar: ['Data planejada', 'Planned date', 'Fecha prevista'],
   discardEditor: ['Descartar edição', 'Discard edit', 'Descartar edición'],
   resumeEditor: ['Continuar edição', 'Continue editing', 'Continuar edición'],
   editorAutosaved: [

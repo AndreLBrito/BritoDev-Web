@@ -11,7 +11,7 @@ import {
   matchesChannel,
   type SavedChannel,
 } from './youtube-directory';
-import { OnChanges, LOCALE_ID, inject } from '@angular/core';
+import { OnChanges, LOCALE_ID, inject, type TemplateRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import '@angular/common/locales/global/pt';
 import '@angular/common/locales/global/es';
@@ -19,7 +19,7 @@ import { Trend, graph, type Metric } from './trend';
 import { breakdown, type Breakdown, type Audience } from './youtube-api';
 import { Component, Input, OnDestroy, signal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { words } from './words';
 import {
   destination,
@@ -153,7 +153,7 @@ function demo(n: number): Account {
     },
   ],
   host: { '[hidden]': '!visible' },
-  imports: [Trend, FormsModule, DatePipe, DecimalPipe],
+  imports: [Trend, FormsModule, DatePipe, DecimalPipe, NgTemplateOutlet],
   templateUrl: './youtube.html',
   styleUrl: './youtube.scss',
 })
@@ -172,6 +172,8 @@ export class Youtube implements OnDestroy, OnChanges {
     return this.draftContext?.post;
   }
   @Input() editor = false;
+  @Input() editorSave?: TemplateRef<unknown>;
+  editorMedia = output<void>();
   configure = output<void>();
   tab: 'home' | 'content' | 'audience' | 'compare' | 'settings' = 'home';
   metric: Metric = 'views';

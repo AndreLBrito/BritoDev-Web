@@ -1,0 +1,147 @@
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 0.6rem 0;
+  margin-bottom: 0.65rem;
+  background: var(--color-background);
+}
+
+.editor-tabs,
+.editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.editor-tabs {
+  padding: 0.2rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.85rem;
+  background: var(--color-background-soft);
+}
+
+.editor-tabs button {
+  min-height: 2.55rem;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  border-color: transparent;
+}
+
+.editor-tabs button.active {
+  color: var(--color-lime);
+  background: #b7f34b12;
+  border-color: #b7f34b42;
+}
+
+.editor-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.editor-tools {
+  gap: 0.55rem;
+}
+
+.editor-content,
+.editor-media {
+  max-width: 54rem;
+}
+
+.editor-content label,
+.editor-media small {
+  min-width: 0;
+}
+
+.editor-attachments {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.editor-attachment {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.65rem;
+  min-width: 0;
+  align-items: center;
+}
+
+.editor-attachment small {
+  flex: 1 1 10rem;
+}
+
+.editor-attachment button:first-of-type {
+  min-width: 6rem;
+}
+
+.editor-disclosure {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.editor-disclosure[open] > summary {
+  margin-bottom: 0.55rem;
+}
+
+.editor-summary {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.editor-fields {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.editor-buttons {
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.editor-publish-layout > app-youtube:not([hidden]) {
+  display: block;
+  min-width: 0;
+}
+
+@media (min-width: 58rem) {
+  .editor-publish-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+    gap: 0.65rem 1rem;
+    align-items: start;
+  }
+
+  .editor-publish-layout > :not(.editor-destinations, app-youtube) {
+    grid-column: 1 / -1;
+  }
+
+  .editor-publish-layout .editor-toolbar {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 47rem) {
+  .editor-tools {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .editor-tabs button {
+    min-height: 2.45rem;
+    padding-inline: 0.55rem;
+  }
+
+  .editor-buttons > button {
+    flex: 1 1 10rem;
+  }
+}

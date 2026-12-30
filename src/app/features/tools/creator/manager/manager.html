@@ -66,7 +66,7 @@
       }
     </nav>
   </aside>
-  <div class="main">
+  <div class="main" [class.editor-publish-layout]="editorShowsYouTube">
     <header class="page-header">
       <div class="page-heading">
         <div class="page-context">
@@ -381,7 +381,9 @@
                   </button>
                   <div class="row">
                     <button (click)="rename(p)">{{ t.rename }}</button
-                    ><button (click)="archive(p)">{{ p.archived ? t.restore : t.archive }}</button>
+                    ><button (click)="archive(p)">
+                      {{ p.archived ? t.restore : t.archive }}
+                    </button>
                   </div>
                 </div>
               }
@@ -524,7 +526,9 @@
                       (ngModelChange)="save()"
                     ></textarea>
                     <button (click)="p.description = x.body; save()">{{ t.apply }}</button>
-                    <button (click)="p.templates.splice($index, 1); save()">{{ t.remove }}</button>
+                    <button (click)="p.templates.splice($index, 1); save()">
+                      {{ t.remove }}
+                    </button>
                   </details>
                 }
               </section>
@@ -535,82 +539,61 @@
         }
         @case ('edit') {
           @if (post; as p) {
-            @let dirty = editorDirty;
-            <div class="row editor-actions">
-              <button (click)="go('queue')">← {{ t.queue }}</button>
-              @if (!isListed(p)) {
-                @if (dirty) {
+            <div class="editor-toolbar">
+              <div class="editor-tabs" role="group" [attr.aria-label]="t.editorSections">
+                @for (tab of editorSections; track tab) {
                   <button
                     type="button"
-                    class="primary"
-                    [disabled]="!canKeep(p) || warning()"
-                    (click)="keepPost(p)"
+                    [class.active]="editorSection === tab"
+                    [attr.aria-pressed]="editorSection === tab"
+                    [disabled]="uploading && editorSection !== tab"
+                    (click)="showEditorSection(tab)"
                   >
-                    {{ t.keepDraft }}
+                    {{ t[tab] }}
+                    @if (tab === 'editorMedia' && attachmentCount) {
+                      <span class="editor-count">{{ attachmentCount }}</span>
+                    }
                   </button>
-                  <button type="button" [disabled]="uploading" (click)="remove(p)">
-                    {{ t.discardEditor }}
-                  </button>
+                }
+              </div>
+              <div class="editor-tools">
+                @if (editorDirty) {
                   <small role="status" [class.fail]="!editorStored">
                     {{ editorStored ? t.editorAutosaved : t.editorAutosaveUnavailable }}
                   </small>
                 }
-              } @else {
-                <button [disabled]="uploading" (click)="duplicate(p)">{{ t.duplicate }}</button>
-                <button [disabled]="uploading || warning()" (click)="remove(p)">
-                  {{ t.removeFromList }}
-                </button>
-              }
-              @if (selected.length) {
                 <details class="actions">
-                  <summary>{{ t.exportMenu }}</summary>
+                  <summary>{{ t.editorMore }}</summary>
                   <div class="row">
-                    @for (ext of ['yaml', 'json', 'ics']; track ext) {
-                      <button (click)="exportPost(ext)">
-                        {{ ext === 'ics' ? t.calendar : t.exportPlan }} ({{ ext.toUpperCase() }}) ↓
+                    <button type="button" (click)="go('queue')">← {{ t.queue }}</button>
+                    @if (isListed(p)) {
+                      <button type="button" [disabled]="uploading" (click)="duplicate(p)">
+                        {{ t.duplicate }}
                       </button>
+                      <button type="button" [disabled]="uploading || warning()" (click)="remove(p)">
+                        {{ t.removeFromList }}
+                      </button>
+                    } @else if (editorDirty) {
+                      <button type="button" [disabled]="uploading" (click)="remove(p)">
+                        {{ t.discardEditor }}
+                      </button>
+                    }
+                    @if (selected.length) {
+                      @for (ext of ['yaml', 'json', 'ics']; track ext) {
+                        <button type="button" (click)="exportPost(ext)">
+                          {{ ext === 'ics' ? t.calendar : t.exportPlan }} ({{ ext.toUpperCase() }})
+                          ↓
+                        </button>
+                      }
                     }
                   </div>
                 </details>
-              }
+              </div>
             </div>
-            @if (dirty && selected.length) {
-              <p class="editor-draft-note">
-                {{ canKeep(p) ? t.editorDraftHint : t.editorDraftEmpty }}
-              </p>
-            }
-            <div class="split">
-              <div class="column">
-                <section>
-                  <label
-                    >{{ t.profile
-                    }}<select
-                      [ngModel]="p.profile"
-                      #profilePicker
-                      (ngModelChange)="assign($event, profilePicker)"
-                    >
-                      <option value="" disabled>{{ t.noProfile }}</option>
-                      @for (profile of profiles; track profile.id) {
-                        <option [value]="profile.id">{{ profile.name }}</option>
-                      }
-                    </select></label
-                  >
-                  @if (!owner || owner.archived) {
-                    <small class="fail"
-                      >{{ p.plan.perfil ? t.resolve : t.noProfile }} {{ p.plan.perfil }}</small
-                    ><button (click)="go('profiles')">{{ t.profiles }} →</button>
-                  }
-                  <div class="row" role="group" [attr.aria-label]="t.destinationNetworks">
-                    @for (n of networks; track n) {
-                      <button
-                        [class.active]="p.plan.redes[n]"
-                        [attr.aria-pressed]="!!p.plan.redes[n]"
-                        (click)="toggle(n)"
-                      >
-                        {{ p.plan.redes[n] ? '✓ ' : '+ ' }}{{ n }}
-                      </button>
-                    }
-                  </div>
+
+            @switch (editorSection) {
+              @case ('editorContent') {
+                <section class="editor-content">
                   <label
                     >{{ t.titulo }}<input [(ngModel)]="p.plan.titulo" (ngModelChange)="touch()"
                   /></label>
@@ -677,57 +660,80 @@
                       <button (click)="append(h)">{{ h }}</button>
                     }
                   </div>
-                  <label
-                    >{{ t.data }} · {{ zone
-                    }}<input
-                      type="datetime-local"
-                      [(ngModel)]="p.plan.data"
-                      (ngModelChange)="touch()"
-                  /></label>
-                  @if (p.plan.redes.YouTube) {
-                    <small>{{ t.note }}</small>
-                  }
+
+                  <div class="row editor-buttons">
+                    <ng-container [ngTemplateOutlet]="saveEditor" />
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="showEditorSection('editorPublish')"
+                    >
+                      {{ t.editorReview }} →
+                    </button>
+                  </div>
                 </section>
-                <section>
+              }
+              @case ('editorMedia') {
+                <section class="editor-media">
                   <h2>{{ t.files }}</h2>
-                  <small>{{ t.remembered }}</small>
-                  @for (k of kinds; track k) {
-                    <div class="row">
-                      <input
-                        hidden
-                        type="file"
-                        #pick
-                        [accept]="
-                          k === 'srt'
-                            ? '.srt'
-                            : k === 'cover'
-                              ? 'image/png,image/jpeg,image/webp'
-                              : 'video/*'
-                        "
-                        (change)="attach(k, pick)"
-                      />
-                      <button (click)="pickMedia(pick, k)">+ {{ t[k] }}</button>
-                      @if (p.files[k]) {
-                        @let path = p.plan.arquivos?.[fileKeys[k]];
-                        <small class="grow" [class.fail]="!urls[k]" [title]="path || ''"
-                          >{{
-                            !urls[k] && !prompts()[k]
-                              ? (path ? t.localFileUnavailable : t.reselect) + ' · '
-                              : ''
-                          }}{{ p.files[k]
-                          }}{{ urls[k] && transient(p, k) ? ' · ' + t.temporary : '' }}</small
-                        >
-                        @if (path && !urls[k] && localMedia) {
-                          <button (click)="restoreFile(p, k)">{{ t.retry }}</button>
+                  <div class="editor-attachments">
+                    @for (k of kinds; track k) {
+                      <div class="row editor-attachment">
+                        <input
+                          hidden
+                          type="file"
+                          #pick
+                          [accept]="
+                            k === 'srt'
+                              ? '.srt'
+                              : k === 'cover'
+                                ? 'image/png,image/jpeg,image/webp'
+                                : 'video/*'
+                          "
+                          (change)="attach(k, pick)"
+                        />
+                        <button (click)="pickMedia(pick, k)">+ {{ t[k] }}</button>
+                        @if (p.files[k]) {
+                          @let path = p.plan.arquivos?.[fileKeys[k]];
+                          <small class="grow" [class.fail]="!urls[k]" [title]="path || ''"
+                            >{{
+                              !urls[k] && !prompts()[k]
+                                ? (path ? t.localFileUnavailable : t.reselect) + ' · '
+                                : ''
+                            }}{{ p.files[k]
+                            }}{{ urls[k] && transient(p, k) ? ' · ' + t.temporary : '' }}</small
+                          >
+                          @if (path && !urls[k] && localMedia) {
+                            <button (click)="restoreFile(p, k)">{{ t.retry }}</button>
+                          }
+                          @if (prompts()[k]; as ref) {
+                            <button (click)="restoreFile(p, k, ref)">{{ t.grantFiles }}</button>
+                          }
+                          <button (click)="attach(k)" [attr.aria-label]="t.remove + ' ' + t[k]">
+                            ×
+                          </button>
                         }
-                        @if (prompts()[k]; as ref) {
-                          <button (click)="restoreFile(p, k, ref)">{{ t.grantFiles }}</button>
-                        }
-                        <button (click)="attach(k)" [attr.aria-label]="t.remove + ' ' + t[k]">
-                          ×
-                        </button>
+                      </div>
+                    }
+                  </div>
+                  @if (urls.video || urls.cover || urls.srt) {
+                    <details class="editor-disclosure">
+                      <summary>{{ t.preview }}</summary>
+                      @if (urls.video) {
+                        <video
+                          controls
+                          preload="none"
+                          [src]="urls.video"
+                          [poster]="urls.cover || ''"
+                        ></video>
                       }
-                    </div>
+                      @if (urls.cover) {
+                        <img [src]="urls.cover" [alt]="t.cover" />
+                      }
+                      @if (urls.srt) {
+                        <a [href]="urls.srt" [download]="p.files.srt">{{ p.files.srt }} ↓</a>
+                      }
+                    </details>
                   }
                   <div class="row">
                     <a [href]="'/' + media + '/'" target="_blank" rel="noopener"
@@ -736,145 +742,221 @@
                       >{{ t.image }} ↗</a
                     >
                   </div>
-                </section>
-              </div>
-              <div class="column">
-                @if (network; as destinationNetwork) {
-                  @let preview = previewFor(destinationNetwork);
-                  <section>
-                    <h2>{{ t.override }}</h2>
-                    <div class="row">
-                      @for (n of selected; track n) {
-                        <button
-                          [class.active]="destinationNetwork === n"
-                          (click)="selectNetwork(n)"
-                        >
-                          {{ n }}
-                        </button>
-                      }
-                    </div>
-                    <label
-                      >{{ t.channel }} · {{ destinationNetwork }}
-                      <select [ngModel]="target?.id || ''" (ngModelChange)="selectChannel($event)">
-                        <option value="">{{ t.choose }}</option>
-                        @for (c of channels; track c.id) {
-                          <option [value]="c.id">{{ c.name }}</option>
-                        }
-                      </select></label
+
+                  <div class="row editor-buttons">
+                    <ng-container [ngTemplateOutlet]="saveEditor" />
+                    <button
+                      type="button"
+                      class="primary"
+                      (click)="showEditorSection('editorPublish')"
                     >
-                    @if (target; as c) {
-                      <small
-                        >{{ t.language }} · {{ languageLabel(c.language || owner?.language || '')
-                        }}<br />{{ t.visibility }} ·
-                        {{ audienceLabel(c.visibility || owner?.visibility || '') }}</small
-                      >
-                      @if (c.time || owner?.time; as preferred) {
+                      {{ t.editorReview }} →
+                    </button>
+                  </div>
+                </section>
+              }
+              @case ('editorPublish') {
+                <div class="column editor-destinations">
+                  <section>
+                    @if (p.plan.titulo.trim()) {
+                      <div class="row editor-summary">
+                        <strong>{{ p.plan.titulo }}</strong>
                         <button
-                          (click)="
-                            override('data', (preview.date.slice(0, 10) || today) + 'T' + preferred)
-                          "
+                          type="button"
+                          [disabled]="uploading"
+                          (click)="showEditorSection('editorContent')"
                         >
-                          {{ t.useTime }} · {{ preferred }}
+                          {{ t.edit }} →
                         </button>
-                      }
-                    } @else {
-                      <small class="fail"
-                        >{{ t.missing }} {{ p.plan.redes[destinationNetwork]?.destino }}</small
-                      >
-                      <button (click)="go('profiles')">{{ t.profiles }} →</button>
-                    }
-                    <details>
-                      <summary>{{ t.override }} · {{ destinationNetwork }}</summary>
-                      <small>{{ t.inherit }}</small>
-                      @for (k of keys; track k) {
-                        <label [for]="'override-' + k">{{ t[k] }}</label>
-                        @if (k === 'descricao') {
-                          <textarea
-                            [id]="'override-' + k"
-                            [ngModel]="p.plan.redes[destinationNetwork]?.[k] || ''"
-                            (ngModelChange)="override(k, $event)"
-                          ></textarea>
-                        } @else {
-                          <input
-                            [id]="'override-' + k"
-                            [type]="k === 'data' ? 'datetime-local' : 'text'"
-                            [ngModel]="p.plan.redes[destinationNetwork]?.[k] || ''"
-                            (ngModelChange)="override(k, $event)"
-                          />
-                        }
-                      }
-                    </details>
-                    <h2>{{ t.preview }} · {{ target?.name || destinationNetwork }}</h2>
-                    @if (urls.video) {
-                      <video
-                        controls
-                        preload="metadata"
-                        [src]="urls.video"
-                        [poster]="urls.cover || ''"
-                      ></video>
-                    }
-                    @if (urls.cover) {
-                      <img [src]="urls.cover" [alt]="t.cover" />
-                    }
-                    @if (urls.srt) {
-                      <a [href]="urls.srt" [download]="p.files.srt">{{ p.files.srt }} ↓</a>
-                    }
-                    <small>{{ formatDate(preview.date) }}</small>
-                    @if (destinationNetwork === 'YouTube') {
-                      <strong>{{ preview.title }}</strong
-                      ><button (click)="copy(preview.title)">{{ t.copy }} · {{ t.titulo }}</button>
-                    }
-                    <div class="caption">{{ preview.caption }}</div>
-                    <div class="row">
-                      <button (click)="copy(preview.caption)">
-                        {{ t.copy }} · {{ preview.caption.length }}
-                      </button>
-                      @if (target) {
-                        <a [href]="links[destinationNetwork]" target="_blank" rel="noopener"
-                          >{{ t.open }} {{ destinationNetwork }} ↗</a
-                        >
-                      }
-                    </div>
-                  </section>
-                  @if (destinationNetwork !== 'YouTube') {
-                    <section>
-                      <div class="row">
-                        {{ t.actualStage }} · {{ destinationNetwork }}
-                        <span class="badge">{{ t[p.states[destinationNetwork] || 'draft'] }}</span>
                       </div>
-                      <small>{{ t.manual }}</small>
+                    }
+                    <fieldset class="editor-fields" [disabled]="uploading">
                       <label
-                        >{{ t.newStage
-                        }}<select [(ngModel)]="stage">
-                          <option value="" disabled>{{ t.chooseStage }}</option>
-                          @for (s of stages; track s) {
-                            <option
-                              [disabled]="s === (p.states[destinationNetwork] || 'draft')"
-                              [value]="s"
-                            >
-                              {{ t[s] }}
-                            </option>
+                        >{{ t.profile
+                        }}<select
+                          [ngModel]="p.profile"
+                          #profilePicker
+                          (ngModelChange)="assign($event, profilePicker)"
+                        >
+                          <option value="" disabled>{{ t.noProfile }}</option>
+                          @for (profile of profiles; track profile.id) {
+                            <option [value]="profile.id">{{ profile.name }}</option>
                           }
                         </select></label
                       >
-                      <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
-                      <button
-                        class="primary"
-                        [disabled]="!target || !stage"
-                        (click)="updateStatus()"
-                      >
-                        {{ t.update }}
-                      </button>
-                    </section>
-                  }
-                } @else {
-                  <section>
-                    <h2>{{ t.destinationNetworks }}</h2>
-                    <p>{{ t.chooseDestinations }}</p>
+                      @if (!owner || owner.archived) {
+                        <small class="fail"
+                          >{{ p.plan.perfil ? t.resolve : t.noProfile }} {{ p.plan.perfil }}</small
+                        ><button (click)="go('profiles')">{{ t.profiles }} →</button>
+                      }
+                      <div class="row" role="group" [attr.aria-label]="t.destinationNetworks">
+                        @for (n of networks; track n) {
+                          <button
+                            [class.active]="p.plan.redes[n]"
+                            [attr.aria-pressed]="!!p.plan.redes[n]"
+                            (click)="toggle(n)"
+                          >
+                            {{ p.plan.redes[n] ? '✓ ' : '+ ' }}{{ n }}
+                          </button>
+                        }
+                      </div>
+
+                      @if (network; as destinationNetwork) {
+                        @let preview = previewFor(destinationNetwork);
+                        <div class="row">
+                          @for (n of selected; track n) {
+                            <button
+                              [class.active]="destinationNetwork === n"
+                              (click)="selectNetwork(n)"
+                            >
+                              {{ n }}
+                            </button>
+                          }
+                        </div>
+                        <label
+                          >{{ t.channel }} · {{ destinationNetwork }}
+                          <select
+                            [ngModel]="target?.id || ''"
+                            (ngModelChange)="selectChannel($event)"
+                          >
+                            <option value="">{{ t.choose }}</option>
+                            @for (c of channels; track c.id) {
+                              <option [value]="c.id">{{ c.name }}</option>
+                            }
+                          </select></label
+                        >
+                        @if (target; as c) {
+                          <small
+                            >{{ t.language }} ·
+                            {{ languageLabel(c.language || owner?.language || '') }}<br />{{
+                              t.visibility
+                            }}
+                            · {{ audienceLabel(c.visibility || owner?.visibility || '') }}</small
+                          >
+                          @if (c.time || owner?.time; as preferred) {
+                            <button
+                              (click)="
+                                override(
+                                  'data',
+                                  (preview.date.slice(0, 10) || today) + 'T' + preferred
+                                )
+                              "
+                            >
+                              {{ t.useTime }} · {{ preferred }}
+                            </button>
+                          }
+                        } @else {
+                          <small class="fail"
+                            >{{ t.missing }} {{ p.plan.redes[destinationNetwork]?.destino }}</small
+                          >
+                          <button (click)="go('profiles')">{{ t.profiles }} →</button>
+                        }
+                        <details class="editor-disclosure">
+                          <summary>{{ t.override }} · {{ destinationNetwork }}</summary>
+                          <small>{{ t.inherit }}</small>
+                          @for (k of keys; track k) {
+                            <label [for]="'override-' + k">{{ t[k] }}</label>
+                            @if (k === 'descricao') {
+                              <textarea
+                                [id]="'override-' + k"
+                                [ngModel]="p.plan.redes[destinationNetwork]?.[k] || ''"
+                                (ngModelChange)="override(k, $event)"
+                              ></textarea>
+                            } @else {
+                              <input
+                                [id]="'override-' + k"
+                                [type]="k === 'data' ? 'datetime-local' : 'text'"
+                                [ngModel]="p.plan.redes[destinationNetwork]?.[k] || ''"
+                                (ngModelChange)="override(k, $event)"
+                              />
+                            }
+                          }
+                        </details>
+
+                        <details class="editor-disclosure">
+                          <summary>
+                            {{ t.preview }} · {{ target?.name || destinationNetwork }}
+                          </summary>
+                          <small>{{ formatDate(preview.date) }}</small>
+                          @if (destinationNetwork === 'YouTube') {
+                            <strong>{{ preview.title }}</strong
+                            ><button (click)="copy(preview.title)">
+                              {{ t.copy }} · {{ t.titulo }}
+                            </button>
+                          }
+                          <div class="caption">{{ preview.caption }}</div>
+                          <div class="row">
+                            <button (click)="copy(preview.caption)">
+                              {{ t.copy }} · {{ preview.caption.length }}
+                            </button>
+                            @if (target) {
+                              <a [href]="links[destinationNetwork]" target="_blank" rel="noopener"
+                                >{{ t.open }} {{ destinationNetwork }} ↗</a
+                              >
+                            }
+                          </div>
+                        </details>
+                      } @else {
+                        <small>{{ t.chooseDestinations }}</small>
+                      }
+                      <details class="editor-disclosure">
+                        <summary>{{ t.editorCalendar }}</summary>
+                        <label
+                          >{{ t.data }} · {{ zone
+                          }}<input
+                            type="datetime-local"
+                            [(ngModel)]="p.plan.data"
+                            (ngModelChange)="touch()"
+                        /></label>
+                      </details>
+                    </fieldset>
+                    @if (!network) {
+                      <div class="row editor-buttons">
+                        <ng-container [ngTemplateOutlet]="saveEditor" />
+                      </div>
+                    }
                   </section>
-                }
-              </div>
-            </div>
+                  @if (network; as destinationNetwork) {
+                    @if (destinationNetwork !== 'YouTube') {
+                      <section class="editor-manual">
+                        <div class="row">
+                          {{ t.actualStage }} · {{ destinationNetwork }}
+                          <span class="badge">{{
+                            t[p.states[destinationNetwork] || 'draft']
+                          }}</span>
+                        </div>
+                        <small>{{ t.manual }}</small>
+                        <label
+                          >{{ t.newStage
+                          }}<select [(ngModel)]="stage">
+                            <option value="" disabled>{{ t.chooseStage }}</option>
+                            @for (s of stages; track s) {
+                              <option
+                                [disabled]="s === (p.states[destinationNetwork] || 'draft')"
+                                [value]="s"
+                              >
+                                {{ t[s] }}
+                              </option>
+                            }
+                          </select></label
+                        >
+                        <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
+                        <div class="row editor-buttons">
+                          <ng-container [ngTemplateOutlet]="saveEditor" />
+                          <button
+                            class="primary"
+                            [disabled]="!target || !stage"
+                            (click)="updateStatus()"
+                          >
+                            {{ t.update }}
+                          </button>
+                        </div>
+                      </section>
+                    }
+                  }
+                </div>
+              }
+            }
           }
         }
         @case ('calendar') {
@@ -1077,10 +1159,9 @@
         when view==='youtube'||(view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube)
       ) {
         <app-youtube
-          [visible]="
-            view === 'youtube' ||
-            (view === 'edit' && network === 'YouTube' && !!post?.plan?.redes?.YouTube)
-          "
+          [visible]="view === 'youtube' || editorShowsYouTube"
+          [editorSave]="editorShowsYouTube ? saveEditor : undefined"
+          (editorMedia)="showEditorSection('editorMedia')"
           [editor]="view === 'edit'"
           [draftContext]="
             view === 'edit' && post
@@ -1184,4 +1265,18 @@
       </select></label
     >
   </div>
+</ng-template>
+
+<ng-template #saveEditor>
+  @if (post; as p) {
+    @if (editorDirty) {
+      <button
+        type="button"
+        [disabled]="uploading || !canKeep(p) || warning()"
+        (click)="keepPost(p)"
+      >
+        {{ t.keepDraft }}
+      </button>
+    }
+  }
 </ng-template>

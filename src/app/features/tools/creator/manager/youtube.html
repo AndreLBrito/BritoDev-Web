@@ -183,6 +183,13 @@
                   </small>
                 </div>
               }
+              @if (!files.get(p.id)?.video && !sent(p)) {
+                <div class="row">
+                  <button type="button" (click)="editorMedia.emit()">
+                    {{ l('Abrir anexos', 'Open attachments', 'Abrir adjuntos') }} →
+                  </button>
+                </div>
+              }
               <div class="publish-fields">
                 <label
                   >{{ t.visibility
@@ -246,17 +253,20 @@
                       'Sin notificar a suscriptores. Comprueba el canal.'
                     )
                   }}</small>
-                  <button class="primary" (click)="publish()">
-                    {{
-                      busy()
-                        ? l('Aguarde…', 'Please wait…', 'Espera…')
-                        : canResume(p)
-                          ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
-                          : privacy === 'schedule'
-                            ? l('Revisar e agendar', 'Review and schedule', 'Revisar y programar')
-                            : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
-                    }}
-                  </button>
+                  <div class="publish-buttons">
+                    <ng-container [ngTemplateOutlet]="editorSave ?? null" />
+                    <button class="primary" (click)="publish()">
+                      {{
+                        busy()
+                          ? l('Aguarde…', 'Please wait…', 'Espera…')
+                          : canResume(p)
+                            ? l('Retomar envio', 'Resume upload', 'Reanudar envío')
+                            : privacy === 'schedule'
+                              ? l('Revisar e agendar', 'Review and schedule', 'Revisar y programar')
+                              : l('Revisar e enviar', 'Review and upload', 'Revisar y enviar')
+                      }}
+                    </button>
+                  </div>
                 </div>
               }
             }
@@ -333,6 +343,9 @@
               }}</small>
             }
           }
+        }
+        @if (!selected || sample || !post || sent(post)) {
+          <ng-container [ngTemplateOutlet]="editorSave ?? null" />
         }
         @if (error()) {
           <p role="alert" class="publish-error">{{ error() }}</p>

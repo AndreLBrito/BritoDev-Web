@@ -1,11 +1,15 @@
 import type { Network } from '../plan';
 import { restoreEditorPost, type Post } from './workspace';
 
+export const editorSections = ['editorContent', 'editorMedia', 'editorPublish'] as const;
+export type EditorSection = (typeof editorSections)[number];
+
 interface EditorDraft {
   post: Post;
   baseline: string;
   open: boolean;
   network?: Network;
+  section?: EditorSection;
 }
 
 const key = (account: string) => 'schizosync.editor-draft.v1:' + account;
@@ -17,7 +21,8 @@ export function readEditorDraft(account: string): EditorDraft | undefined {
     const post = restoreEditorPost(value.post);
     const network = Object.keys(post.plan.redes).find((name) => name === value.network) as
       Network | undefined;
-    return { post, baseline: value.baseline, open: value.open, network };
+    const section = editorSections.find((name) => name === value.section);
+    return { post, baseline: value.baseline, open: value.open, network, section };
   } catch {
     return;
   }

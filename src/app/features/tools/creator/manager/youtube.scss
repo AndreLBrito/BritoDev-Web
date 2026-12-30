@@ -424,3 +424,20 @@ option {
     width: 100%;
   }
 }
+
+.publish-panel {
+  margin-top: 0;
+}
+
+.publish-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+@media (max-width: 640px) {
+  .publish-buttons {
+    width: 100%;
+  }
+}

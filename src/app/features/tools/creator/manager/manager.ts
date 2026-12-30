@@ -14,7 +14,13 @@ import { localServer, serverMode } from './runtime';
 import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
 import { flushDiagnostics, reportDiagnostic } from './diagnostics';
-import { readEditorDraft, removeEditorDraft, writeEditorDraft } from './editor-storage';
+import {
+  editorSections,
+  readEditorDraft,
+  removeEditorDraft,
+  writeEditorDraft,
+  type EditorSection,
+} from './editor-storage';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, signal, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -106,6 +112,7 @@ import { words } from './words';
     './calendar.scss',
     './preferences.scss',
     './publications.scss',
+    './editor.scss',
   ],
 })
 export class Manager implements OnDestroy {
@@ -120,6 +127,27 @@ export class Manager implements OnDestroy {
     [],
   );
   readonly usage = signal<{ key: string; calls: number; limit: number }[]>([]);
+  readonly editorSections = editorSections;
+  editorSection: EditorSection = 'editorContent';
+
+  get editorShowsYouTube() {
+    return (
+      this.view === 'edit' && this.editorSection === 'editorPublish' && this.network === 'YouTube'
+    );
+  }
+
+  get attachmentCount() {
+    return kinds.filter((kind) => !!this.post?.files[kind]).length;
+  }
+
+  showEditorSection(section: EditorSection) {
+    if (this.uploading || this.editorSection === section) return;
+    this.editorSection = section;
+    this.previewTemplate = undefined;
+    this.persistEditor();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   private source?: Window | null;
   previewTemplate?: { name: string; body: string };
   get saveLabel() {
@@ -866,6 +894,7 @@ export class Manager implements OnDestroy {
       baseline: this.editorBaseline,
       network: this.network,
       open: this.view === 'edit',
+      section: this.editorSection,
     });
   }
   private restoreEditor() {
@@ -886,6 +915,7 @@ export class Manager implements OnDestroy {
     this.post = draft.post;
     this.editorBaseline = draft.baseline;
     this.network = draft.network ?? this.selected[0];
+    this.editorSection = draft.section ?? 'editorContent';
     if (draft.open && this.view === 'queue' && location.hash !== '#transfer') this.go('edit');
   }
   edit(item: Post, n?: Network, { importInEditor = false, fresh = false } = {}) {
@@ -930,6 +960,7 @@ export class Manager implements OnDestroy {
         }
       }
       this.editorBaseline = fresh ? this.editorSnapshot(item) : '';
+      if (!importInEditor) this.editorSection = 'editorContent';
     }
     this.prompts.set({});
     this.post = item;
