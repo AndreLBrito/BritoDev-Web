@@ -10,6 +10,7 @@ import {
   type Reference,
 } from './local-media';
 import { Youtube } from './youtube';
+import { localServer, serverMode } from './runtime';
 import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
 import { flushDiagnostics, reportDiagnostic } from './diagnostics';
@@ -50,12 +51,7 @@ import {
   calendar,
   type Network,
 } from '../plan';
-import {
-  serverMode,
-  ServerRepository,
-  BrowserRepository,
-  type WorkspaceRepository,
-} from './storage';
+import { ServerRepository, BrowserRepository, type WorkspaceRepository } from './storage';
 import {
   groupFiles,
   empty,
@@ -118,6 +114,7 @@ export class Manager implements OnDestroy {
   readonly lang = inject(ActivatedRoute).snapshot.data['language'] as SupportedLanguage;
   readonly t = words(this.lang);
   readonly server = serverMode ? new ServerRepository() : undefined;
+  readonly localMedia = localServer && serverMode;
   readonly repository: WorkspaceRepository = this.server ?? new BrowserRepository();
   readonly sessions = signal<{ id: string; current: boolean; agent: string; expires: string }[]>(
     [],
@@ -1114,7 +1111,7 @@ export class Manager implements OnDestroy {
     try {
       const path = p.plan.arquivos?.[fileKeys[k]];
       if (path) {
-        if (!this.server) return;
+        if (!this.localMedia) return;
         const url = await linkLocalMedia(k, path);
         if (url && !this.closed && this.post === p && p.plan.arquivos?.[fileKeys[k]] === path) {
           this.files.set(p.id, { ...this.urls, [k]: url });

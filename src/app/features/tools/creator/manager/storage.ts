@@ -47,7 +47,6 @@ export class BrowserRepository implements WorkspaceRepository {
   }
 }
 
-export const serverMode = location.origin === 'https://localhost:7282';
 export class ServerRepository implements WorkspaceRepository {
   admin = false;
   account = '';

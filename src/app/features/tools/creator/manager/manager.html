@@ -717,7 +717,7 @@
                           }}{{ p.files[k]
                           }}{{ urls[k] && transient(p, k) ? ' · ' + t.temporary : '' }}</small
                         >
-                        @if (path && !urls[k] && server) {
+                        @if (path && !urls[k] && localMedia) {
                           <button (click)="restoreFile(p, k)">{{ t.retry }}</button>
                         }
                         @if (prompts()[k]; as ref) {

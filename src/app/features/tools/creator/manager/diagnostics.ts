@@ -1,4 +1,4 @@
-import { serverMode } from './storage';
+import { serverMode } from './runtime';
 
 export type DiagnosticOperation =
   | 'workspace.load'

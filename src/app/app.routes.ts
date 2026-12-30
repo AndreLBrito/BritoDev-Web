@@ -33,7 +33,13 @@ export const routes: Routes = [
   ...Object.entries(creator.manager).map(([language, { path }]) => ({
     path,
     data: { language, page: 'manager' },
-    loadComponent: () => import('./features/tools/creator/manager/manager').then((m) => m.Manager),
+    loadComponent: async () => {
+      const [component] = await Promise.all([
+        import('./features/tools/creator/manager/manager'),
+        import('./features/tools/creator/manager/runtime').then((mode) => mode.detectServerMode()),
+      ]);
+      return component.Manager;
+    },
   })),
   ...Object.entries(creator.publisher).map(([language, { path }]) => ({
     path,

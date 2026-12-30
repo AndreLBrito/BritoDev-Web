@@ -1,5 +1,6 @@
 import type { Transfer } from './youtube-transfer';
 import { readSessions } from './youtube-session';
+import { serverMode } from './runtime';
 import { reportDiagnostic, type DiagnosticOperation } from './diagnostics';
 import { isLocalMediaUrl } from './local-media';
 import {
@@ -394,7 +395,7 @@ export class Youtube implements OnDestroy, OnChanges {
         a.auth.token = '';
       }
   }
-  readonly backend = location.origin === 'https://localhost:7282';
+  readonly backend = serverMode;
   readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
   signedIn = false;
   readonly attempts = signal<UploadAttempt[]>([]);

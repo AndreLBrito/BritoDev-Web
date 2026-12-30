@@ -28,7 +28,7 @@ start_database() {
 
 cd -- "$project"
 case "${1:-}" in
-    local|build|frontend|testes)
+    local|tunel|build|frontend|testes)
         if ! command -v node >/dev/null; then
             printf 'Node.js não encontrado. Instale uma versão compatível e disponibilize node no PATH.\n' >&2
             exit 1
@@ -36,7 +36,18 @@ case "${1:-}" in
         ;;
 esac
 
-if [[ ${1:-} == local ]]; then
+database=schizosync
+if [[ ${1:-} == tunel ]]; then
+    if [[ $# -ne 2 || $2 != https://* ]]; then
+        printf 'Uso: %s tunel https://endereco-do-tunel\n' "$0" >&2
+        exit 2
+    fi
+    export DevelopmentAccess__Origin="$2"
+    export Collection__Disabled=true
+    database=schizosync_preview
+fi
+
+if [[ ${1:-} == local || ${1:-} == tunel ]]; then
     npm run build
     "$DOTNET_ROOT/dotnet" restore backend/SchizoSync.slnx
     set -- api
@@ -49,8 +60,15 @@ case "${1:-ajuda}" in
     frontend) exec npm start -- --host 127.0.0.1 --port 4282 ;;
     api)
         start_database
-        export ConnectionStrings__Database="Host=127.0.0.1;Port=55432;Database=schizosync;Username=schizosync;Password=$(<"$runtime/db-password")"
-        export Google__ClientSecret="$(<"$runtime/google-client-secret")"
+        if [[ $database == schizosync_preview ]]; then
+            export PGPASSFILE="$runtime/pgpass"
+            if [[ $(postgres psql -XAtw -h 127.0.0.1 -p 55432 -U schizosync -d postgres \
+                -c "SELECT 1 FROM pg_database WHERE datname = 'schizosync_preview'") != 1 ]]; then
+                postgres createdb -w -h 127.0.0.1 -p 55432 -U schizosync "$database"
+            fi
+        fi
+        export ConnectionStrings__Database="Host=127.0.0.1;Port=55432;Database=$database;Username=schizosync;Password=$(<"$runtime/db-password")"
+        export Google__ClientSecret="${Google__ClientSecret:-$(<"$runtime/google-client-secret")}"
         export ASPNETCORE_Kestrel__Certificates__Default__Path="$runtime/https/localhost.crt"
         export ASPNETCORE_Kestrel__Certificates__Default__KeyPath="$runtime/https/localhost.key"
         export Collection__Disabled="${Collection__Disabled:-true}"
@@ -73,6 +91,6 @@ case "${1:-ajuda}" in
         exec google-chrome --user-data-dir="$runtime/chrome" \
             --ignore-certificate-errors-spki-list="$pin" 'https://localhost:7282/pt-br/social-manager/'
         ;;
-    ajuda) printf 'Uso: %s {local|api|frontend|build|testes|banco|parar-banco|navegador}\n' "$0" ;;
+    ajuda) printf 'Uso: %s {local|tunel|api|frontend|build|testes|banco|parar-banco|navegador}\n' "$0" ;;
     *) printf 'Comando desconhecido: %s\n' "$1" >&2; exit 2 ;;
 esac

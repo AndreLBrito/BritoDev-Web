@@ -41,6 +41,25 @@ Para usar o YouTube, entre com Google e reconecte cada canal no Linux. As chaves
 
 Para retomar, consulte o [roteiro de tarefas e testes](social-manager-tarefas.md), o [guia do frontend](../README.md) e o [guia da API](../backend/README.md).
 
+## Teste integrado pelo túnel
+
+Use um endereço HTTPS de teste. Aponte o túnel para `https://localhost:7282` e, com a API anterior encerrada, rode o comando na raiz do repositório.
+
+```bash
+./desenvolvimento.sh tunel https://endereco-do-tunel
+```
+
+Esse comando cria ou reabre o banco isolado `schizosync_preview`. O modo integrado só é oferecido à origem informada. O servidor usa anexos escolhidos pelo testador no próprio navegador e desabilita os anexos por caminho no computador que hospeda a API. Para voltar ao banco e ao login locais, encerre a API e rode `./desenvolvimento.sh local`.
+
+No cliente OAuth **Aplicativo da Web** do Google, cadastre os retornos exatos da origem atual em **URIs de redirecionamento autorizados**.
+
+- `https://endereco-do-tunel/oauth/login`
+- `https://endereco-do-tunel/oauth/youtube`
+
+Se o projeto OAuth estiver no modo de teste, inclua a conta convidada entre os usuários de teste. Um novo endereço do túnel exige atualizar o comando e os URIs. Para usar um cliente OAuth separado, forneça `Google__ClientId` e `Google__ClientSecret` pelo ambiente. [Configuração do OAuth do Google](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+Para testes do histórico real do Kryven, use o modo local com a conta proprietária. Em **YouTube → Acompanhar envios**, confira a tentativa, vincule o link ou ID do vídeo existente no Studio e verifique o estado antes de qualquer novo envio. No próximo vídeo autorizado, confira privacidade, capa, SRT, público infantil e processamento. Teste o agendamento com um vídeo descartável e horário futuro, observando o fuso exibido.
+
 ## Branches do BritoDev
 
 - `main` concentra o código em produção.

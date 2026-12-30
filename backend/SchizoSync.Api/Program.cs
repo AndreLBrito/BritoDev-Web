@@ -125,6 +125,13 @@ if (ready)
 var app = builder.Build();
 if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
   throw new InvalidOperationException("API em desenvolvimento local.");
+var developmentOrigin = app.Environment.IsDevelopment() && config["DevelopmentAccess:Origin"] is { Length: > 0 } value
+  ? ReadDevelopmentOrigin(value)
+  : null;
+bool Integrated(HttpRequest request) => developmentOrigin is { } origin
+  ? request.Host.Host.Equals(origin.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+    (request.Host.Port ?? 443) == origin.Port
+  : request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
@@ -151,6 +158,19 @@ app.Use(async (c, next) =>
   {
     c.Response.StatusCode = 403; return;
   }
+  if (!Integrated(c.Request))
+  {
+    var path = c.Request.Path;
+    if (path.StartsWithSegments("/api"))
+    {
+      c.Response.StatusCode = 401; return;
+    }
+    if (path.StartsWithSegments("/oauth") || path.StartsWithSegments("/login") ||
+        path.StartsWithSegments("/connect") || path.StartsWithSegments("/authorized"))
+    {
+      c.Response.StatusCode = 404; return;
+    }
+  }
   await next();
 });
 var web = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../../dist/britodev-web/browser"));
@@ -164,6 +184,7 @@ if (Directory.Exists(web))
 }
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapGet("/schizosync/runtime", (HttpRequest request) => Results.Ok(new { integrated = Integrated(request) }));
 app.MapGet("/health", async (NpgsqlDataSource db, CancellationToken ct) =>
 {
   await using var cmd = db.CreateCommand("SELECT 1");
@@ -184,7 +205,8 @@ app.MapGet("/connect", (ClaimsPrincipal user) => ready ? Results.Challenge(
 var api = app.MapGroup("/api").RequireAuthorization();
 WorkspaceApi.Map(api);
 DiagnosticLog.Map(api);
-LocalMedia.Map(api, config["LocalMedia:Root"]);
+if (developmentOrigin == null)
+  LocalMedia.Map(api, config["LocalMedia:Root"]);
 Collection.Map(api);
 Publishing.Map(api);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
@@ -205,5 +227,13 @@ api.MapGet("/channels/{id}/statistics", async (string id, ClaimsPrincipal user, 
   catch (HttpRequestException) { return Results.StatusCode(502); }
 });
 app.Run();
+static Uri ReadDevelopmentOrigin(string value)
+{
+  if (!Uri.TryCreate(value, UriKind.Absolute, out var origin) || origin.Scheme != "https" ||
+      origin.HostNameType != UriHostNameType.Dns || origin.UserInfo.Length != 0 ||
+      origin.AbsolutePath != "/" || origin.Query.Length != 0 || origin.Fragment.Length != 0)
+    throw new InvalidOperationException("DevelopmentAccess:Origin deve ser uma origem HTTPS sem caminho.");
+  return origin;
+}
 static string Owner(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
 public partial class Program;
