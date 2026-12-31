@@ -33,6 +33,7 @@ public static class WorkspaceApi
             FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS total_bytes bigint;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS title text;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_registered boolean NOT NULL DEFAULT false;
         DELETE FROM sessions WHERE expires<now();
         """);
     await cmd.ExecuteNonQueryAsync();

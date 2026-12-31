@@ -166,7 +166,17 @@ async function prepare(path) {
   const media = {};
   for (const [kind, value] of Object.entries(plan.arquivos))
     media[kind] = await inputMedia(dirname(yaml), kind, value);
-  return { yaml, destination: plan.redes.YouTube.destino, meta, media };
+  const { descricao = plan.descricao, hashtags = plan.hashtags } = plan.redes.YouTube;
+  return {
+    yaml,
+    destination: plan.redes.YouTube.destino,
+    profile: plan.perfil,
+    description: descricao,
+    hashtags,
+    date: fields.date,
+    meta,
+    media,
+  };
 }
 
 function show(prepared, channel) {
@@ -192,7 +202,7 @@ function channelName(value) {
     .toLowerCase();
 }
 
-async function jobFor(prepared, channel) {
+async function jobFor(prepared, channel, create = true) {
   const id = createHash('sha256')
     .update(channel.id + '\0' + prepared.yaml)
     .digest('hex');
@@ -201,6 +211,7 @@ async function jobFor(prepared, channel) {
     .update(JSON.stringify([prepared.meta, Object.values(prepared.media).map((f) => f.hash)]))
     .digest('hex');
   let current = await readJson(path);
+  if (!current && !create) throw Error('Nenhuma tentativa encontrada para este YAML.');
   if (!current) {
     const initial = { post: randomUUID(), signature, attachments: {} };
     try {
@@ -332,7 +343,7 @@ async function finishAttachments(send, prepared, job, id) {
   }
 }
 
-async function schedule(prepared) {
+async function publishingContext(prepared, create) {
   const credential = await readJson(credentialPath);
   if (!credential) throw Error('Execute publicar-youtube autorizar uma vez antes de agendar.');
   const channel = success(await api('/connection', credential.token), 'Falha ao conferir o canal');
@@ -344,14 +355,44 @@ async function schedule(prepared) {
     throw Error(
       'O destino do YAML não corresponde ao canal autorizado. Use o ID exato do canal no YAML.',
     );
-  show(prepared, channel);
-  const job = await jobFor(prepared, channel);
+  const job = await jobFor(prepared, channel, create);
   const send = (path, options) =>
     api(
       '/channels/' + encodeURIComponent(channel.id) + '/publish/' + job.current.post + '/' + path,
       credential.token,
       options,
     );
+  return { channel, job, send };
+}
+
+async function recordReceipt(prepared, channel, send) {
+  const result = await send('receipt', {
+    method: 'POST',
+    ...json({
+      profile: prepared.profile || channel.title,
+      target: prepared.destination,
+      title: prepared.meta.snippet.title,
+      description: prepared.description,
+      hashtags: prepared.hashtags,
+      date: prepared.date,
+      publishAt: prepared.meta.status.publishAt,
+      kids: prepared.meta.status.selfDeclaredMadeForKids,
+      video: prepared.media.video.path,
+      cover: prepared.media.capa?.path,
+      srt: prepared.media.srt?.path,
+    }),
+  });
+  success(
+    result,
+    'Não foi possível registrar em Publicações' +
+      (result.data?.code ? ' · ' + result.data.code : ''),
+  );
+  console.log('Registro salvo em Publicações e Histórico.');
+}
+
+async function schedule(prepared) {
+  const { channel, job, send } = await publishingContext(prepared, true);
+  show(prepared, channel);
   const check = () => send('status', { method: 'POST', ...json({}) });
   const checked = await check();
   const existing =
@@ -369,7 +410,15 @@ async function schedule(prepared) {
     const publishAt = video.publishAt ?? result.status?.publishAt;
     if (Date.parse(publishAt) !== Date.parse(prepared.meta.status.publishAt))
       throw Error('O YouTube não confirmou o horário solicitado. Confira no Studio. ' + url);
-    if (attempt === 0) console.log('Agendamento confirmado pelo YouTube: ' + publishAt);
+    if (attempt === 0) {
+      console.log('Agendamento confirmado pelo YouTube: ' + publishAt);
+      try {
+        await recordReceipt(prepared, channel, send);
+      } catch (error) {
+        console.error(error.message);
+        process.exitCode = 1;
+      }
+    }
     if (video.processing === 'processed' || !(prepared.media.capa || prepared.media.srt)) break;
     if (video.processing && video.processing !== 'uploaded')
       throw Error('O YouTube informou o estado ' + video.processing + '. Confira no Studio.');
@@ -389,7 +438,14 @@ try {
   else if (mode === 'validar' && path && !confirmation) show(await prepare(path));
   else if (mode === 'agendar' && path && confirmation === '--confirmar')
     await schedule(await prepare(path));
-  else throw Error('Use publicar-youtube autorizar | validar <YAML> | agendar <YAML> --confirmar.');
+  else if (mode === 'registrar' && path && !confirmation) {
+    const prepared = await prepare(path);
+    const { channel, send } = await publishingContext(prepared, false);
+    await recordReceipt(prepared, channel, send);
+  } else
+    throw Error(
+      'Use publicar-youtube autorizar | validar <YAML> | agendar <YAML> --confirmar | registrar <YAML>.',
+    );
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Falha no envio.');
   process.exitCode = 1;

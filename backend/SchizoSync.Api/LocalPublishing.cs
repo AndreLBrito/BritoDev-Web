@@ -54,6 +54,7 @@ public static class LocalPublishing
       title = context.User.FindFirstValue("local-publish-title")
     }));
     var publish = authenticated.MapGroup("/channels/{id}/publish/{post:guid}");
+    publish.MapPost("/receipt", PublicationWorkspace.Register);
     publish.MapMethods("/{actionName}", ["POST", "PUT"], Publishing.Send);
     publish.MapPost("/status", (string id, Guid post, HttpContext context, NpgsqlDataSource db,
         GoogleClient google, Channels channels, PublishingAccess access,

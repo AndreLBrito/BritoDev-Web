@@ -11,7 +11,8 @@ public static class PublishingRecovery
 {
   private sealed record Attempt(Guid Post, string Channel, string ChannelTitle, string? Title, DateTime Created, string? VideoId);
   internal sealed record CheckInput(string? VideoId);
-  private sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt);
+  internal sealed record Confirmation(string State, VideoInfo Video);
+  internal sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt);
 
   public static void Map(RouteGroupBuilder api)
   {
@@ -112,7 +113,7 @@ public static class PublishingRecovery
       if (await confirm.ExecuteNonQueryAsync(ct) != 1) return Results.Conflict();
       log.Write("api", "youtube.publish.verify", "reconciled");
     }
-    return Results.Ok(new { state = "confirmed", video });
+    return Results.Ok(new Confirmation("confirmed", video));
   }
 
   private static VideoInfo? ReadVideo(JsonElement result, string channel)

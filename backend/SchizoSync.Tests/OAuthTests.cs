@@ -5,6 +5,7 @@ using Npgsql;
 using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.DataProtection;
@@ -55,6 +56,8 @@ public class OAuthTests
     public bool PromoteProbe;
     public bool RejectNextReport;
     public int Renewals;
+    public DateTimeOffset? ReceiptSchedule;
+    public const string ReceiptVideo = "LocalVid123";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.RequestUri!.AbsolutePath == "/token")
@@ -83,7 +86,7 @@ public class OAuthTests
             return partial;
           }
           Assert.Equal("bytes 2-2/3", range);
-          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = "video1", snippet = new { channelId = Channel }, status = new { privacyStatus = "private" } }) };
+          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = ReceiptSchedule == null ? "video1" : ReceiptVideo, snippet = new { channelId = Channel }, status = new { privacyStatus = "private" } }) };
         }
         if (request.RequestUri.AbsolutePath.EndsWith("videos"))
         {
@@ -91,7 +94,7 @@ public class OAuthTests
           response.Headers.Location = new Uri("https://www.googleapis.com/upload/mock");
           return response;
         }
-        if (request.RequestUri.AbsolutePath.EndsWith("captions")) Assert.Contains("video1", await request.Content!.ReadAsStringAsync(cancellationToken));
+        if (request.RequestUri.AbsolutePath.EndsWith("captions")) Assert.Contains(ReceiptSchedule == null ? "video1" : ReceiptVideo, await request.Content!.ReadAsStringAsync(cancellationToken));
         return new(HttpStatusCode.OK);
       }
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
@@ -129,6 +132,11 @@ public class OAuthTests
       if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
       {
         var id = QueryHelpers.ParseQuery(request.RequestUri.Query)["id"].ToString();
+        if (id == ReceiptVideo && ReceiptSchedule is { } publishAt)
+          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] {
+            new { id, snippet = new { channelId = Channel, title = "Agendamento" },
+              status = new { privacyStatus = "private", uploadStatus = "processed", publishAt } }
+          } }) };
         var channel = id == "oldVideo001" ? Channel : "UCother";
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id, snippet = new { channelId = channel, title = "Antigo" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } } } }) };
       }
@@ -379,10 +387,13 @@ public class OAuthTests
       Assert.Equal("UCsecond", connected.GetProperty("id").GetString());
       Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync("/api/workspace")).StatusCode);
       Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(local + "/channels/UCfirst/publish/" + Guid.NewGuid() + "/status", new { })).StatusCode);
-      var localRoute = local + "/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
+      var receiptPost = Guid.NewGuid();
+      var localRoute = local + "/channels/UCsecond/publish/" + receiptPost + "/";
+      var publishAt = DateTimeOffset.UtcNow.AddHours(2);
+      google.ReceiptSchedule = publishAt;
       using var localStart = new HttpRequestMessage(HttpMethod.Post, localRoute + "start")
       {
-        Content = JsonContent.Create(new { snippet = new { title = "Agendamento" }, status = new { privacyStatus = "private", publishAt = DateTimeOffset.UtcNow.AddHours(2) } })
+        Content = JsonContent.Create(new { snippet = new { title = "Agendamento" }, status = new { privacyStatus = "private", publishAt } })
       };
       localStart.Headers.Add("X-Upload-Content-Type", "video/mp4");
       localStart.Headers.Add("X-Upload-Content-Length", "3");
@@ -396,8 +407,35 @@ public class OAuthTests
       localBlock.Headers.ContentRange = new(2, 2, 3);
       var localComplete = await localPublisher.PutAsync(localRoute + transfer, localBlock);
       Assert.Equal(HttpStatusCode.OK, localComplete.StatusCode);
-      Assert.Equal("video1", (await localComplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString());
-      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsync(localRoute + "caption?videoId=video1&language=pt-BR", new StringContent("SRT"))).StatusCode);
+      Assert.Equal(FakeGoogle.ReceiptVideo, (await localComplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString());
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsync(localRoute + "caption?videoId=" + FakeGoogle.ReceiptVideo + "&language=pt-BR", new StringContent("SRT"))).StatusCode);
+      var original = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      var targetId = Guid.NewGuid();
+      var profileId = Guid.NewGuid();
+      var originalData = original["data"]!.AsObject();
+      var profiles = originalData["profiles"]!.AsArray();
+      profiles.Add(JsonSerializer.SerializeToNode(new { id = profileId, name = "Perfil local", archived = false,
+        channels = new[] { new { id = targetId, name = "Canal local", network = "YouTube", archived = false } } }));
+      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
+        new { account = original["account"], revision = original["revision"], data = originalData })).StatusCode);
+      var receipt = new { profile = "Perfil local", target = "Canal local", title = "Agendamento", description = "",
+        hashtags = "", date = publishAt.ToString("yyyy-MM-dd'T'HH:mm"), publishAt, kids = false, video = "/media/video.mp4" };
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
+      var updated = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      var updatedData = updated["data"]!.AsObject();
+      var savedPost = updatedData["posts"]!.AsArray().First(node => node!["id"]!.ToString() == receiptPost.ToString());
+      Assert.Equal("scheduled", savedPost!["states"]!["YouTube"]!.ToString());
+      Assert.Equal(targetId.ToString(), savedPost["plan"]!["redes"]!["YouTube"]!["destino"]!.ToString());
+      Assert.Single(updatedData["events"]!.AsArray(), e => e!["post"]!.ToString() == receiptPost.ToString());
+      updatedData["posts"]!.AsArray().Remove(savedPost);
+      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
+        new { account = updated["account"], revision = updated["revision"], data = updatedData })).StatusCode);
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
+      var afterDelete = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
+      Assert.DoesNotContain(afterDelete.GetProperty("data").GetProperty("posts").EnumerateArray(),
+        node => node.GetProperty("id").GetString() == receiptPost.ToString());
+      google.ReceiptSchedule = null;
       Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync(local + "/authorize/UCsecond")).StatusCode);
       Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync(local + "/connection")).StatusCode);
     }
