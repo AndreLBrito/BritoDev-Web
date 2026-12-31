@@ -41,7 +41,7 @@ test('sitemap, metadados, HTML inicial, breadcrumbs e schemas em todos os idioma
   const sawDescriptions = [];
   const publicRoutes = Object.keys(sitePages);
   assert.equal(publicRoutes.filter(isToolPage).length, 39);
-  assert.equal(sitemapUrls.size, 144);
+  assert.equal(sitemapUrls.size, publicRoutes.length * locales.length);
   for (const [page, translations] of Object.entries(sitePages)) {
     for (const lang of locales) {
       const data = translations[lang];
