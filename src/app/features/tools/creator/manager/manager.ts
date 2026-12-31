@@ -362,6 +362,39 @@ export class Manager implements OnDestroy {
   week = false;
   backup?: Workspace;
   files = new Map<string, Partial<Record<Kind, string>>>();
+  private workspaceRefreshTimer?: number;
+  private refreshingWorkspace = false;
+  private canRefreshWorkspace() {
+    return (
+      !this.closed &&
+      this.ready() &&
+      !document.hidden &&
+      ['queue', 'history', 'calendar'].includes(this.view) &&
+      !this.warning() &&
+      !this.uploading &&
+      !this.editorDirty
+    );
+  }
+  private refreshWorkspace = async () => {
+    if (!this.server || this.refreshingWorkspace || !this.canRefreshWorkspace()) return;
+    this.refreshingWorkspace = true;
+    try {
+      await this.server.refresh((data) => {
+        if (!this.canRefreshWorkspace()) return false;
+        if (this.post && this.isListed(this.post)) {
+          const id = this.post.id;
+          this.post = data.posts.find((post) => post.id === id);
+        }
+        this.db = data;
+        this.changeDetector.markForCheck();
+        return true;
+      });
+    } catch {
+      // Keep the current list during a temporary connection failure.
+    } finally {
+      this.refreshingWorkspace = false;
+    }
+  };
   private icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');
   constructor() {
     if (this.icon) {
@@ -374,6 +407,10 @@ export class Manager implements OnDestroy {
     window.addEventListener('beforeunload', this.beforeLeave);
     window.addEventListener('message', this.receive);
     window.addEventListener('online', flushDiagnostics);
+    if (this.server) {
+      window.addEventListener('focus', this.refreshWorkspace);
+      this.workspaceRefreshTimer = window.setInterval(this.refreshWorkspace, 15000);
+    }
     this.repository
       .load()
       .then((data) => {
@@ -747,6 +784,7 @@ export class Manager implements OnDestroy {
     if (tab === 'sessions' || tab === 'admin') void this.account(tab === 'admin');
     this.view = tab;
     this.persistEditor();
+    void this.refreshWorkspace();
     if (tab === 'youtube' || location.hash === '#youtube')
       window.history.replaceState(
         window.history.state,
@@ -1366,6 +1404,8 @@ export class Manager implements OnDestroy {
     window.removeEventListener('beforeunload', this.beforeLeave);
     window.removeEventListener('message', this.receive);
     window.removeEventListener('online', flushDiagnostics);
+    window.removeEventListener('focus', this.refreshWorkspace);
+    window.clearInterval(this.workspaceRefreshTimer);
     if (this.icon) {
       this.icon.type = 'image/svg+xml';
       this.icon.href = 'icons/favicon.svg';

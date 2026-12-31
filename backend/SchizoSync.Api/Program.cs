@@ -14,6 +14,8 @@ var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
 builder.Services.AddSingleton<Channels>();
+if (ready && config.GetValue<bool>("LocalPublishing:Enabled") && string.IsNullOrWhiteSpace(config["DevelopmentAccess:Origin"]))
+  builder.Services.AddHostedService<LocalPublicationRecovery>();
 builder.Services.AddScoped<PublishingAccess>();
 builder.Services.AddSingleton<DiagnosticLog>();
 builder.Services.AddTransient<CallBudget>();

@@ -35,10 +35,13 @@ public static class PublishingRecovery
     return Results.Ok(attempts);
   }
 
-  internal static async Task<IResult> Check(string id, Guid post, CheckInput input, ClaimsPrincipal user, NpgsqlDataSource db,
+  internal static Task<IResult> Check(string id, Guid post, CheckInput input, ClaimsPrincipal user, NpgsqlDataSource db,
+      GoogleClient google, Channels channels, PublishingAccess access, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
+    => CheckForOwner(WorkspaceApi.Owner(user), id, post, input, db, google, channels, access, protection, log, ct);
+
+  internal static async Task<IResult> CheckForOwner(string owner, string id, Guid post, CheckInput input, NpgsqlDataSource db,
       GoogleClient google, Channels channels, PublishingAccess access, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
   {
-    var owner = WorkspaceApi.Owner(user);
     var requested = input.VideoId;
     if (requested != null && !Regex.IsMatch(requested, @"\A[A-Za-z0-9_-]{11}\z")) return Results.BadRequest();
     string? saved;

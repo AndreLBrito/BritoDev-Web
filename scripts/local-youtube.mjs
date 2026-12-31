@@ -93,6 +93,8 @@ function success(result, action) {
   if (result.code >= 200 && result.code < 300) return result.data;
   if (result.code === 401)
     throw Error('Autorização indisponível. Confira a autorização local e a do canal.');
+  if (result.data?.code === 'destination_unavailable')
+    throw Error('Confira se o perfil e o destino YouTube do YAML estão ativos no SchizoSync.');
   throw Error(action + ' (HTTP ' + result.code + ').');
 }
 
@@ -241,7 +243,7 @@ async function verifyFile(file, expected) {
     throw Error('O arquivo mudou depois da verificação. Por segurança, o envio foi interrompido.');
 }
 
-async function upload(send, prepared, status) {
+async function upload(send, prepared, channel, status) {
   const video = prepared.media.video;
   const deadline = Date.parse(prepared.meta.status.publishAt);
   if (deadline <= Date.now()) {
@@ -264,7 +266,7 @@ async function upload(send, prepared, status) {
   } else {
     if (deadline <= Date.now() + 60000)
       throw Error('O horário precisa estar mais de um minuto no futuro. Nenhum vídeo foi enviado.');
-    const options = json(prepared.meta);
+    const options = json({ ...prepared.meta, workspaceReceipt: receiptFor(prepared, channel) });
     const init = await send('start', {
       method: 'POST',
       body: options.body,
@@ -365,23 +367,24 @@ async function publishingContext(prepared, create) {
   return { channel, job, send };
 }
 
+function receiptFor(prepared, channel) {
+  return {
+    profile: prepared.profile || channel.title,
+    target: prepared.destination,
+    title: prepared.meta.snippet.title,
+    description: prepared.description,
+    hashtags: prepared.hashtags,
+    date: prepared.date,
+    publishAt: prepared.meta.status.publishAt,
+    kids: prepared.meta.status.selfDeclaredMadeForKids,
+    video: prepared.media.video.path,
+    cover: prepared.media.capa?.path,
+    srt: prepared.media.srt?.path,
+  };
+}
+
 async function recordReceipt(prepared, channel, send) {
-  const result = await send('receipt', {
-    method: 'POST',
-    ...json({
-      profile: prepared.profile || channel.title,
-      target: prepared.destination,
-      title: prepared.meta.snippet.title,
-      description: prepared.description,
-      hashtags: prepared.hashtags,
-      date: prepared.date,
-      publishAt: prepared.meta.status.publishAt,
-      kids: prepared.meta.status.selfDeclaredMadeForKids,
-      video: prepared.media.video.path,
-      cover: prepared.media.capa?.path,
-      srt: prepared.media.srt?.path,
-    }),
-  });
+  const result = await send('receipt', { method: 'POST', ...json(receiptFor(prepared, channel)) });
   success(
     result,
     'Não foi possível registrar em Publicações' +
@@ -398,7 +401,9 @@ async function schedule(prepared) {
   const existing =
     checked.code === 404 ? null : success(checked, 'Não foi possível conferir a tentativa');
   const result =
-    existing?.state === 'confirmed' ? existing.video : await upload(send, prepared, existing);
+    existing?.state === 'confirmed'
+      ? existing.video
+      : await upload(send, prepared, channel, existing);
   const url = 'https://studio.youtube.com/video/' + result.id + '/edit';
   console.log('Vídeo recebido: ' + url);
   let video;

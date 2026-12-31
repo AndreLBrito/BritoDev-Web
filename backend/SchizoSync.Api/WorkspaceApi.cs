@@ -34,6 +34,10 @@ public static class WorkspaceApi
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS total_bytes bigint;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS title text;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_registered boolean NOT NULL DEFAULT false;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_receipt jsonb;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_next_check_at timestamptz;
+        CREATE INDEX IF NOT EXISTS publications_workspace_recovery ON publications(workspace_next_check_at)
+            WHERE workspace_receipt IS NOT NULL AND NOT workspace_registered;
         DELETE FROM sessions WHERE expires<now();
         """);
     await cmd.ExecuteNonQueryAsync();

@@ -62,6 +62,23 @@ export class ServerRepository implements WorkspaceRepository {
     this.revision = row.revision;
     return row.data ? restore(row.data) : empty();
   }
+  async refresh(accept: (data: Workspace) => boolean) {
+    const revision = this.revision;
+    if (this.pending || !this.account) return;
+    const response = await fetch('/api/workspace', { redirect: 'error', cache: 'no-store' });
+    if (!response.ok) return;
+    const row = await response.json();
+    if (
+      this.pending ||
+      this.revision !== revision ||
+      row.account !== this.account ||
+      row.revision <= revision ||
+      !row.data
+    )
+      return;
+    if (accept(restore(row.data))) this.revision = row.revision;
+  }
+
   save(workspace: Workspace) {
     const data = structuredClone(workspace);
     this.pending++;

@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
+using NpgsqlTypes;
 
 public static class Publishing
 {
@@ -85,12 +86,31 @@ public static class Publishing
           !body.TryGetProperty("status", out var status) || !status.TryGetProperty("privacyStatus", out var privacy) ||
           privacy.GetString() is not ("public" or "private" or "unlisted")) return Results.BadRequest();
       if (status.TryGetProperty("publishAt", out var at) && (privacy.GetString() != "private" || !at.TryGetDateTimeOffset(out var scheduled) || scheduled <= DateTimeOffset.UtcNow)) return Results.BadRequest();
+      PublicationWorkspace.Receipt? receipt = null;
+      if (user.Identity?.AuthenticationType == "LocalPublish")
+      {
+        if (!body.TryGetProperty("workspaceReceipt", out var payload)) return Results.BadRequest();
+        try { receipt = payload.Deserialize<PublicationWorkspace.Receipt>(PublicationWorkspace.Json); }
+        catch (JsonException) { return Results.BadRequest(); }
+        if (receipt == null || receipt.Title?.Trim() != title.GetString()?.Trim() ||
+            !status.TryGetProperty("publishAt", out var publishAt) || publishAt.GetDateTimeOffset() != receipt.PublishAt ||
+            !status.TryGetProperty("selfDeclaredMadeForKids", out var kids) ||
+            kids.ValueKind != (receipt.Kids ? JsonValueKind.True : JsonValueKind.False))
+          return Results.BadRequest();
+        receipt = await PublicationWorkspace.Prepare(owner, id, receipt, db, ct);
+        if (receipt == null) return Results.Conflict(new { code = "destination_unavailable" });
+      }
       message.Content = JsonContent.Create(new { snippet, status });
       foreach (var h in new[] { "X-Upload-Content-Type", "X-Upload-Content-Length" }) message.Headers.Add(h, request.Headers[h].ToString());
-      await using var reserve = Command("INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING");
+      await using var reserve = Command("""
+          INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title,workspace_receipt,workspace_next_check_at)
+          VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 IS NOT NULL THEN now()+interval '2 minutes' END) ON CONFLICT DO NOTHING
+          """);
       reserve.Parameters.AddWithValue(transfer);
       reserve.Parameters.AddWithValue(bytes);
       reserve.Parameters.AddWithValue(title.GetString()!);
+      reserve.Parameters.AddWithValue(NpgsqlDbType.Jsonb,
+        receipt == null ? DBNull.Value : (object)JsonSerializer.Serialize(receipt, PublicationWorkspace.Json));
       if (await reserve.ExecuteNonQueryAsync(ct) != 1) return Results.Conflict();
     }
     else
@@ -145,7 +165,7 @@ public static class Publishing
     if (!chunk) return Results.NoContent();
     var result = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
     if (result.GetProperty("snippet").GetProperty("channelId").GetString() != id) return Results.Conflict();
-    await using var complete = Command("UPDATE publications SET destination=NULL,video_id=$4 WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
+    await using var complete = Command("UPDATE publications SET destination=NULL,video_id=$4,workspace_next_check_at=CASE WHEN workspace_receipt IS NOT NULL THEN now() END WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
     complete.Parameters.AddWithValue(result.GetProperty("id").GetString()!); complete.Parameters.AddWithValue(transfer);
     await complete.ExecuteNonQueryAsync(CancellationToken.None);
     log.Write("api", "youtube.publish.transfer", "completed", 200, context.TraceIdentifier);

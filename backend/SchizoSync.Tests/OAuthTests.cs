@@ -16,6 +16,7 @@ using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 public class OAuthTests
 {
@@ -391,9 +392,20 @@ public class OAuthTests
       var localRoute = local + "/channels/UCsecond/publish/" + receiptPost + "/";
       var publishAt = DateTimeOffset.UtcNow.AddHours(2);
       google.ReceiptSchedule = publishAt;
+      var original = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      var targetId = Guid.NewGuid();
+      var profileId = Guid.NewGuid();
+      var originalData = original["data"]!.AsObject();
+      var profiles = originalData["profiles"]!.AsArray();
+      profiles.Add(JsonSerializer.SerializeToNode(new { id = profileId, name = "Perfil local", archived = false,
+        channels = new[] { new { id = targetId, name = "Canal local", network = "YouTube", archived = false } } }));
+      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
+        new { account = original["account"], revision = original["revision"], data = originalData })).StatusCode);
+      var receipt = new { profile = "Perfil local", target = "Canal local", title = "Agendamento", description = "",
+        hashtags = "", date = publishAt.ToString("yyyy-MM-dd'T'HH:mm"), publishAt, kids = false, video = "/media/video.mp4" };
       using var localStart = new HttpRequestMessage(HttpMethod.Post, localRoute + "start")
       {
-        Content = JsonContent.Create(new { snippet = new { title = "Agendamento" }, status = new { privacyStatus = "private", publishAt } })
+        Content = JsonContent.Create(new { snippet = new { title = "Agendamento" }, status = new { privacyStatus = "private", selfDeclaredMadeForKids = false, publishAt }, workspaceReceipt = receipt })
       };
       localStart.Headers.Add("X-Upload-Content-Type", "video/mp4");
       localStart.Headers.Add("X-Upload-Content-Length", "3");
@@ -409,19 +421,8 @@ public class OAuthTests
       Assert.Equal(HttpStatusCode.OK, localComplete.StatusCode);
       Assert.Equal(FakeGoogle.ReceiptVideo, (await localComplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString());
       Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsync(localRoute + "caption?videoId=" + FakeGoogle.ReceiptVideo + "&language=pt-BR", new StringContent("SRT"))).StatusCode);
-      var original = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
-      var targetId = Guid.NewGuid();
-      var profileId = Guid.NewGuid();
-      var originalData = original["data"]!.AsObject();
-      var profiles = originalData["profiles"]!.AsArray();
-      profiles.Add(JsonSerializer.SerializeToNode(new { id = profileId, name = "Perfil local", archived = false,
-        channels = new[] { new { id = targetId, name = "Canal local", network = "YouTube", archived = false } } }));
-      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
-        new { account = original["account"], revision = original["revision"], data = originalData })).StatusCode);
-      var receipt = new { profile = "Perfil local", target = "Canal local", title = "Agendamento", description = "",
-        hashtags = "", date = publishAt.ToString("yyyy-MM-dd'T'HH:mm"), publishAt, kids = false, video = "/media/video.mp4" };
-      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
-      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
+      // Only the server is left to reconcile, as when the CLI disappears after the final byte.
+      await restarted.Services.GetServices<IHostedService>().OfType<LocalPublicationRecovery>().Single().Recover(CancellationToken.None);
       var updated = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
       var updatedData = updated["data"]!.AsObject();
       var savedPost = updatedData["posts"]!.AsArray().First(node => node!["id"]!.ToString() == receiptPost.ToString());
