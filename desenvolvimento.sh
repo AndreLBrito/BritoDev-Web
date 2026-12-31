@@ -28,7 +28,7 @@ start_database() {
 
 cd -- "$project"
 case "${1:-}" in
-    local|tunel|build|frontend|testes)
+    local|tunel|build|frontend|testes|publicar-youtube)
         if ! command -v node >/dev/null; then
             printf 'Node.js não encontrado. Instale uma versão compatível e disponibilize node no PATH.\n' >&2
             exit 1
@@ -73,6 +73,7 @@ case "${1:-ajuda}" in
         export ASPNETCORE_Kestrel__Certificates__Default__KeyPath="$runtime/https/localhost.key"
         export Collection__Disabled="${Collection__Disabled:-true}"
         export Diagnostics__Path="$runtime/logs/schizosync.jsonl"
+        if [[ $database == schizosync ]]; then export LocalPublishing__Enabled=true; fi
         export LocalMedia__Root="${LocalMedia__Root:-$HOME/Criacao}"
         export DataProtection__KeyDirectory="${DataProtection__KeyDirectory:-$runtime/api-home/.aspnet/DataProtection-Keys}"
         export DataProtection__LegacyApplicationNames__0="${DataProtection__LegacyApplicationNames__0:-$HOME/Desenvolvimento/BritoDev-Web/backend/SchizoSync.Api/}"
@@ -88,12 +89,21 @@ case "${1:-ajuda}" in
         npm run format:check
         exec "$DOTNET_ROOT/dotnet" test backend/SchizoSync.slnx --no-restore
         ;;
+    publicar-youtube)
+        shift
+        if [[ ${1:-} == agendar ]]; then
+            lock_directory="$runtime/youtube-cli"
+            mkdir -p -m 700 -- "$lock_directory"
+            exec flock -n -E 75 "$lock_directory/upload.lock" node scripts/local-youtube.mjs "$@"
+        fi
+        exec node scripts/local-youtube.mjs "$@"
+        ;;
     navegador)
         pin=$(openssl x509 -in "$runtime/https/localhost.crt" -pubkey -noout |
             openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)
         exec google-chrome --user-data-dir="$runtime/chrome" \
             --ignore-certificate-errors-spki-list="$pin" 'https://localhost:7282/pt-br/social-manager/'
         ;;
-    ajuda) printf 'Uso: %s {local|tunel|api|frontend|build|testes|banco|parar-banco|navegador}\n' "$0" ;;
+    ajuda) printf 'Uso: %s {local|tunel|api|frontend|build|testes|banco|parar-banco|navegador|publicar-youtube}\n' "$0" ;;
     *) printf 'Comando desconhecido: %s\n' "$1" >&2; exit 2 ;;
 esac

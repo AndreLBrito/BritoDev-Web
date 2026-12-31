@@ -42,3 +42,15 @@ Em Conteúdo, o ranking considera totais acumulados dos vídeos carregados que p
 Na sessão retomável, o progresso reflete blocos de 4 MiB confirmados. Após falha temporária, o aplicativo consulta o ponto confirmado e tenta recuperar até três vezes sem avanço. Para retomar manualmente, preserve a página, o canal, os arquivos e os campos originais. Uma nova autorização pode ser solicitada. Se o navegador ocultar o endereço de retomada, há envio simples até 64 MB, sem recuperação parcial.
 
 A proteção entre abas usa Web Locks e uma marca local por canal e rascunho. A URL de retomada fica apenas em memória. Após recarregar ou em caso de resultado incerto, confira o Studio antes de descartar a pendência. Um rascunho novo ou outro navegador não compartilha essa proteção. Falhas de processamento e envio ficam no histórico. A confirmação de envio não garante publicação nem agendamento. Verifique o estado no Studio.
+
+## Agendar do Ubuntu sem deixar o navegador aberto
+
+O comando local usa a API do SchizoSync e um vínculo próprio, revogável e limitado a um canal do YouTube. Funciona com o modo local de `./desenvolvimento.sh api` ou `./desenvolvimento.sh local`.
+
+1. Rode `./desenvolvimento.sh publicar-youtube autorizar` e abra o link no navegador onde você já usa o SchizoSync. Escolha o canal e clique em **Autorizar neste computador**. Caso o canal ainda não tenha permissão de enviar vídeo e legenda, autorize isso no Google uma vez e volte para concluir o vínculo.
+2. Rode `./desenvolvimento.sh publicar-youtube validar "caminho/publicacao.yaml"` para conferir destino, horário, público infantil e arquivos. O YAML deve ter somente YouTube, com vídeo, destino e data futura. A hora no YAML é interpretada no fuso local.
+3. Depois de revisar, rode `./desenvolvimento.sh publicar-youtube agendar "caminho/publicacao.yaml" --confirmar`. A API local e o comando precisam continuar em execução enquanto o arquivo é transferido. Depois de o YouTube confirmar o agendamento, ele publica no horário. Veja o resultado no Studio ou em **Acompanhar envios** no SchizoSync.
+
+Se o comando for interrompido, rode-o novamente com o mesmo YAML e arquivos para consultar e, quando possível, retomar a tentativa. Confira o Studio se o comando indicar um resultado incerto. O comando usa `pt-BR` para o SRT. Abra <https://localhost:7282/local-publish/authorize> para revogar o acesso local do canal. Se o Google expirar ou revogar a autorização de publicação, autorize o canal novamente no painel.
+
+O vínculo e os identificadores de tentativas ficam na pasta local ignorada pelo Git. Mantenha essa pasta entre as retomadas para preservar a referência da publicação.

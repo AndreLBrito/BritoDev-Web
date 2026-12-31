@@ -9,12 +9,28 @@ using System.Net.Http.Json;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Builder;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 
 public class OAuthTests
 {
+  private sealed class LoopbackForTest : IStartupFilter
+  {
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+    {
+      app.Use((context, nextMiddleware) =>
+      {
+        context.Connection.RemoteIpAddress = IPAddress.Loopback;
+        return nextMiddleware();
+      });
+      next(app);
+    };
+  }
+
   private sealed class MediaFixture : IDisposable
   {
     private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("schizosync-media-");
@@ -150,6 +166,7 @@ public class OAuthTests
     {
       builder.UseSetting("Collection:Disabled", "true"); builder.UseSetting("Google:ClientSecret", "test-secret");
       builder.UseSetting("LocalMedia:Root", media.Root);
+      builder.UseSetting("LocalPublishing:Enabled", "true");
       builder.UseSetting("DataProtection:KeyDirectory", keys.FullName);
       builder.UseSetting("DataProtection:LegacyApplicationNames:0", previousApp);
       if (external)
@@ -159,6 +176,7 @@ public class OAuthTests
       }
       builder.ConfigureServices(s =>
       {
+        s.AddSingleton<IStartupFilter, LoopbackForTest>();
         s.AddSingleton(provider =>
         {
           var connection = new NpgsqlConnectionStringBuilder(provider.GetRequiredService<IConfiguration>().GetConnectionString("Database")) { SearchPath = "schizosync_tests" };
@@ -340,6 +358,49 @@ public class OAuthTests
     Assert.Contains("true", await first.GetStringAsync(permission));
     factory.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove(("publish", google.Owner, "UCsecond"));
     Assert.Contains("true", await first.GetStringAsync(permission));
+    using var localPublisher = restarted.CreateClient(new() { BaseAddress = first.BaseAddress!, HandleCookies = false, AllowAutoRedirect = false });
+    localPublisher.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    var localToken = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+    localPublisher.DefaultRequestHeaders.Authorization = new("Bearer", localToken);
+    const string local = "/local-publish";
+    if (external)
+    {
+      var denied = await localPublisher.PostAsync(local + "/pair", null);
+      Assert.False(denied.IsSuccessStatusCode);
+    }
+    else
+    {
+      Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync(local + "/connection")).StatusCode);
+      Assert.Equal(HttpStatusCode.OK, (await localPublisher.PostAsync(local + "/pair", null)).StatusCode);
+      var pair = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(localToken)));
+      Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.PostAsJsonAsync(local + "/authorize", new { pair, channel = "UCsecond" })).StatusCode);
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsJsonAsync(local + "/authorize", new { pair, channel = "UCsecond" })).StatusCode);
+      var connected = await localPublisher.GetFromJsonAsync<JsonElement>(local + "/connection");
+      Assert.Equal("UCsecond", connected.GetProperty("id").GetString());
+      Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync("/api/workspace")).StatusCode);
+      Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(local + "/channels/UCfirst/publish/" + Guid.NewGuid() + "/status", new { })).StatusCode);
+      var localRoute = local + "/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
+      using var localStart = new HttpRequestMessage(HttpMethod.Post, localRoute + "start")
+      {
+        Content = JsonContent.Create(new { snippet = new { title = "Agendamento" }, status = new { privacyStatus = "private", publishAt = DateTimeOffset.UtcNow.AddHours(2) } })
+      };
+      localStart.Headers.Add("X-Upload-Content-Type", "video/mp4");
+      localStart.Headers.Add("X-Upload-Content-Length", "3");
+      localStart.Content.Headers.ContentLength = (await localStart.Content.ReadAsByteArrayAsync()).Length;
+      using var localUpload = await localPublisher.SendAsync(localStart);
+      Assert.Equal(HttpStatusCode.Created, localUpload.StatusCode);
+      var transfer = (await localUpload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("transfer").GetGuid();
+      var localResume = await localPublisher.PostAsJsonAsync(localRoute + "status", new { });
+      Assert.Equal(transfer, (await localResume.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("transfer").GetGuid());
+      using var localBlock = new ByteArrayContent([3]);
+      localBlock.Headers.ContentRange = new(2, 2, 3);
+      var localComplete = await localPublisher.PutAsync(localRoute + transfer, localBlock);
+      Assert.Equal(HttpStatusCode.OK, localComplete.StatusCode);
+      Assert.Equal("video1", (await localComplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString());
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsync(localRoute + "caption?videoId=video1&language=pt-BR", new StringContent("SRT"))).StatusCode);
+      Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync(local + "/authorize/UCsecond")).StatusCode);
+      Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync(local + "/connection")).StatusCode);
+    }
     var route = "/api/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
     async Task<HttpResponseMessage> Start()
     {

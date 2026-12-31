@@ -10,7 +10,7 @@ using Npgsql;
 public static class PublishingRecovery
 {
   private sealed record Attempt(Guid Post, string Channel, string ChannelTitle, string? Title, DateTime Created, string? VideoId);
-  private sealed record CheckInput(string? VideoId);
+  internal sealed record CheckInput(string? VideoId);
   private sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt);
 
   public static void Map(RouteGroupBuilder api)
@@ -34,7 +34,7 @@ public static class PublishingRecovery
     return Results.Ok(attempts);
   }
 
-  private static async Task<IResult> Check(string id, Guid post, CheckInput input, ClaimsPrincipal user, NpgsqlDataSource db,
+  internal static async Task<IResult> Check(string id, Guid post, CheckInput input, ClaimsPrincipal user, NpgsqlDataSource db,
       GoogleClient google, Channels channels, PublishingAccess access, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
   {
     var owner = WorkspaceApi.Owner(user);
@@ -84,7 +84,7 @@ public static class PublishingRecovery
           var range = response.Headers.TryGetValues("Range", out var ranges) ? ranges.FirstOrDefault() : null;
           var match = Regex.Match(range ?? "", @"\Abytes=0-(\d+)\z", RegexOptions.IgnoreCase);
           long? received = match.Success && long.TryParse(match.Groups[1].Value, out var last) && last < bytes ? last + 1 : range == null ? 0 : null;
-          return Results.Ok(new { state = "incomplete", received, total = bytes });
+          return Results.Ok(new { state = "incomplete", received, total = bytes, transfer });
         }
         if (response.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound)
           return Results.Ok(new { state = "expired" });

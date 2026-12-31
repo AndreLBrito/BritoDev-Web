@@ -28,7 +28,7 @@ public static class Publishing
     });
     routes.MapMethods("/{post:guid}/{actionName}", ["POST", "PUT", "DELETE"], Send);
   }
-  private static async Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
+  internal static async Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
       GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
   {
     var user = context.User;

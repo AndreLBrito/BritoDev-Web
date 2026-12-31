@@ -143,6 +143,8 @@ bool Integrated(HttpRequest request) => developmentOrigin is { } origin
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await BrowserExtension.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
+var localPublishing = developmentOrigin == null && config.GetValue<bool>("LocalPublishing:Enabled");
+if (localPublishing) await LocalPublishing.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
 diagnostics.Write("api", "startup", "ready");
 app.Use(async (c, next) =>
@@ -215,9 +217,16 @@ app.MapGet("/authorization-error", (string? reason) => Results.Content(
     "</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>",
     "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
-app.MapGet("/login", (string? retorno) => ready ? Results.Challenge(new AuthenticationProperties
+app.MapGet("/login", (string? retorno, string? pair) => ready ? Results.Challenge(new AuthenticationProperties
 {
-  RedirectUri = retorno == "extensao" ? "/extensao/vincular" : "/pt-br/social-manager/#youtube"
+  RedirectUri = retorno switch
+  {
+    "extensao" => "/extensao/vincular",
+    "publicacao-local" when localPublishing => pair == null
+      ? "/local-publish/authorize"
+      : QueryHelpers.AddQueryString("/local-publish/authorize", "pair", pair),
+    _ => "/pt-br/social-manager/#youtube"
+  }
 }, ["login"]) : Results.StatusCode(503));
 app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
 {
@@ -239,6 +248,7 @@ if (developmentOrigin == null)
   LocalMedia.Map(api, config["LocalMedia:Root"]);
 Collection.Map(api);
 Publishing.Map(api);
+if (localPublishing) LocalPublishing.Map(app);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
 api.MapGet("/channels/{id}/youtube/{resource}", (string id, string resource, ClaimsPrincipal user, HttpRequest request, YouTubeDashboard dashboard, CancellationToken ct) => dashboard.Read(Owner(user), id, resource, request.Query, ct));
 api.MapDelete("/channels/{id}", async (string id, ClaimsPrincipal user, Channels store, IMemoryCache cache, CancellationToken ct) => { cache.Remove((Owner(user), id)); cache.Remove(("publish", Owner(user), id)); return await store.Remove(Owner(user), id, ct) ? Results.NoContent() : Results.NotFound(); });
