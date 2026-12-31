@@ -4,13 +4,13 @@
   <div class="groups">
     <section>
       <h2><svg lucideMic aria-hidden="true"></svg>{{ tools.media }}</h2>
-      <a class="main-link" [href]="'/' + tools.tele.path + '/'"
+      <a class="main-link" [href]="'/' + tools.tele.path"
         >Teleprompter <svg lucideArrowUpRight aria-hidden="true"></svg
       ></a>
       <p>{{ tools.tele.description }}</p>
       <div class="actions">
         @for (link of tools.mediaTools; track link.path) {
-          <a [href]="'/' + link.path + '/'">
+          <a [href]="'/' + link.path">
             <span>{{ link.label }}</span>
             <small>{{ link.description }}</small>
           </a>
@@ -19,13 +19,13 @@
     </section>
     <section>
       <h2><svg lucideImage aria-hidden="true"></svg>{{ tools.images }}</h2>
-      <a class="main-link" [href]="'/' + tools.editor.path + '/'"
+      <a class="main-link" [href]="'/' + tools.editor.path"
         >{{ tools.editor.label }} <svg lucideArrowUpRight aria-hidden="true"></svg
       ></a>
       <p>{{ tools.editor.description }}</p>
       <div class="actions">
         @for (link of tools.actions; track link.path) {
-          <a [href]="'/' + link.path + '/'">
+          <a [href]="'/' + link.path">
             <span>{{ link.label }}</span>
             <small>{{ link.description }}</small>
           </a>
@@ -57,7 +57,7 @@
         </h2>
         <div class="actions">
           @for (link of group.items; track link.path) {
-            <a [href]="'/' + link.path + '/'">
+            <a [href]="'/' + link.path">
               <span>{{ link.label }}</span>
               <small>{{ link.description }}</small>
             </a>

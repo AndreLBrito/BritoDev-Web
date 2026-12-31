@@ -11,7 +11,7 @@ export class LanguageRedirect implements OnInit {
   private readonly router = inject(Router);
 
   ngOnInit(): void {
-    void this.router.navigateByUrl(this.i18n.currentPath().replace(/\/$/, ''), {
+    void this.router.navigateByUrl(this.i18n.currentPath(), {
       replaceUrl: true,
     });
   }

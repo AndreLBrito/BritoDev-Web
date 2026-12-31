@@ -5,7 +5,7 @@
     <ul>
       @for (tool of featured(); track tool.path) {
         <li>
-          <a [href]="'/' + tool.path + '/'">
+          <a [href]="'/' + tool.path">
             <span>{{ tool.label }}</span>
             <svg lucideArrowUpRight aria-hidden="true"></svg>
             <small>{{ tool.description }}</small>

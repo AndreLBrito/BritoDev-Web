@@ -60,12 +60,12 @@
       <ul>
         @for (related of page.related; track related.path) {
           <li>
-            <a [href]="'/' + related.path + '/'">{{ related.label }}</a>
+            <a [href]="'/' + related.path">{{ related.label }}</a>
           </li>
         }
       </ul>
       <h3>{{ text.service }}</h3>
-      <a [href]="'/' + page.service.path + '/'">{{ page.service.label }}</a>
+      <a [href]="'/' + page.service.path">{{ page.service.label }}</a>
     </nav>
     <section class="project-cta" aria-labelledby="tool-project">
       <div>

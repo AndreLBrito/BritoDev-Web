@@ -23,17 +23,31 @@ const meta = (doc, attribute, value) =>
 const unique = (values) => new Set(values).size === values.length;
 
 test('sitemap, metadados, HTML inicial, breadcrumbs e schemas em todos os idiomas', async () => {
-  const sitemap = await readFile(join(folder, 'sitemap.xml'), 'utf8');
+  const sitemap = parseDocument(await readFile(join(folder, 'sitemap.xml'), 'utf8'), {
+    xmlMode: true,
+  });
+  const sitemapUrls = new Map(
+    DomUtils.getElementsByTagName('url', sitemap.children).map((entry) => [
+      DomUtils.textContent(DomUtils.getElementsByTagName('loc', entry.children)[0]),
+      Object.fromEntries(
+        DomUtils.getElementsByTagName('xhtml:link', entry.children).map(({ attribs }) => [
+          attribs.hreflang,
+          attribs.href,
+        ]),
+      ),
+    ]),
+  );
   const sawTitles = [];
   const sawDescriptions = [];
   const publicRoutes = Object.keys(sitePages);
   assert.equal(publicRoutes.filter(isToolPage).length, 39);
-  assert.equal(sitemap.match(/<loc>/g).length, publicRoutes.length * locales.length);
+  assert.equal(sitemapUrls.size, 144);
   for (const [page, translations] of Object.entries(sitePages)) {
     for (const lang of locales) {
       const data = translations[lang];
       const url = siteOrigin + pagePath(page, lang);
-      assert.ok(sitemap.includes('<loc>' + url + '</loc>'), url);
+      assert.equal(url, siteOrigin + '/' + data.path);
+      assert.ok(sitemapUrls.has(url), url);
       const html = await readFile(join(folder, data.path, 'index.html'), 'utf8');
       const doc = parseDocument(html);
       const title = DomUtils.textContent(lookup(doc, 'title'));
@@ -50,9 +64,20 @@ test('sitemap, metadados, HTML inicial, breadcrumbs e schemas em todos os idioma
       assert.match(meta(doc, 'property', 'og:image'), /britodev-social\.jpg$/);
       assert.equal(meta(doc, 'name', 'twitter:card'), 'summary_large_image');
       assert.match(meta(doc, 'name', 'robots'), /^index, follow/);
-      for (const alternate of locales) {
-        const tag = lookup(doc, 'link', (a) => a.hreflang === alternate);
-        assert.equal(tag.attribs.href, siteOrigin + pagePath(page, alternate));
+      const alternateUrls = sitemapUrls.get(url);
+      assert.deepEqual(Object.keys(alternateUrls).sort(), [...locales, 'x-default'].sort());
+      for (const [code, href] of Object.entries(alternateUrls)) {
+        const tag = lookup(doc, 'link', (a) => a.hreflang === code);
+        const expected = siteOrigin + pagePath(page, code === 'x-default' ? 'pt-BR' : code);
+        assert.equal(href, expected);
+        assert.ok(sitemapUrls.has(href), href);
+        assert.equal(tag.attribs.href, href);
+      }
+      for (const link of DomUtils.getElementsByTagName('a', [main])) {
+        const href = new URL(link.attribs.href, url);
+        if (href.origin === siteOrigin) {
+          assert.ok(sitemapUrls.has(href.origin + href.pathname), link.attribs.href);
+        }
       }
       sawTitles.push(title);
       sawDescriptions.push(data.description);

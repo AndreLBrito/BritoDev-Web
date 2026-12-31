@@ -3,7 +3,7 @@
   <p>{{ info.description }}</p>
   <div class="panel">
     @if (page === 'cep') {
-      <a class="back" [href]="'/' + lookup.path + '/'">{{ lookup.label }} →</a>
+      <a class="back" [href]="'/' + lookup.path">{{ lookup.label }} →</a>
     }
     @if (doc || page === 'cep') {
       <div class="row">
