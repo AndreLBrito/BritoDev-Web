@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import worker from '../worker/index.js';
 
-const formPath = '/pt-br/';
-const sourcePath = '/pt-br/ferramentas/cpf/';
+const formPath = '/pt-br';
+const sourcePath = '/pt-br/ferramentas/cpf';
 const post = (name, properties) =>
   worker.fetch(
     new Request('https://britodev.com.br/api/events', {
@@ -24,7 +24,7 @@ test('Worker registra a origem e descarta campos não autorizados nos eventos', 
     const r = await post(name, {
       page,
       language: 'pt-BR',
-      sourcePage: sourcePath,
+      sourcePage: sourcePath + '/',
       ...detail,
       email: 'injetado@example.com',
       contents: 'dados do visitante',

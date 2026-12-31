@@ -783,8 +783,7 @@ export class LanguageService {
     for (const link of this.document.querySelectorAll<HTMLLinkElement>('link[hreflang]')) {
       const code = link.hreflang;
       if (this.isSupportedLanguage(code)) link.href = siteOrigin + this.pathForLanguage(code);
-      else if (code === 'x-default')
-        link.href = siteOrigin + (page === 'home' ? '/' : this.pathForLanguage('pt-BR'));
+      else if (code === 'x-default') link.href = siteOrigin + this.pathForLanguage('pt-BR');
     }
     // Preserve the structured data embedded by the build for this document.
     const structured = this.document.getElementById('structured-data');

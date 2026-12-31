@@ -179,7 +179,7 @@ function replaceMeta(html, keyType, key, value) {
 for (const [page, translations] of Object.entries(sitePages)) {
   const alternate = [
     ...locales.map((lang) => [lang, canonical(page, lang)]),
-    ['x-default', page === 'home' ? siteOrigin + '/' : canonical(page, 'pt-BR')],
+    ['x-default', canonical(page, 'pt-BR')],
   ];
   for (const lang of locales) {
     const info = translations[lang];

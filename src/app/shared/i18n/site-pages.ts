@@ -42,7 +42,7 @@ export const sitePages: Record<PublicPage, Record<SupportedLanguage, PageInfo>> 
 };
 
 export function pagePath(page: PublicPage, language: SupportedLanguage): string {
-  return '/' + sitePages[page][language].path + '/';
+  return '/' + sitePages[page][language].path;
 }
 
 export function isToolPage(page: string): page is ToolPage {
@@ -73,14 +73,14 @@ export function breadcrumbs(page: PublicPage, lang: SupportedLanguage): Breadcru
 }
 
 export const publicPaths = new Map(
-  Object.values(sitePages).flatMap((translations) =>
-    locales.map((lang) => ['/' + translations[lang].path + '/', lang] as const),
+  (Object.keys(sitePages) as PublicPage[]).flatMap((page) =>
+    locales.map((lang) => [pagePath(page, lang), lang] as const),
   ),
 );
 
 export function knownPath(path: string | null): string | undefined {
   if (!path) return;
-  const normalized = path.endsWith('/') ? path : path + '/';
+  const normalized = path.replace(/\/$/, '');
   return publicPaths.has(normalized) ? normalized : undefined;
 }
 

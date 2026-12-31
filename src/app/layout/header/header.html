@@ -53,7 +53,7 @@
                 @for (g of matchingGroups(); track g.label) {
                   <strong>{{ g.label }}</strong>
                   @for (link of g.items; track link.path) {
-                    <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+                    <a [href]="'/' + link.path">{{ link.label }}</a>
                   }
                 } @empty {
                   <p role="status">{{ emptySearch() }}</p>
@@ -75,7 +75,7 @@
                 @for (g of groups(); track g.label) {
                   @if ((category() || groups()[0].label) === g.label) {
                     @for (link of g.items; track link.path) {
-                      <a [href]="'/' + link.path + '/'">{{ link.label }}</a>
+                      <a [href]="'/' + link.path">{{ link.label }}</a>
                     }
                   }
                 }
