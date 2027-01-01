@@ -18,6 +18,11 @@ const {
   accountChannel,
   metricSelection,
   requests,
+  platform,
+  postReference,
+  accountReference,
+  accountMatch,
+  preferenceKey,
 } = context.SchizoSyncExtension;
 const channel = 'UCabcdefghijklmnopqrstuv';
 
@@ -88,4 +93,48 @@ test('aceita posições personalizadas somente dentro dos limites da tela', () =
   assert.equal(barPlacement({ x: -0.01, y: 0.5 }), 'auto');
   assert.equal(barPlacement({ x: 0.5, y: Infinity }), 'auto');
   assert.equal(barPlacement('left'), 'left');
+});
+
+test('a página atual vira referência de publicação, nunca identidade da conta', () => {
+  assert.equal(platform('https://www.instagram.com/reel/ABC_test/?igsh=a'), 'Instagram');
+  assert.equal(platform('https://business.facebook.com/latest/home?asset_id=123456'), 'Facebook');
+  assert.equal(platform('https://www.tiktok.com.evil/@criador/video/123456'), '');
+  assert.equal(
+    postReference('Instagram', 'https://www.instagram.com/reel/ABC_test/?igsh=a'),
+    'ABC_test',
+  );
+  assert.equal(postReference('Facebook', 'https://www.facebook.com/watch/?v=123456'), '123456');
+  assert.equal(postReference('TikTok', 'https://www.tiktok.com/@criador/video/123456'), '123456');
+  assert.equal(
+    postReference('YouTube', 'https://www.youtube.com/watch?v=DemoVid0001&list=ignored'),
+    'DemoVid0001',
+  );
+  assert.equal(
+    postReference('YouTube', 'https://www.youtube.com/watch?v=DemoVid0001&v=DemoVid0002'),
+    '',
+  );
+  assert.equal(postReference('Instagram', 'https://fake.example/reel/ABC_test'), '');
+  assert.equal(accountReference('TikTok', 'https://www.tiktok.com/@criador/video/123456'), '');
+  assert.equal(accountReference('Instagram', 'https://www.instagram.com/reel/ABC_test/'), '');
+  assert.equal(
+    accountReference('Facebook', 'https://business.facebook.com/latest/home?asset_id=123456'),
+    '123456',
+  );
+});
+
+test('só vincula identidade a um cadastro único e mantém preferências por rede', () => {
+  const account = accountReference('Instagram', 'https://www.instagram.com/Criador/');
+  const destination = { id: 'first', title: '@criador' };
+  assert.equal(accountMatch('Instagram', account, [destination]), 'first');
+  assert.equal(accountMatch('Instagram', account, [{ title: 'Criador', id: 'first' }]), '');
+  assert.equal(
+    accountMatch('Instagram', account, [destination, { ...destination, id: 'second' }]),
+    '',
+  );
+  assert.equal(preferenceKey('placement', 'YouTube'), 'schizosync-placement');
+  assert.notEqual(preferenceKey('placement', 'Instagram'), preferenceKey('placement', 'Facebook'));
+  assert.deepEqual(Array.from(metricSelection(['tracked', 'views', 'failed'], 'TikTok')), [
+    'tracked',
+    'failed',
+  ]);
 });

@@ -2,15 +2,24 @@ const extension = globalThis.browser || chrome;
 const core = globalThis.SchizoSyncExtension;
 const storageKey = 'schizosync-link';
 const optionsMenuId = 'schizosync-options';
-const preferenceKeys = ['schizosync-placement', 'schizosync-bar-metrics', 'schizosync-bar-channel'];
+const channelPreference = 'schizosync-bar-channel';
+const preferenceKeys = core.networks
+  .flatMap((network) =>
+    ['placement', 'bar-metrics'].map((name) => core.preferenceKey(name, network)),
+  )
+  .concat(channelPreference);
 
-async function preferences() {
-  const [placement, metrics, channel] = preferenceKeys;
-  const stored = await extension.storage.local.get(preferenceKeys);
+async function preferences(network) {
+  const placement = core.preferenceKey('placement', network);
+  const metrics = core.preferenceKey('bar-metrics', network);
+  const stored = await extension.storage.local.get([placement, metrics, channelPreference]);
   return {
     placement: core.barPlacement(stored[placement]),
-    metrics: core.metricSelection(stored[metrics]),
-    channel: core.channelId(stored[channel]) ? stored[channel] : '',
+    metrics: core.metricSelection(stored[metrics], network),
+    channel:
+      network === 'YouTube' && core.channelId(stored[channelPreference])
+        ? stored[channelPreference]
+        : '',
   };
 }
 
@@ -63,13 +72,15 @@ async function api(origin, path, { token, method = 'GET', body } = {}) {
 
 async function handle(message, sender) {
   const ownPage = sender.url === extension.runtime.getURL('options.html');
-  const youtube = sender.frameId === 0 && !!sender.tab && core.youtubePage(sender.url);
-  if ((!ownPage && !youtube) || !message || typeof message.action !== 'string')
+  const network = sender.frameId === 0 && sender.tab ? core.platform(sender.url) : '';
+  const youtube = network === 'YouTube';
+  if ((!ownPage && !network) || !message || typeof message.action !== 'string')
     return { ok: false, reason: 'request' };
-  if (youtube && message.action === 'preferences') return { ok: true, ...(await preferences()) };
-  if (youtube && message.action === 'setPlacement') {
+  if (network && message.action === 'preferences')
+    return { ok: true, ...(await preferences(network)) };
+  if (network && message.action === 'setPlacement') {
     await extension.storage.local.set({
-      [preferenceKeys[0]]: core.barPlacement(message.placement),
+      [core.preferenceKey('placement', network)]: core.barPlacement(message.placement),
     });
     return { ok: true };
   }
@@ -91,7 +102,21 @@ async function handle(message, sender) {
     };
   }
 
-  if (youtube && message.action === 'options') {
+  if (network && !youtube && message.action === 'tabDestination') {
+    const key = 'destination:' + sender.tab.id + ':' + network;
+    const identity =
+      typeof message.identity === 'string' && /^[a-zA-Z0-9._-]{0,64}$/.test(message.identity)
+        ? message.identity
+        : '';
+    if (!link) return { ok: false, reason: 'unpaired' };
+    if (message.channel === '') await extension.storage.session.remove(key);
+    else if (core.destinationId(message.channel)) {
+      await extension.storage.session.set({ [key]: { identity, channel: message.channel } });
+    }
+    const saved = (await extension.storage.session.get(key))[key];
+    return { ok: true, channel: saved?.identity === identity ? saved.channel : '' };
+  }
+  if (network && message.action === 'options') {
     await extension.runtime.openOptionsPage();
     return { ok: true };
   }
@@ -121,7 +146,30 @@ async function handle(message, sender) {
     await extension.storage.local.remove([storageKey, 'schizosync-bar-channel']);
     return { ok: true, revoked: revoke.ok || revoke.reason === 'session' };
   }
-  if (message.action === 'channels') {
+  if (network && message.action === 'related') {
+    const reference = core.postReference(network, sender.url);
+    if (!reference) return { ok: false, reason: 'request' };
+    const result = await api(
+      origin,
+      '/publications/' + network + '/' + encodeURIComponent(reference),
+      { token },
+    );
+    return { ...result, origin };
+  }
+  if (network && !youtube && message.action === 'destinations') {
+    const result = await api(origin, '/destinations/' + network, { token });
+    if (!result.ok)
+      return result.reason === 'plan' ? { ok: false, reason: 'publication_access' } : result;
+    if (!Array.isArray(result.data.destinations)) return { ok: false, reason: 'server' };
+    return {
+      ok: true,
+      origin,
+      destinations: result.data.destinations.filter(
+        (item) => core.destinationId(item?.id) && typeof item.title === 'string',
+      ),
+    };
+  }
+  if (message.action === 'channels' && (youtube || ownPage)) {
     const result = await api(
       origin,
       message.identify && youtube ? '/channels?identify=true' : '/channels',
@@ -133,6 +181,7 @@ async function handle(message, sender) {
       ok: true,
       origin,
       channels: result.data.channels.filter((channel) => core.channelId(channel?.id)),
+      publications: result.data.publications === true,
     };
   }
   if (
@@ -178,15 +227,12 @@ extension.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   const linkChanged = Boolean(changes[storageKey]);
   if (!linkChanged && !preferenceKeys.some((key) => changes[key])) return;
-  void Promise.all([extension.tabs.query({}), preferences()])
-    .then(([tabs, options]) =>
+  void extension.tabs
+    .query({})
+    .then((tabs) =>
       Promise.allSettled(
         tabs.map((tab) =>
-          extension.tabs.sendMessage(tab.id, {
-            action: 'preferencesChanged',
-            options,
-            linkChanged,
-          }),
+          extension.tabs.sendMessage(tab.id, { action: 'preferencesChanged', linkChanged }),
         ),
       ),
     )
@@ -194,5 +240,10 @@ extension.storage.onChanged.addListener((changes, area) => {
 });
 
 extension.tabs.onRemoved.addListener((tabId) => {
-  void extension.storage.session.remove('channel:' + tabId).catch(() => {});
+  void extension.storage.session
+    .remove([
+      'channel:' + tabId,
+      ...core.networks.map((network) => 'destination:' + tabId + ':' + network),
+    ])
+    .catch(() => {});
 });

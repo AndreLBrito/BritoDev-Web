@@ -2,11 +2,32 @@
   const extension = globalThis.browser || chrome;
   const core = globalThis.SchizoSyncExtension;
   const requestOrder = core.requests();
+  const relatedOrder = core.requests();
+  const network = core.platform(location.href);
+  if (!network) return;
+  const youtube = network === 'YouTube';
+  const labels = core.metricLabels(network);
+  const accountControls = {
+    Instagram:
+      'nav a[aria-label="Perfil" i], nav a[aria-label="Profile" i], nav a:has(svg[aria-label="Perfil" i]), nav a:has(svg[aria-label="Profile" i])',
+    Facebook:
+      '[role="banner"] a[aria-label="Seu perfil" i], [role="banner"] a[aria-label="Your profile" i]',
+    TikTok: 'a[data-e2e="view-profile"], a[data-e2e="profile-icon"]',
+  };
+  const accountButtons = {
+    Instagram: '[aria-label="Trocar de conta" i], [aria-label="Switch accounts" i]',
+    Facebook:
+      '[aria-label="Seu perfil" i], [aria-label="Your profile" i], [aria-label="Configurações da conta" i], [aria-label="Account settings" i]',
+    TikTok: '[data-e2e="profile-icon"], [data-e2e="switch-account"]',
+  };
   const shortLabels = {
     views: 'Visual.',
     watchMinutes: 'Horas',
     netSubscribers: 'Inscr.',
     likes: 'Curtidas',
+    tracked: 'Itens',
+    scheduled: 'Agend.',
+    failed: 'Falhas',
   };
   const compactNumber = new Intl.NumberFormat('pt-BR', {
     notation: 'compact',
@@ -20,8 +41,8 @@
   const container = document.createElement('div');
   container.id = 'schizosync-extension';
   const shadow = container.attachShadow({ mode: 'closed' });
-  const style = document.createElement('style');
-  style.textContent = `
+  const style = new CSSStyleSheet();
+  style.replaceSync(`
     :host{all:initial;position:fixed;inset:auto 14px 14px auto;z-index:2147483000;color-scheme:dark;color:#f1f5ff;font:13px/1.4 system-ui,sans-serif;direction:ltr}
     :host([data-placement="header"]),:host([data-placement="custom"]){inset:var(--top) auto auto var(--left)}
     :host([data-moving]) .launcher{cursor:move;touch-action:none;user-select:none;border-style:dashed;border-color:#a8c274}
@@ -57,9 +78,10 @@
     dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-block:1px solid #383d42;padding-block:8px}
     dt{overflow-wrap:anywhere}.actions label{display:flex;align-items:center;gap:6px}
     label{display:grid;gap:4px}select{text-overflow:ellipsis}footer{margin-top:9px}
+    .related{display:grid;gap:6px}.related ul{list-style:none;padding:0;margin:0}.related li{display:flex;gap:6px;justify-content:space-between;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid #383d42}
     details summary{cursor:pointer}.history{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:6px}
-  `;
-  shadow.append(style);
+  `);
+  shadow.adoptedStyleSheets = [style];
 
   function node(tag, text, className) {
     const element = document.createElement(tag);
@@ -89,11 +111,14 @@
   const heading = node('div', '', 'header');
   const close = node('button', '×');
   close.setAttribute('aria-label', 'Fechar');
-  heading.append(node('h2', 'Métricas do canal'), close);
+  heading.append(node('h2', youtube ? 'Métricas do canal' : network + ' · SchizoSync'), close);
   const status = node('p', '', 'muted');
   status.setAttribute('role', 'status');
   const body = node('div', '', 'body');
-  const channelLabel = node('label', 'Canal para consultar nesta aba');
+  const channelLabel = node(
+    'label',
+    youtube ? 'Canal para consultar nesta aba' : 'Destino para acompanhar nesta aba',
+  );
   const channelSelect = node('select');
   channelLabel.append(channelSelect);
   const selectionOrigin = node('p', '', 'muted');
@@ -105,6 +130,11 @@
   periodLabel.append(period);
   query.append(periodLabel, refresh);
   const metrics = node('div', '', 'body');
+  const related = node('div', '', 'related');
+  const relatedButton = node('button', 'Ver esta publicação nas outras redes');
+  const relatedResult = node('div', '', 'related');
+  relatedResult.setAttribute('aria-live', 'polite');
+  related.append(relatedButton, relatedResult);
   const footer = node('footer');
   const dashboard = node('a', 'Abrir painel SchizoSync ↗');
   dashboard.target = '_blank';
@@ -127,17 +157,19 @@
     controls,
     moveStatus,
   );
-  body.append(status, channelLabel, selectionOrigin, query, metrics);
+  body.append(status, channelLabel, selectionOrigin, query, metrics, related);
+  channelLabel.hidden = query.hidden = true;
   panel.append(heading, body, footer, moveToolbar);
   shadow.append(toggle, panel);
   document.body.append(container);
 
   let placement = 'auto';
-  let selectedMetrics = core.metricSelection();
+  let selectedMetrics = core.metricSelection(undefined, network);
   let preferredChannel = '';
   let summaryData = null;
   let pending = false;
   let accountIdentity = '';
+  let externalTried = false;
   let placementFrame = 0;
 
   let draftPosition = null;
@@ -145,7 +177,11 @@
 
   function pageHeader() {
     return document.querySelector(
-      location.hostname === 'studio.youtube.com' ? 'ytcp-header' : 'ytd-masthead',
+      youtube
+        ? location.hostname === 'studio.youtube.com'
+          ? 'ytcp-header'
+          : 'ytd-masthead'
+        : '[role="banner"], header, nav',
     );
   }
 
@@ -214,11 +250,20 @@
     const header = placement === 'auto' ? pageHeader() : null;
     if (header) {
       const matches = header.querySelectorAll(
-        '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer',
+        youtube
+          ? '#logo, #logo-link, #logo-icon, #logo-img, ytcp-logo, ytd-topbar-logo-renderer'
+          : 'a[aria-label="Facebook" i], a[aria-label="Instagram" i], [data-e2e="tiktok-logo"], a[href="/"] svg[aria-label="Instagram" i], a[href="/"] svg[aria-label="TikTok" i]',
       );
       const logo = Array.from(matches, (mark) => mark.closest('a, button') || mark)
         .map((mark) => mark.getBoundingClientRect())
-        .find((rect) => rect.width && rect.height && rect.right < innerWidth / 2);
+        .find(
+          (rect) =>
+            rect.width &&
+            rect.height &&
+            rect.top >= 0 &&
+            rect.top < 150 &&
+            rect.right < innerWidth / 2,
+        );
       if (logo) {
         const left = Math.ceil(logo.right + 8);
         const top = Math.max(4, Math.round(logo.top + (logo.height - 32) / 2));
@@ -303,7 +348,10 @@
 
   extension.runtime.onMessage.addListener((message, sender) => {
     if (sender.id !== extension.runtime.id || message?.action !== 'preferencesChanged') return;
-    applyPreferences(message.options, message.linkChanged);
+    if (message.linkChanged) invalidate();
+    void send({ action: 'preferences' }).then((result) => {
+      if (result.ok) applyPreferences(result, message.linkChanged);
+    });
   });
   window.addEventListener('resize', schedulePlacement);
   window.addEventListener('yt-navigate-finish', schedulePlacement);
@@ -329,9 +377,27 @@
     limit: 'A consulta atingiu o limite da API. Tente mais tarde.',
     network: 'O SchizoSync não respondeu. Confira se está aberto no endereço configurado.',
     server: 'O SchizoSync não conseguiu buscar os dados agora.',
+    publication_access:
+      'Nas opções, desvincule e vincule novamente com a permissão de consultar publicações nas redes.',
   };
 
   function currentAccount() {
+    if (!youtube) {
+      const managedPage =
+        location.hostname === 'business.facebook.com'
+          ? core.accountReference(network, location.href)
+          : '';
+      if (managedPage) return { avatar: '', channel: managedPage };
+      for (const anchor of document.querySelectorAll(accountControls[network])) {
+        if (!anchor.getClientRects().length) continue;
+        const channel = core.accountReference(
+          network,
+          anchor.href || anchor.closest('a[href]')?.href,
+        );
+        if (channel) return { avatar: '', channel };
+      }
+      return { avatar: '', channel: '' };
+    }
     if (location.hostname !== 'www.youtube.com') return { avatar: '', channel: '' };
     const image = document.querySelector('#avatar-btn img');
     const avatar = image?.currentSrc || image?.src || '';
@@ -348,6 +414,7 @@
   }
 
   function metricValues(data) {
+    if (!youtube) return { tracked: data.tracked, scheduled: data.scheduled, failed: data.failed };
     return {
       views: data.views,
       watchMinutes: Number.isFinite(data.watchMinutes) ? data.watchMinutes / 60 : null,
@@ -364,7 +431,8 @@
         const item = node('span', '', 'bar-item');
         const prefix = key === 'netSubscribers' && value > 0 ? '+' : '';
         const suffix = key === 'watchMinutes' ? ' h' : '';
-        item.title = core.barMetrics[key] + ' · ' + summaryData.days + ' dias';
+        item.title =
+          labels[key] + (youtube ? ' · ' + summaryData.days + ' dias' : ' · No SchizoSync');
         item.append(
           node('span', shortLabels[key], 'bar-name'),
           node('strong', prefix + compactNumber.format(value) + suffix, 'bar-value'),
@@ -374,7 +442,7 @@
     }
     bar.hidden = !bar.childElementCount;
     if (!bar.hidden) {
-      bar.append(node('span', summaryData.days + ' d', 'bar-period'));
+      bar.append(node('span', youtube ? summaryData.days + ' d' : '', 'bar-period'));
       const values = Array.from(
         bar.querySelectorAll('.bar-item'),
         (item) => item.title + ' ' + item.querySelector('strong').textContent,
@@ -383,7 +451,8 @@
         'aria-label',
         'SchizoSync · ' + summaryData.title + ' · ' + values.join(', '),
       );
-      toggle.title = summaryData.title + ' · ' + summaryData.days + ' dias';
+      toggle.title =
+        summaryData.title + (youtube ? ' · ' + summaryData.days + ' dias' : ' · No SchizoSync');
     } else {
       toggle.setAttribute('aria-label', 'SchizoSync');
       toggle.title = 'SchizoSync';
@@ -430,7 +499,7 @@
         if (!Number.isFinite(value)) continue;
         const format = key === 'watchMinutes' ? hours : key === 'netSubscribers' ? signed : number;
         const stat = node('div');
-        stat.append(node('dt', core.barMetrics[key]), node('dd', format.format(value), 'metric'));
+        stat.append(node('dt', labels[key]), node('dd', format.format(value), 'metric'));
         totals.append(stat);
       }
       metrics.append(
@@ -475,6 +544,140 @@
     metrics.append(details);
   }
 
+  function renderDestination(destination) {
+    summaryData = destination;
+    renderBar();
+    const heading = destination.profile
+      ? destination.title + ' · ' + destination.profile
+      : destination.title;
+    const totals = node('dl');
+    for (const [key, value] of Object.entries(metricValues(destination))) {
+      const stat = node('div');
+      stat.append(
+        node('dt', labels[key]),
+        node('dd', Number.isFinite(value) ? number.format(value) : 'Indisponível', 'metric'),
+      );
+      totals.append(stat);
+    }
+    metrics.replaceChildren(
+      node('strong', heading),
+      totals,
+      node('p', 'Dados do SchizoSync · Todas as publicações registradas neste destino.', 'muted'),
+      node('p', 'Métricas da rede: Indisponíveis.', 'muted'),
+    );
+  }
+
+  async function loadDestination(ticket, url) {
+    const identity = currentAccount().channel;
+    externalTried = true;
+    const linked = await send({ action: 'destinations' });
+    if (!usable(ticket, url)) return;
+    if (identity !== currentAccount().channel) {
+      detectAccount();
+      return;
+    }
+    if (!linked.ok) {
+      status.textContent = messages[linked.reason] || messages.server;
+      return;
+    }
+    origin = linked.origin;
+    dashboard.hidden = false;
+    dashboard.href = origin + '/pt-br/social-manager/';
+    configure.hidden = true;
+    const active = core.accountMatch(network, identity, linked.destinations);
+    const saved =
+      !active && !manual ? (await send({ action: 'tabDestination', identity })).channel : '';
+    if (!usable(ticket, url) || identity !== currentAccount().channel) return;
+    const destination = linked.destinations.find(
+      (entry) => entry.id === (active || manual || saved),
+    );
+    channelLabel.hidden = !!active;
+    channelSelect.replaceChildren(new Option('Selecione um destino do SchizoSync', ''));
+    for (const entry of linked.destinations)
+      channelSelect.add(
+        new Option(entry.title + (entry.profile ? ' · ' + entry.profile : ''), entry.id),
+      );
+    channelSelect.value = destination?.id || '';
+    if (!destination) {
+      status.textContent = linked.destinations.length
+        ? 'Selecione o destino desta aba. Use o nome @ da conta no SchizoSync para facilitar a identificação.'
+        : 'Cadastre um destino de ' + network + ' em Perfis e canais no SchizoSync.';
+      return;
+    }
+    status.textContent = '';
+    selectionOrigin.textContent = active
+      ? 'Conta desta aba identificada'
+      : 'Destino escolhido nesta aba';
+    query.hidden = false;
+    refresh.disabled = false;
+    renderDestination(destination);
+  }
+
+  let origin = '';
+  const stateLabels = {
+    draft: 'Rascunho',
+    planned: 'Planejado',
+    sent: 'Enviado',
+    scheduled: 'Agendado na rede',
+    published: 'Publicado',
+    unconfirmed: 'Aguardando confirmação',
+    failed: 'Falha',
+  };
+
+  function resetRelated() {
+    relatedOrder.cancel();
+    relatedResult.replaceChildren();
+    relatedButton.disabled = false;
+    related.hidden = !core.postReference(network, location.href);
+  }
+
+  async function loadRelated() {
+    const url = location.href;
+    if (!core.postReference(network, url)) return;
+    const ticket = relatedOrder.begin();
+    relatedButton.disabled = true;
+    relatedResult.textContent = 'Procurando publicação vinculada…';
+    const result = await send({ action: 'related' });
+    if (!relatedOrder.accepts(ticket) || url !== location.href || document.hidden) return;
+    relatedButton.disabled = false;
+    if (!result.ok) {
+      relatedResult.textContent =
+        result.reason === 'missing'
+          ? 'Nenhum vínculo único encontrado. Registre o link da publicação no Editor do SchizoSync.'
+          : result.reason === 'plan'
+            ? messages.publication_access
+            : messages[result.reason] || messages.server;
+      return;
+    }
+    const data = result.data;
+    const list = node('ul');
+    for (const entry of Array.isArray(data.destinations) ? data.destinations : []) {
+      if (!core.networks.includes(entry.network)) continue;
+      const item = node('li');
+      item.append(
+        node('strong', entry.network),
+        node('span', stateLabels[entry.state] || 'Indisponível'),
+      );
+      if (core.postReference(entry.network, entry.url)) {
+        const link = node('a', 'Abrir ↗');
+        link.href = entry.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        item.append(link);
+      }
+      list.append(item);
+    }
+    relatedResult.replaceChildren(node('strong', data.title), list);
+    const host = core.backendOrigin(result.origin || origin);
+    if (host && core.destinationId(data.id)) {
+      const link = node('a', 'Abrir publicação no SchizoSync ↗');
+      link.href = host + '/pt-br/social-manager/#post-' + data.id;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      relatedResult.append(link);
+    }
+  }
+
   function usable(ticket, url) {
     return (
       requestOrder.accepts(ticket) && url === location.href && !document.hidden && !accountMenu
@@ -484,6 +687,8 @@
   function shouldLoad() {
     if (document.hidden || accountMenu) return false;
     if (!panel.hidden) return true;
+    if (!youtube)
+      return !!(selectedMetrics.length && (!externalTried || manual || currentAccount().channel));
     const account = currentAccount();
     return !!(
       selectedMetrics.length &&
@@ -505,6 +710,7 @@
     channelLabel.hidden = dashboard.hidden = true;
     configure.hidden = false;
     try {
+      if (!youtube) return await loadDestination(ticket, url);
       const account = currentAccount();
       const linked = await send({
         action: 'channels',
@@ -516,7 +722,8 @@
         return;
       }
       dashboard.hidden = false;
-      dashboard.href = linked.origin + '/pt-br/social-manager/#youtube';
+      origin = linked.origin;
+      dashboard.href = origin + '/pt-br/social-manager/#youtube';
       configure.hidden = true;
       const studio = core.studioChannel(url);
       if (core.avatarKey(currentAccount().avatar) !== core.avatarKey(account.avatar)) {
@@ -588,6 +795,8 @@
     pending = false;
     requestOrder.cancel();
     resetMetrics();
+    resetRelated();
+    externalTried = false;
     channelLabel.hidden = true;
     if (!panel.hidden) status.textContent = 'Confira o canal antes de consultar as métricas.';
   }
@@ -602,9 +811,9 @@
   }
 
   function detectAccount() {
-    if (document.hidden || location.hostname !== 'www.youtube.com') return;
+    if (document.hidden || (youtube && location.hostname !== 'www.youtube.com')) return;
     const account = currentAccount();
-    const key = core.avatarKey(account.avatar);
+    const key = youtube ? core.avatarKey(account.avatar) : account.channel;
     if (key === accountIdentity) return;
     accountIdentity = key;
     accountMenu = false;
@@ -672,10 +881,16 @@
       if (!lock.disabled) cancelMove();
     } else setOpen(false);
   });
+  relatedButton.addEventListener('click', () => void loadRelated());
+  periodLabel.hidden = !youtube;
   channelSelect.addEventListener('change', () => {
     manual = channelSelect.value;
-    const { avatar } = currentAccount();
-    void send({ action: 'tabChannel', avatar, channel: manual });
+    const { avatar, channel } = currentAccount();
+    void send(
+      youtube
+        ? { action: 'tabChannel', avatar, channel: manual }
+        : { action: 'tabDestination', identity: channel, channel: manual },
+    );
     void load();
   });
   period.addEventListener('change', () => void load());
@@ -696,6 +911,14 @@
     'click',
     (event) => {
       if (!(event.target instanceof Element) || event.target === container || draftPosition) return;
+      if (!youtube) {
+        if (event.target.closest(accountButtons[network])) {
+          void send({ action: 'tabDestination', identity: currentAccount().channel, channel: '' });
+          invalidate();
+        }
+        if (!panel.hidden) setOpen(false, false);
+        return;
+      }
       if (event.target.closest('ytd-account-item-renderer, ytcp-account-menu')) {
         accountMenu = true;
         const { avatar } = currentAccount();
@@ -721,7 +944,8 @@
       schedulePlacement();
   }, 1000);
   setInterval(() => void loadIfNeeded(), 300000);
-  accountIdentity = core.avatarKey(currentAccount().avatar);
+  accountIdentity = youtube ? core.avatarKey(currentAccount().avatar) : currentAccount().channel;
+  resetRelated();
   void send({ action: 'preferences' }).then((result) => {
     if (result.ok) applyPreferences(result);
     else void loadIfNeeded();

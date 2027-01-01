@@ -58,7 +58,10 @@ async function initialize() {
   barChannel.disabled = !current.ok;
   channels.textContent = current.ok
     ? current.channels.filter((channel) => channel.allowed).length +
-      ' canais disponíveis para consulta.'
+      ' canais do YouTube disponíveis. ' +
+      (current.publications
+        ? 'Consulta de publicações multirrede autorizada.'
+        : 'Para consultar publicações multirrede, desvincule e vincule com a permissão de consulta.')
     : current.reason === 'session'
       ? 'O vínculo expirou ou foi revogado. Desvincule e vincule novamente.'
       : 'O painel não pôde confirmar os canais agora.';
@@ -179,7 +182,7 @@ async function link(manual = false) {
       return;
     }
     code.value = '';
-    status.textContent = 'Extensão vinculada. Abra o YouTube ou o YouTube Studio.';
+    status.textContent = 'Extensão vinculada. Abra o YouTube, Instagram, Facebook ou TikTok.';
     await initialize();
     if (approvalTab) {
       const tab = await extension.tabs.get(approvalTab.id).catch(() => null);
@@ -217,39 +220,58 @@ function savePreference(key, value) {
 
 barChannel.addEventListener('change', () => savePreference(barChannelKey, barChannel.value));
 
-const metricsKey = 'schizosync-bar-metrics';
+const network = document.querySelector('#network');
 const metricsField = document.querySelector('#bar-metrics');
-const metricInputs = Object.entries(core.barMetrics).map(([value, label]) => {
-  const row = document.createElement('label');
-  const field = document.createElement('input');
-  field.type = 'checkbox';
-  field.value = value;
-  row.append(field, label);
-  metricsField.append(row);
-  return field;
-});
-void extension.storage.local.get(metricsKey).then((saved) => {
-  const selected = core.metricSelection(saved[metricsKey]);
-  for (const field of metricInputs) field.checked = selected.includes(field.value);
-});
-metricsField.addEventListener('change', () => {
-  savePreference(
-    metricsKey,
-    metricInputs.filter((field) => field.checked).map((field) => field.value),
-  );
-});
-
 const placement = document.querySelector('#placement');
-const placementKey = 'schizosync-placement';
+const preferenceOrder = core.requests();
+
 function showPlacement(value) {
   const saved = core.barPlacement(value);
   const custom = typeof saved === 'object';
   placement.querySelector('[value="custom"]').hidden = !custom;
   placement.value = custom ? 'custom' : saved;
 }
-void extension.storage.local.get(placementKey).then((saved) => showPlacement(saved[placementKey]));
-extension.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes[placementKey]) showPlacement(changes[placementKey].newValue);
+
+async function loadPreferences() {
+  const ticket = preferenceOrder.begin();
+  const name = network.value;
+  const metricsKey = core.preferenceKey('bar-metrics', name);
+  const placementKey = core.preferenceKey('placement', name);
+  const stored = await extension.storage.local.get([metricsKey, placementKey]);
+  if (!preferenceOrder.accepts(ticket)) return;
+  const selected = core.metricSelection(stored[metricsKey], name);
+  const inputs = Object.entries(core.metricLabels(name)).map(([value, label]) => {
+    const row = document.createElement('label');
+    const field = document.createElement('input');
+    field.type = 'checkbox';
+    field.value = value;
+    field.checked = selected.includes(value);
+    row.append(field, label);
+    return row;
+  });
+  const legend = metricsField.querySelector('legend');
+  metricsField.replaceChildren(legend, ...inputs);
+  showPlacement(stored[placementKey]);
+}
+
+network.addEventListener('change', () => void loadPreferences());
+metricsField.addEventListener('change', () => {
+  const metrics = Array.from(
+    metricsField.querySelectorAll('input:checked'),
+    (input) => input.value,
+  );
+  savePreference(core.preferenceKey('bar-metrics', network.value), metrics);
 });
-placement.addEventListener('change', () => savePreference(placementKey, placement.value));
+placement.addEventListener('change', () =>
+  savePreference(core.preferenceKey('placement', network.value), placement.value),
+);
+extension.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (
+    changes[core.preferenceKey('placement', network.value)] ||
+    changes[core.preferenceKey('bar-metrics', network.value)]
+  )
+    void loadPreferences();
+});
+void loadPreferences();
 void initialize();
