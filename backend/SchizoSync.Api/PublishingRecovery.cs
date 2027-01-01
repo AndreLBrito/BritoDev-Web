@@ -12,7 +12,8 @@ public static class PublishingRecovery
   private sealed record Attempt(Guid Post, string Channel, string ChannelTitle, string? Title, DateTime Created, string? VideoId);
   internal sealed record CheckInput(string? VideoId);
   internal sealed record Confirmation(string State, VideoInfo Video);
-  internal sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt);
+  internal sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt,
+      string? PublishedAt, bool? Captions, long? Views, long? Likes, long? Comments);
 
   public static void Map(RouteGroupBuilder api)
   {
@@ -69,7 +70,7 @@ public static class PublishingRecovery
         var refresh = await channels.Read(owner, id, ct);
         var token = refresh == null ? null : await google.Renew(refresh, ct);
         if (token == null) return Results.Ok(new { state = "permission_required" });
-        var data = await google.Read("https://www.googleapis.com/youtube/v3/videos?part=snippet,status&id=" + Uri.EscapeDataString(videoId), token, ct);
+        var data = await google.Read("https://www.googleapis.com/youtube/v3/videos?part=snippet,status,contentDetails,statistics&id=" + Uri.EscapeDataString(videoId), token, ct);
         var items = data.GetProperty("items");
         video = items.GetArrayLength() == 1 ? ReadVideo(items[0], id) : null;
         if (video?.Id != videoId) return Results.NotFound();
@@ -124,11 +125,21 @@ public static class PublishingRecovery
     if (!result.TryGetProperty("snippet", out var snippet) || snippet.GetProperty("channelId").GetString() != channel ||
         !result.TryGetProperty("id", out var id) || string.IsNullOrEmpty(id.GetString()) ||
         !result.TryGetProperty("status", out var status)) return null;
-    return new(id.GetString()!, snippet.TryGetProperty("title", out var title) ? title.GetString() ?? "" : "",
-        status.TryGetProperty("privacyStatus", out var privacy) ? privacy.GetString() ?? "" : "",
-        status.TryGetProperty("uploadStatus", out var processing) ? processing.GetString() ?? "" : "",
-        status.TryGetProperty("publishAt", out var date) ? date.GetString() : null);
+    var details = result.TryGetProperty("contentDetails", out var content) ? content : default;
+    var stats = result.TryGetProperty("statistics", out var statistics) ? statistics : default;
+    return new(id.GetString()!, Text(snippet, "title") ?? "", Text(status, "privacyStatus") ?? "",
+        Text(status, "uploadStatus") ?? "", Text(status, "publishAt"), Text(snippet, "publishedAt"),
+        bool.TryParse(Text(details, "caption"), out var captions) ? captions : null,
+        Count(stats, "viewCount"), Count(stats, "likeCount"), Count(stats, "commentCount"));
   }
+
+  private static string? Text(JsonElement obj, string name) =>
+      obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var value) &&
+      value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+  private static long? Count(JsonElement obj, string name) =>
+      long.TryParse(Text(obj, name), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture,
+          out var value) ? value : null;
 
   private static NpgsqlCommand Command(NpgsqlDataSource db, string owner, string channel, Guid post, string sql)
   {
