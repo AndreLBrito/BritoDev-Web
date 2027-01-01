@@ -15,9 +15,13 @@ public sealed class GoogleClient(HttpClient http, IConfiguration config)
     return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
   }
 
-  public async Task<string> Subject(string token, CancellationToken ct) =>
-      (await Read("https://openidconnect.googleapis.com/v1/userinfo", token, ct)).GetProperty("sub").GetString()
-      ?? throw new InvalidDataException();
+  internal async Task<(string Subject, string? Email, bool Verified)> LoginIdentity(string token, CancellationToken ct)
+  {
+    var user = await Read("https://openidconnect.googleapis.com/v1/userinfo", token, ct);
+    return (user.GetProperty("sub").GetString() ?? throw new InvalidDataException(),
+        user.TryGetProperty("email", out var email) && email.ValueKind == JsonValueKind.String ? email.GetString() : null,
+        user.TryGetProperty("email_verified", out var verified) && verified.ValueKind == JsonValueKind.True);
+  }
 
   public async Task<(Channel Channel, JsonElement Statistics)> Mine(string token, CancellationToken ct)
   {

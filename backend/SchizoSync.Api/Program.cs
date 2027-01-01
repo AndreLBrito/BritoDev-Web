@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
+using System.Net.Mail;
 using Microsoft.Extensions.Caching.Memory;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -9,13 +12,34 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
-SessionProtection.Configure(builder);
+var hosted = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
+var hostedOrigin = hosted ? ReadOrigin(config["Hosting:Origin"] ?? "", "Hosting:Origin") : null;
+var allowedEmails = (config["Hosting:AllowedEmails"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string.IsNullOrWhiteSpace(config["Google:ClientId"]);
+var publishingEnabled = !hosted || config.GetValue<bool>("Hosting:EnablePublishing");
+if (hosted)
+{
+  if (!ready || allowedEmails.Count == 0 || allowedEmails.Any(email => !MailAddress.TryCreate(email, out var address) || address.Address != email) ||
+      !Path.IsPathFullyQualified(config["DataProtection:KeyDirectory"] ?? "") ||
+      !Path.IsPathFullyQualified(config["PublishingQueue:Path"] ?? ""))
+    throw new InvalidOperationException("Configure OAuth próprio, Hosting:AllowedEmails e caminhos persistentes absolutos.");
+  builder.Services.Configure<ForwardedHeadersOptions>(options =>
+  {
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+  });
+}
+SessionProtection.Configure(builder);
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
 builder.Services.AddSingleton<Channels>();
 builder.Services.AddSingleton<YouTubeQueue>();
-if (ready) builder.Services.AddHostedService<YouTubeQueueWorker>();
+if (ready && publishingEnabled) builder.Services.AddHostedService<YouTubeQueueWorker>();
 if (ready)
   builder.Services.AddHostedService<LocalPublicationRecovery>();
 builder.Services.AddScoped<PublishingAccess>();
@@ -32,7 +56,16 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
       o.Cookie.SameSite = SameSiteMode.Lax;
       o.SlidingExpiration = false;
       o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext, c.Properties.ExpiresUtc!.Value);
-      o.Events.OnValidatePrincipal = WorkspaceApi.Validate;
+      o.Events.OnValidatePrincipal = async c =>
+      {
+        if (hosted && !allowedEmails.Contains(c.Principal?.FindFirstValue(ClaimTypes.Email) ?? ""))
+        {
+          c.RejectPrincipal();
+          await c.HttpContext.SignOutAsync();
+          return;
+        }
+        await WorkspaceApi.Validate(c);
+      };
       o.ExpireTimeSpan = WorkspaceApi.SessionLifetime;
       o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
     });
@@ -58,6 +91,7 @@ if (ready)
       {
         o.Scope.Add("openid");
         o.Scope.Add("profile");
+        if (hosted) o.Scope.Add("email");
       }
       o.Events.OnRedirectToAuthorizationEndpoint = c =>
       {
@@ -81,7 +115,11 @@ if (ready)
         var ct = c.HttpContext.RequestAborted;
         if (!link)
         {
-          var subject = await google.Subject(c.AccessToken!, ct);
+          var identity = await google.LoginIdentity(c.AccessToken!, ct);
+          if (hosted && (!identity.Verified || !allowedEmails.Contains(identity.Email ?? "")))
+            throw new InvalidOperationException("Conta fora da lista da homologação.");
+          var subject = identity.Subject;
+          if (hosted) c.Identity!.AddClaim(new Claim(ClaimTypes.Email, identity.Email!));
           c.Identity!.AddClaim(new Claim(ClaimTypes.NameIdentifier, subject));
           c.Properties.IsPersistent = true;
           return;
@@ -135,12 +173,15 @@ if (ready)
     });
   }
 var app = builder.Build();
-if (!app.Environment.IsDevelopment() && !app.Environment.IsEnvironment("Testing"))
-  throw new InvalidOperationException("API em desenvolvimento local.");
+if (hosted)
+{
+  app.UseForwardedHeaders();
+  app.UseHsts();
+}
 var developmentOrigin = app.Environment.IsDevelopment() && config["DevelopmentAccess:Origin"] is { Length: > 0 } value
-  ? ReadDevelopmentOrigin(value)
+  ? ReadOrigin(value, "DevelopmentAccess:Origin")
   : null;
-bool Integrated(HttpRequest request) => developmentOrigin is { } origin
+bool Integrated(HttpRequest request) => (hostedOrigin ?? developmentOrigin) is { } origin
   ? request.Host.Host.Equals(origin.IdnHost, StringComparison.OrdinalIgnoreCase) &&
     (request.Host.Port ?? 443) == origin.Port
   : request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
@@ -148,7 +189,7 @@ await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.Applic
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await YouTubeQueue.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await BrowserExtension.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
-var localPublishing = developmentOrigin == null && config.GetValue<bool>("LocalPublishing:Enabled");
+var localPublishing = !hosted && developmentOrigin == null && config.GetValue<bool>("LocalPublishing:Enabled");
 if (localPublishing) await LocalPublishing.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
 diagnostics.Write("api", "startup", "ready");
@@ -191,7 +232,17 @@ app.Use(async (c, next) =>
   }
   await next();
 });
-var web = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../../dist/britodev-web/browser"));
+var web = Path.GetFullPath(config["Hosting:WebRoot"] ?? "../../dist/britodev-web/browser", app.Environment.ContentRootPath);
+if (hosted && !Directory.Exists(web)) throw new InvalidOperationException("Build do frontend ausente.");
+if (hosted) app.Use(async (context, next) =>
+{
+  if (!context.Request.IsHttps || !Integrated(context.Request))
+  {
+    context.Response.StatusCode = 403;
+    return;
+  }
+  await next();
+});
 if (Directory.Exists(web))
 {
   var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(web);
@@ -249,11 +300,11 @@ var api = app.MapGroup("/api").RequireAuthorization();
 WorkspaceApi.Map(api);
 BrowserExtension.Map(app, api);
 DiagnosticLog.Map(api);
-if (developmentOrigin == null)
+if (!hosted && developmentOrigin == null)
   LocalMedia.Map(api, config["LocalMedia:Root"]);
 Collection.Map(api);
-Publishing.Map(api);
-YouTubeQueue.Map(api);
+Publishing.Map(api, publishingEnabled);
+YouTubeQueue.Map(api, publishingEnabled);
 if (localPublishing) LocalPublishing.Map(app);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
 api.MapGet("/channels/{id}/youtube/{resource}", (string id, string resource, ClaimsPrincipal user, HttpRequest request, YouTubeDashboard dashboard, CancellationToken ct) => dashboard.Read(Owner(user), id, resource, request.Query, ct));
@@ -274,12 +325,12 @@ api.MapGet("/channels/{id}/statistics", async (string id, ClaimsPrincipal user, 
   catch (HttpRequestException) { return Results.StatusCode(502); }
 });
 app.Run();
-static Uri ReadDevelopmentOrigin(string value)
+static Uri ReadOrigin(string value, string option)
 {
   if (!Uri.TryCreate(value, UriKind.Absolute, out var origin) || origin.Scheme != "https" ||
       origin.HostNameType != UriHostNameType.Dns || origin.UserInfo.Length != 0 ||
       origin.AbsolutePath != "/" || origin.Query.Length != 0 || origin.Fragment.Length != 0)
-    throw new InvalidOperationException("DevelopmentAccess:Origin deve ser uma origem HTTPS sem caminho.");
+    throw new InvalidOperationException(option + " deve ser uma origem HTTPS sem caminho.");
   return origin;
 }
 static string Owner(ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();

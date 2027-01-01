@@ -59,10 +59,11 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
     await sql.ExecuteNonQueryAsync();
   }
 
-  internal static void Map(RouteGroupBuilder api)
+  internal static void Map(RouteGroupBuilder api, bool enabled)
   {
     var routes = api.MapGroup("/youtube/jobs");
     routes.MapGet("/", List);
+    if (!enabled) return;
     routes.MapPost("/", Stage);
     routes.MapPut("/{job:guid}/schedule", ChangeSchedule);
     routes.MapPost("/{job:guid}/resume", Resume);

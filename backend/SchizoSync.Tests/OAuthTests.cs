@@ -52,6 +52,8 @@ public class OAuthTests
   private sealed class FakeGoogle : HttpMessageHandler
   {
     public string Owner = Guid.NewGuid().ToString();
+    public string Email = "outside@example.test";
+    public bool Verified = true;
     public string Channel = "UCfirst";
     public bool Revoked;
     public bool PromoteProbe;
@@ -156,7 +158,7 @@ public class OAuthTests
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items }) };
       }
       if (request.RequestUri.AbsolutePath.EndsWith("/userinfo"))
-        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner }) };
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner, email = Email, email_verified = Verified }) };
       if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
       {
         if (MockQueueSchedule && request.Method == HttpMethod.Put)
@@ -195,6 +197,87 @@ public class OAuthTests
     return response.Headers.TryGetValues("Set-Cookie", out var cookies)
         ? cookies.FirstOrDefault(cookie => cookie.StartsWith("__Host-SchizoSync="))?.Split(';')[0]
         : null;
+  }
+
+  [Fact]
+  public async Task HostedPilotRequiresVerifiedInviteAndSeparatesWorkspaces()
+  {
+    const string origin = "https://pilot.example.test";
+    using var media = new MediaFixture();
+    var google = new FakeGoogle { Email = "first@example.test", Verified = false };
+    using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    {
+      builder.UseEnvironment("Production");
+      builder.UseSetting("Hosting:Origin", origin);
+      builder.UseSetting("AllowedHosts", "pilot.example.test");
+      builder.UseSetting("Hosting:AllowedEmails", "first@example.test,second@example.test");
+      builder.UseSetting("Hosting:WebRoot", media.Root);
+      builder.UseSetting("PublishingQueue:Path", Path.Combine(media.Root, "queue"));
+      builder.UseSetting("DataProtection:KeyDirectory", Path.Combine(media.Root, "keys"));
+      builder.UseSetting("Collection:Disabled", "true");
+      builder.UseSetting("Google:ClientSecret", "test-secret");
+      builder.ConfigureServices(services =>
+      {
+        services.AddSingleton<IStartupFilter, LoopbackForTest>();
+        services.PostConfigureAll<OAuthOptions>(options => options.Backchannel = new HttpClient(google, false));
+        services.AddHttpClient<GoogleClient>().ConfigurePrimaryHttpMessageHandler(() => google);
+      });
+    });
+    HttpClient Browser(string host = origin) => factory.CreateClient(new()
+    { BaseAddress = new Uri(host), AllowAutoRedirect = false });
+    using var first = Browser();
+    var invited = await first.GetAsync("/login");
+    var query = QueryHelpers.ParseQuery(invited.Headers.Location!.Query);
+    Assert.Contains("email", query["scope"].ToString());
+    async Task Reject(HttpClient browser)
+    {
+      using var start = await browser.GetAsync("/login");
+      var state = QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
+      using var rejected = await browser.GetAsync(QueryHelpers.AddQueryString("/oauth/login?code=test", "state", state));
+      Assert.Equal("/?error=oauth", rejected.Headers.Location?.ToString());
+      Assert.Equal(HttpStatusCode.Unauthorized, (await browser.GetAsync("/api/workspace")).StatusCode);
+    }
+    await Reject(first);
+    google.Verified = true;
+    google.Email = "outside@example.test";
+    await Reject(first);
+    google.Email = "FIRST@example.test";
+    var invitedCookie = await Authorize(first, "/login", "login");
+    Assert.NotNull(invitedCookie);
+    var row = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+    row["data"] = new JsonObject
+    {
+      ["version"] = 1, ["active"] = "fixture-first-account", ["profiles"] = new JsonArray(),
+      ["posts"] = new JsonArray(), ["events"] = new JsonArray(), ["languages"] = new JsonArray()
+    };
+    first.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", new
+      { account = row["account"], revision = row["revision"], data = row["data"] })).StatusCode);
+    Assert.Contains("fixture-first-account", await first.GetStringAsync("/api/workspace"));
+
+    using var second = Browser();
+    google.Owner = Guid.NewGuid().ToString();
+    google.Email = "second@example.test";
+    await Authorize(second, "/login", "login");
+    Assert.DoesNotContain("fixture-first-account", await second.GetStringAsync("/api/workspace"));
+    Assert.Equal("[]", await second.GetStringAsync("/api/youtube/jobs/"));
+    second.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    Assert.Equal(HttpStatusCode.MethodNotAllowed, (await second.PostAsync("/api/youtube/jobs/", null)).StatusCode);
+
+    using var proxy = Browser("http://pilot.example.test");
+    Assert.Equal(HttpStatusCode.Forbidden, (await proxy.GetAsync("/schizosync/runtime")).StatusCode);
+    proxy.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
+    Assert.True((await proxy.GetFromJsonAsync<JsonElement>("/schizosync/runtime")).GetProperty("integrated").GetBoolean());
+
+    var recoveredKeys = Directory.CreateDirectory(Path.Combine(media.Root, "recovered-keys"));
+    foreach (var key in Directory.EnumerateFiles(Path.Combine(media.Root, "keys"), "*.xml"))
+      File.Copy(key, Path.Combine(recoveredKeys.FullName, Path.GetFileName(key)));
+    using var recovered = factory.WithWebHostBuilder(builder =>
+      builder.UseSetting("DataProtection:KeyDirectory", recoveredKeys.FullName));
+    using var restoredBrowser = recovered.CreateClient(new()
+      { BaseAddress = new Uri(origin), AllowAutoRedirect = false, HandleCookies = false });
+    restoredBrowser.DefaultRequestHeaders.Add("Cookie", invitedCookie);
+    Assert.Contains("fixture-first-account", await restoredBrowser.GetStringAsync("/api/workspace"));
   }
 
   [Theory]

@@ -10,9 +10,10 @@ using NpgsqlTypes;
 public static class Publishing
 {
   private const string Upload = "https://www.googleapis.com/upload/youtube/v3/";
-  public static void Map(RouteGroupBuilder api)
+  public static void Map(RouteGroupBuilder api, bool enabled)
   {
     PublishingRecovery.Map(api);
+    if (!enabled) return;
     var routes = api.MapGroup("/channels/{id}/publish");
     routes.MapGet("/permission", async (string id, bool captions, ClaimsPrincipal user, PublishingAccess access, CancellationToken ct) => Results.Ok(new { authorized = await access.Token(WorkspaceApi.Owner(user), id, captions, ct) != null }));
     routes.MapGet("/authorize", async (string id, bool captions, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>

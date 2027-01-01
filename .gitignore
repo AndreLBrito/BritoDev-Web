@@ -50,3 +50,6 @@ Thumbs.db
 
 # SchizoSync temporary upload media
 .schizosync-queue/
+
+# Credenciais locais da homologação
+/deploy/schizosync/.env

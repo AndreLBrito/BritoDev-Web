@@ -1,0 +1,64 @@
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: deploy/schizosync/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: ${SCHIZOSYNC_HOST:?Configure o host de homologação}
+      Hosting__Origin: https://${SCHIZOSYNC_HOST}
+      Hosting__AllowedEmails: ${SCHIZOSYNC_ALLOWED_EMAILS:?Configure os convidados}
+      Hosting__EnablePublishing: ${SCHIZOSYNC_ENABLE_PUBLISHING:-false}
+      Google__ClientId: ${SCHIZOSYNC_GOOGLE_CLIENT_ID:?Configure o OAuth da homologação}
+      Google__ClientSecret: ${SCHIZOSYNC_GOOGLE_CLIENT_SECRET:?Configure o OAuth da homologação}
+      ConnectionStrings__Database: Host=db;Database=schizosync;Username=schizosync;Password=${SCHIZOSYNC_DB_PASSWORD:?Configure a senha}
+      DataProtection__KeyDirectory: /state/keys
+      PublishingQueue__Path: /state/media
+      Diagnostics__Path: /state/logs/schizosync.jsonl
+      Collection__Disabled: 'true'
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - app_state:/state
+    depends_on:
+      db:
+        condition: service_healthy
+
+  edge:
+    image: caddy:2
+    restart: unless-stopped
+    network_mode: service:api
+    environment:
+      SCHIZOSYNC_HOST: ${SCHIZOSYNC_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - tls_config:/config
+    depends_on:
+      api:
+        condition: service_started
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: schizosync
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${SCHIZOSYNC_DB_ADMIN_PASSWORD:?Configure a senha administrativa}
+      SCHIZOSYNC_DB_PASSWORD: ${SCHIZOSYNC_DB_PASSWORD:?Configure a senha da aplicação}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, schizosync, -d, schizosync]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-schizosync.sh:ro
+
+volumes:
+  database:
+  app_state:
+  tls_data:
+  tls_config:
