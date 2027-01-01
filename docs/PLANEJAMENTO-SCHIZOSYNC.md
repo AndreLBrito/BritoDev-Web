@@ -60,8 +60,10 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 ### 6 · Instagram, Facebook e TikTok
 
-- [ ] Validar os fluxos assistidos no Meta Business Suite e no TikTok Studio com uma publicação preparada para vários destinos.
-- [ ] Registrar tipos de conta, permissões, cotas, formatos, suporte a anexos e agendamento por rede. Implementar os conectores conforme as aprovações necessárias.
+- [x] Preparar a publicação assistida no Editor com resumo de destinos, cópia de legenda, atalho para cada estúdio e confirmação independente no Histórico.
+- [ ] Executar o roteiro com contas reais no Meta Business Suite e no TikTok Studio. [Roteiro e permissões do piloto](PILOTO-SCHIZOSYNC.md)
+- [x] Registrar requisitos de Instagram Reels, Facebook vídeo e Reels, e TikTok vídeo para um conector futuro.
+- [ ] Implementar os conectores conforme as aprovações e credenciais necessárias.
 - [ ] Conferir que cada destino mantém sua versão do texto, horário e estado e que uma falha pode ser tratada isoladamente.
 
 ### 7 · Validação e marketing
@@ -81,9 +83,11 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 ### 9 · KingHost, licenças e lançamento
 
-- [ ] Preparar configuração de produção e empacotamento. Escolher plano da KingHost, custo de renovação, PostgreSQL, subdomínios e estratégia de backup com base nos testes.
+- [x] Preparar configuração privada, pacote Docker Compose e comandos de backup e restauração.
+- [ ] Escolher a VPS KingHost e configurar endereço, OAuth e cópia externa do backup.
 - [ ] Subir homologação privada. Validar HTTPS, OAuth, cookies, migrações, logs, alertas, restauração e reversão de versão.
-- [ ] Definir licenças de uso e de código, dependências, termos e política de privacidade. Fechar preços e benefícios a partir das hipóteses já registradas.
+- [x] Preparar limites, preços em estudo, demonstração e texto de convite. [Oferta de piloto](PILOTO-SCHIZOSYNC.md)
+- [ ] Aprovar licenças, termos, privacidade e oferta antes da cobrança.
 - [ ] Escolher um provedor de checkout hospedado e validar notificações assinadas e repetidas, limites aplicados no servidor, mudanças de plano, cancelamento e inadimplência.
 - [ ] Abrir o piloto por convite e expandir para produção em etapas, acompanhando falhas, custo por conta e capacidade de suporte. [Plano de implantação na KingHost](PLANO-IMPLANTACAO.md)
 

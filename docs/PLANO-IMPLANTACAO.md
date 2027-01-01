@@ -2,17 +2,27 @@
 
 A hospedagem escolhida é a KingHost. O primeiro objetivo é validar o painel integrado em homologação privada. A proposta é servir Angular e API .NET pela mesma origem HTTPS, com um PostgreSQL dedicado. Isso acompanha o fluxo atual de sessão por cookie e mantém o site institucional BritoDev no fluxo previsto pelo Worker do repositório. [Planejamento do SchizoSync](PLANEJAMENTO-SCHIZOSYNC.md) · [Configuração de arquivos estáticos no Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/binding/)
 
-## 1. Preparar o aplicativo
+## 1. Pacote de homologação privada
 
-- Substituir as verificações de `https://localhost:7282` no Angular por configuração do ambiente. Revisar separadamente as pontes de importação e automação que apontam para portas locais.
-- Criar uma configuração explícita de produção para a API, que hoje aceita apenas `Development` e `Testing`. Definir a origem e o host públicos e validar HTTPS e cookies atrás do proxy escolhido.
-- Aplicar alterações de esquema como etapa de implantação. Configurar credenciais por ambiente, persistir as chaves do ASP.NET Data Protection e manter um único coletor no piloto. [Persistência do ASP.NET Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview)
+O pacote em [deploy/schizosync](../deploy/schizosync/) serve Angular e API pela mesma origem HTTPS. O Caddy termina o TLS e encaminha para a API em loopback. Apenas 80 e 443 são publicados. O banco tem volume próprio. As chaves do ASP.NET e a mídia temporária ficam no volume de estado da aplicação. O modo hospedado exige origem configurada e login Google com e-mail verificado na lista de convidados. O estado da fila permanece disponível para consulta e a aceitação de novos envios fica desativada por padrão.
 
-## 2. Subir homologação privada
+## 2. Subir na KingHost
 
-- Empacotar o Angular e a API juntos em uma imagem. Docker Compose é a proposta para reproduzir o ambiente caso o plano escolhido na KingHost seja uma VPS compatível. Dimensionar com base nos testes locais e conferir renovação, armazenamento persistente, backups e monitoramento. Comparar o custo de operar o PostgreSQL na VPS com o de um serviço gerenciado antes de contratar.
-- Usar um subdomínio de teste, um banco próprio com dados de teste e credenciais OAuth separadas das locais. Configurar os retornos de login e autorização do YouTube para o endereço HTTPS de homologação. [Autorização na API do YouTube](https://developers.google.com/youtube/data/guides/authentication)
-- Validar login, isolamento entre contas, reconexão de canais, sincronização, coleta, rascunhos, agendamento e um envio de teste privado. Fazer um reinício e verificar a continuidade das sessões e a restauração de um backup.
+1. Escolha uma VPS com Docker Engine e Compose, espaço para a fila e o backup e acesso administrativo. A KingHost oferece imagens para VPS. A capacidade fica condicionada à medição real e ao volume do piloto. [Sistemas da VPS KingHost](https://king.host/wiki/artigo/vps-kinghost-quais-sistemas-operacionais-posso-instalar/)
+2. Aponte o subdomínio de homologação para a VPS. Crie um cliente Google OAuth de tipo aplicação Web próprio para a homologação. Cadastre as URLs exatas `https://SUBDOMINIO/oauth/login` e `https://SUBDOMINIO/oauth/youtube`. Adicione os testadores também no Google se o projeto estiver no modo de teste. [Autorização na API do YouTube](https://developers.google.com/youtube/data/guides/authentication)
+3. Na VPS, faça checkout da branch `SchizoSync`. Entre em `deploy/schizosync`, copie `homologacao.env.example` para `.env` e proteja o arquivo com `chmod 600 .env`. Preencha host, e-mails convidados, cliente OAuth da homologação e senhas distintas para a administração do banco e para a aplicação. Use uma senha para a aplicação sem caracteres reservados da connection string, como `;`. A aplicação usa um usuário sem privilégios administrativos do PostgreSQL.
+4. Rode `docker compose config --quiet` e `docker compose up -d --build`. O esquema é inicializado pela API. Confirme `/health`, valide login de dois convidados e rejeição de uma terceira conta. Para um teste específico de envio, altere `SCHIZOSYNC_ENABLE_PUBLISHING` para `true` e recrie os serviços da aplicação com `docker compose up -d`.
+5. Registre a revisão implantada e mantenha o backup do banco, das chaves e da mídia temporária antes de atualizar. O plano institucional BritoDev continua sendo publicado pelo fluxo próprio.
+
+### Backup e restauração
+
+O ensaio automatizado de dados fictícios usou PostgreSQL 17, as permissões da aplicação e as opções de dump e restauração descritas abaixo. Foram conferidos os workspaces, o marcador de isolamento e os registros da fila após restaurar em banco vazio. O ensaio ponta a ponta com o Compose e o domínio de homologação fica para a VPS.
+
+Rode `./backup.sh /CAMINHO_PRIVADO/backup-NOVO` a partir de `deploy/schizosync`. O script pausa API e proxy para obter um conjunto consistente de banco, chaves e mídia temporária, calcula as somas de verificação e volta a iniciar os serviços que estavam ativos. O diretório precisa ser novo. Mantenha esse conjunto em armazenamento com acesso restrito e uma cópia criptografada fora da VPS. A mídia de trabalhos pendentes precisa acompanhar as chaves e o banco.
+
+Rode `./restore.sh schizosync-restore-ensaio /CAMINHO_PRIVADO/backup-NOVO` para restaurar em outro projeto Compose. O script exige projeto novo e deixa somente o banco ativo. Antes de abrir o ambiente restaurado, configure outro host, OAuth próprio e publicação desativada. Valide perfis e filas por conta, chaves e referências aos anexos. Use o backup de homologação para ensaiar. Evite usar dados reais em demonstrações.
+
+Para atualizar, prefira parar a entrada de novas publicações, concluir trabalhos ativos, fazer o backup e manter a imagem anterior. Se a versão anterior for incompatível com o esquema atualizado, restaure o backup em um ambiente separado antes de trocar o destino. Conte como recuperação concluída somente após validar a leitura de contas e a integridade dos trabalhos pendentes.
 
 ## 3. Liberar um piloto
 
