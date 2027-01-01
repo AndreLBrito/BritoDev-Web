@@ -72,6 +72,7 @@ import {
   restore,
   resolveProfile,
   record,
+  publicationLink,
   stages,
   kinds,
   type Post,
@@ -352,6 +353,8 @@ export class Manager implements OnDestroy {
   yaml = '';
   stage: Stage | '' = '';
   note = '';
+  externalUrl = '';
+  readonly publicationLink = publicationLink;
   filterDate = '';
   query = '';
   workspaceQuery = '';
@@ -462,8 +465,14 @@ export class Manager implements OnDestroy {
   get channels() {
     return this.owner?.channels.filter((c) => c.network === this.network && !c.archived) ?? [];
   }
+  get publishingZone() {
+    return this.owner?.timezone || this.zone;
+  }
   get selected() {
     return networks.filter((n) => this.post?.plan.redes[n]);
+  }
+  targetFor(network: Network) {
+    return this.post && destination(this.post, this.owner, network);
   }
   get target() {
     return this.post && this.network && destination(this.post, this.owner, this.network);
@@ -479,6 +488,15 @@ export class Manager implements OnDestroy {
   formatDate(s: string) {
     if (!s || Number.isNaN(Date.parse(s))) return '';
     return new Date(s).toLocaleString(this.lang, { dateStyle: 'short', timeStyle: 'short' });
+  }
+  formatPublishingTime(value: string, zone: string) {
+    if (!value || Number.isNaN(Date.parse(value + 'Z'))) return '';
+    const wallTime = new Date(value + 'Z').toLocaleString(this.lang, {
+      dateStyle: 'short',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    });
+    return wallTime + ' · ' + zone;
   }
   get today() {
     return localDay(new Date());
@@ -551,11 +569,28 @@ export class Manager implements OnDestroy {
     return result;
   }
   get queueEntries() {
-    const entries = new Map<Post, typeof this.rows>();
+    const history = new Map<string, string | undefined>();
+    for (const event of this.db.events) {
+      const key = event.post + event.network;
+      if (!history.has(key))
+        history.set(key, event.url && publicationLink(event.network, event.url));
+    }
+    const zones = new Map(
+      this.db.profiles.map((profile) => [profile.id, profile.timezone || this.zone]),
+    );
+    const entries = new Map<
+      Post,
+      ((typeof this.rows)[number] & { url?: string; zone: string })[]
+    >();
     for (const row of this.rows) {
+      const destination = {
+        ...row,
+        url: history.get(row.post.id + row.n),
+        zone: zones.get(row.post.profile) || this.zone,
+      };
       const destinations = entries.get(row.post);
-      if (destinations) destinations.push(row);
-      else entries.set(row.post, [row]);
+      if (destinations) destinations.push(destination);
+      else entries.set(row.post, [destination]);
     }
     return [...entries].map(([post, destinations]) => ({
       post,
@@ -1043,6 +1078,7 @@ export class Manager implements OnDestroy {
     this.stage = '';
     this.previewTemplate = undefined;
     this.note = '';
+    this.externalUrl = '';
     this.message.set('');
   }
   selectNetwork(network: Network) {
@@ -1112,12 +1148,15 @@ export class Manager implements OnDestroy {
   updateStatus() {
     const post = this.post;
     const network = this.network;
-    if (!post || !network || !this.stage || this.stage === (post.states[network] || 'draft'))
-      return;
-    if (!record(this.db, post, network, this.stage, this.note))
+    if (!post || !network || !this.stage || this.warning() || this.uploading) return;
+    const url = ['sent', 'scheduled', 'published'].includes(this.stage)
+      ? this.externalUrl.trim()
+      : undefined;
+    if (!record(this.db, post, network, this.stage, this.note, url))
       return this.message.set(this.t.invalidState);
     this.resetStatus();
     post.updated = new Date().toISOString();
+    if (!this.isListed(post)) this.db.posts.unshift(post);
     this.save();
     this.message.set(this.t.recorded);
   }

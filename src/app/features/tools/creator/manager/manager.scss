@@ -393,3 +393,18 @@ footer svg {
 code {
   overflow-wrap: anywhere;
 }
+
+.destination-summary {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.destination-summary li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}

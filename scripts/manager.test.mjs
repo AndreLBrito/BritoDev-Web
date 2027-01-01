@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { readPlan, serialize, blank, calendar } from '../src/app/features/tools/creator/plan.ts';
 import {
   groupFiles,
@@ -11,6 +12,7 @@ import {
   createPost,
   effective,
   record,
+  publicationLink,
   destination,
   dates,
   localDay,
@@ -107,4 +109,40 @@ test('exporta vários horários no mesmo calendário sem duplicar cabeçalhos', 
   const text = calendar([p, p]);
   assert.equal(text.match(/BEGIN:VCALENDAR/g).length, 1);
   assert.equal(text.match(/BEGIN:VEVENT/g).length, 2);
+});
+
+test('demo multirrede mantém horários, texto e confirmação separados após restaurar', () => {
+  const world = empty();
+  const plan = readPlan(
+    readFileSync(new URL('../docs/exemplos/piloto-multirrede.yaml', import.meta.url), 'utf8'),
+  );
+  const profile = createProfile(plan.perfil);
+  for (const [network, data] of Object.entries(plan.redes))
+    profile.channels.push(createChannel(network, data.destino));
+  world.profiles.push(profile);
+  const post = createPost(plan, profile);
+  world.posts.push(post);
+  const reel = 'https://www.instagram.com/reel/exemplo/';
+  assert.equal(record(world, post, 'Instagram', 'scheduled', '', reel), true);
+  assert.equal(record(world, post, 'Facebook', 'planned', ''), true);
+  assert.equal(record(world, post, 'TikTok', 'failed', 'Formato recusado'), true);
+  assert.equal(record(world, post, 'TikTok', 'published', '', reel), false);
+  assert.equal(
+    publicationLink('TikTok', 'https://www.tiktok.com.invalid/@teste/video/1'),
+    undefined,
+  );
+  assert.equal(publicationLink('Instagram', 'javascript:alert(1)'), undefined);
+  const result = restore(JSON.parse(JSON.stringify(world)));
+  assert.deepEqual(result.posts[0].states, {
+    Instagram: 'scheduled',
+    Facebook: 'planned',
+    TikTok: 'failed',
+  });
+  assert.equal(result.events.find((e) => e.network === 'Instagram').url, reel);
+  assert.equal(
+    effective(result.posts[0], result.profiles[0], 'Instagram').data,
+    '2031-03-01T11:00',
+  );
+  assert.equal(effective(result.posts[0], result.profiles[0], 'Facebook').data, '2031-03-01T13:00');
+  assert.match(effective(result.posts[0], result.profiles[0], 'TikTok').descricao, /lista de hoje/);
 });

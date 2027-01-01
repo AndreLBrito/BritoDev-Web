@@ -1,0 +1,21 @@
+perfil: Piloto SchizoSync
+titulo: Como você decide o que publicar?
+descricao: Um convite para pensar antes de escolher o próximo tema.
+hashtags: '#criacao #planejamento'
+redes:
+  YouTube:
+    destino: Canal de teste YouTube
+    data: '2031-03-01T10:00'
+    feitoParaCriancas: nao
+  Instagram:
+    destino: Conta de teste Instagram
+    descricao: Qual pergunta renderia o próximo Reel?
+    data: '2031-03-01T11:00'
+  Facebook:
+    destino: Página de teste Facebook
+    descricao: Como você escolhe os temas da semana? Conte nos comentários.
+    data: '2031-03-01T13:00'
+  TikTok:
+    destino: Conta de teste TikTok
+    descricao: Qual ideia entra na lista de hoje?
+    data: '2031-03-01T15:00'

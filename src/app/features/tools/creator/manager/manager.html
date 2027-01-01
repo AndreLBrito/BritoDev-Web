@@ -335,12 +335,17 @@
                           <small>{{ r.channel || t.missing }}</small>
                         </div>
                         @if (r.date) {
-                          <small>{{ formatDate(r.date) }}</small>
+                          <small>{{ formatPublishingTime(r.date, r.zone) }}</small>
                         }
                         <div class="publication-actions">
                           <span class="badge" [class.fail]="r.state === 'failed'">{{
                             t[r.state]
                           }}</span>
+                          @if (r.url) {
+                            <a [href]="r.url" target="_blank" rel="noopener noreferrer"
+                              >{{ t.viewExternal }} ↗</a
+                            >
+                          }
                           <button type="button" [disabled]="uploading" (click)="edit(r.post, r.n)">
                             {{ r.state === 'failed' ? t.retry : t.open }} →
                           </button>
@@ -853,6 +858,21 @@
                       </div>
 
                       @if (network; as destinationNetwork) {
+                        @if (selected.length > 1) {
+                          <ul class="destination-summary">
+                            @for (n of selected; track n) {
+                              <li>
+                                <strong>{{ n }}</strong>
+                                <span>{{ targetFor(n)?.name || t.missing }}</span>
+                                <span>{{
+                                  formatPublishingTime(previewFor(n).date, publishingZone) ||
+                                    t.unspecified
+                                }}</span>
+                                <span class="badge">{{ t[p.states[n] || 'draft'] }}</span>
+                              </li>
+                            }
+                          </ul>
+                        }
                         @let preview = previewFor(destinationNetwork);
                         <div class="row">
                           @for (n of selected; track n) {
@@ -928,7 +948,7 @@
                           <summary>
                             {{ t.preview }} · {{ target?.name || destinationNetwork }}
                           </summary>
-                          <small>{{ formatDate(preview.date) }}</small>
+                          <small>{{ formatPublishingTime(preview.date, publishingZone) }}</small>
                           @if (destinationNetwork === 'YouTube') {
                             <strong>{{ preview.title }}</strong
                             ><button (click)="copy(preview.title)">
@@ -953,7 +973,7 @@
                       <details class="editor-disclosure">
                         <summary>{{ t.editorCalendar }}</summary>
                         <label
-                          >{{ t.data }} · {{ zone
+                          >{{ t.data }} · {{ publishingZone
                           }}<input
                             type="datetime-local"
                             [(ngModel)]="p.plan.data"
@@ -976,27 +996,64 @@
                             t[p.states[destinationNetwork] || 'draft']
                           }}</span>
                         </div>
-                        <small>{{ t.manual }}</small>
+                        <h3>{{ t.assisted }}</h3>
+                        <p>{{ t.assistedCheck }}</p>
+                        @if (target) {
+                          <div class="row">
+                            <button
+                              type="button"
+                              (click)="copy(previewFor(destinationNetwork).caption)"
+                            >
+                              {{ t.copyCaption }}
+                            </button>
+                            <a
+                              [href]="links[destinationNetwork]"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              >{{ t.openPublisher }} ↗</a
+                            >
+                          </div>
+                          @if (p.files.video) {
+                            <small>{{ t.video }} · {{ p.files.video }}</small>
+                          }
+                        }
                         <label
                           >{{ t.newStage
                           }}<select [(ngModel)]="stage">
                             <option value="" disabled>{{ t.chooseStage }}</option>
                             @for (s of stages; track s) {
-                              <option
-                                [disabled]="s === (p.states[destinationNetwork] || 'draft')"
-                                [value]="s"
-                              >
+                              <option [value]="s">
                                 {{ t[s] }}
                               </option>
                             }
                           </select></label
                         >
                         <label>{{ t.reason }}<input [(ngModel)]="note" /></label>
+                        @if (stage === 'sent' || stage === 'scheduled' || stage === 'published') {
+                          <label
+                            >{{ t.externalPost
+                            }}<input
+                              type="url"
+                              maxlength="2048"
+                              [(ngModel)]="externalUrl"
+                              placeholder="https://"
+                          /></label>
+                        }
                         <div class="row editor-buttons">
                           <ng-container [ngTemplateOutlet]="saveEditor" />
                           <button
                             class="primary"
-                            [disabled]="!target || !stage"
+                            [disabled]="
+                              !target ||
+                              !stage ||
+                              (stage === (p.states[destinationNetwork] || 'draft') &&
+                                !externalUrl.trim()) ||
+                              ((stage === 'sent' ||
+                                stage === 'published' ||
+                                stage === 'scheduled') &&
+                                !!externalUrl.trim() &&
+                                !publicationLink(destinationNetwork, externalUrl))
+                            "
                             (click)="updateStatus()"
                           >
                             {{ t.update }}
@@ -1067,6 +1124,11 @@
                   ><small>{{ name(e.profile) }} · {{ e.network }} · {{ e.target }}</small>
                   @if (e.note) {
                     <p class="entry-note">{{ e.note }}</p>
+                  }
+                  @if (e.url && publicationLink(e.network, e.url); as url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer"
+                      >{{ t.viewExternal }} ↗</a
+                    >
                   }
                 </div>
                 <small>{{ formatDate(e.at) }}</small

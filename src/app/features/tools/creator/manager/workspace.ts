@@ -78,6 +78,7 @@ const event = z.strictObject({
   stage: z.enum(stages),
   at: text,
   note: text,
+  url: text.max(2048).optional(),
 });
 const schema = z.strictObject({
   version: z.literal(1),
@@ -231,7 +232,40 @@ export function effective(post: Post, p: Profile | undefined, n: Network) {
     ...override,
   };
 }
-export function record(w: Workspace, post: Post, n: Network, stage: Stage, note: string) {
+export function publicationLink(network: Network, value: string) {
+  const hosts: Record<Network, string[]> = {
+    YouTube: ['youtube.com', 'youtu.be'],
+    Instagram: ['instagram.com'],
+    Facebook: ['facebook.com', 'fb.watch'],
+    TikTok: ['tiktok.com'],
+  };
+  if (!value.trim() || value.length > 2048) return;
+  try {
+    const url = new URL(value.trim());
+    if (
+      url.protocol !== 'https:' ||
+      url.username ||
+      url.password ||
+      url.port ||
+      url.pathname === '/' ||
+      !hosts[network].some((host) => url.hostname === host || url.hostname.endsWith('.' + host))
+    )
+      return;
+    url.hash = '';
+    return url.href;
+  } catch {
+    return;
+  }
+}
+
+export function record(
+  w: Workspace,
+  post: Post,
+  n: Network,
+  stage: Stage,
+  note: string,
+  url?: string,
+) {
   const p = w.profiles.find((x) => x.id === post.profile),
     c = destination(post, p, n),
     f = effective(post, p, n);
@@ -243,7 +277,13 @@ export function record(w: Workspace, post: Post, n: Network, stage: Stage, note:
     (stage === 'failed' && !note.trim())
   )
     return false;
-  if (post.states[n] === stage) return false;
+  const link = url ? publicationLink(n, url) : undefined;
+  if (url && (!link || !['scheduled', 'sent', 'published'].includes(stage))) return false;
+  if (
+    post.states[n] === stage &&
+    (!link || w.events.find((e) => e.post === post.id && e.network === n)?.url === link)
+  )
+    return false;
   post.states[n] = stage;
   w.events.unshift({
     post: post.id,
@@ -254,6 +294,7 @@ export function record(w: Workspace, post: Post, n: Network, stage: Stage, note:
     network: n,
     stage,
     note,
+    ...(link ? { url: link } : {}),
   });
   return true;
 }
