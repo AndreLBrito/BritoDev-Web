@@ -29,4 +29,6 @@
 
 - Antes de concluir uma alteração, execute `npm run build`, `npm run lint` e `npm run format:check`.
 - Use Conventional Commits com descrição em português, por exemplo: `feat: adiciona seção de projetos`.
+- No SchizoSync, integre a main atual na branch `SchizoSync` e verifique a integração antes de enviar mudanças.
+- Envie as mudanças verificadas ao GitHub na branch `SchizoSync` em commits pequenos, cada um com uma finalidade clara. A promoção para a main exige autorização explícita.
 - Não configure publicação, domínio, recursos pagos ou repositório remoto sem solicitação explícita.
