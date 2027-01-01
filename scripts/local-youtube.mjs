@@ -204,11 +204,15 @@ function channelName(value) {
     .toLowerCase();
 }
 
-async function jobFor(prepared, channel, create = true) {
+function jobPath(yaml, channelId) {
   const id = createHash('sha256')
-    .update(channel.id + '\0' + prepared.yaml)
+    .update(channelId + '\0' + yaml)
     .digest('hex');
-  const path = resolve(privateDirectory, 'jobs', id + '.json');
+  return resolve(privateDirectory, 'jobs', id + '.json');
+}
+
+async function jobFor(prepared, channel, create = true) {
+  const path = jobPath(prepared.yaml, channel.id);
   const signature = createHash('sha256')
     .update(JSON.stringify([prepared.meta, Object.values(prepared.media).map((f) => f.hash)]))
     .digest('hex');
@@ -345,10 +349,15 @@ async function finishAttachments(send, prepared, job, id) {
   }
 }
 
-async function publishingContext(prepared, create) {
+async function localConnection() {
   const credential = await readJson(credentialPath);
   if (!credential) throw Error('Execute publicar-youtube autorizar uma vez antes de agendar.');
   const channel = success(await api('/connection', credential.token), 'Falha ao conferir o canal');
+  return { channel, credential };
+}
+
+async function publishingContext(prepared, create) {
+  const { channel, credential } = await localConnection();
   const destination = channelName(prepared.destination);
   if (
     prepared.destination !== channel.id &&
@@ -437,6 +446,19 @@ async function schedule(prepared) {
   await finishAttachments(send, prepared, job, result.id);
 }
 
+async function report(path) {
+  const { channel, credential } = await localConnection();
+  const job = await readJson(jobPath(await realpath(path), channel.id));
+  if (!job) throw Error('Nenhuma tentativa encontrada para este YAML.');
+  const result = await api(
+    '/channels/' + encodeURIComponent(channel.id) + '/publish/' + job.post + '/report',
+    credential.token,
+  );
+  const data = success(result, 'Não foi possível consultar a publicação');
+  if (!data?.video) throw Error('O YouTube ainda não confirmou esta publicação.');
+  console.log(JSON.stringify({ channel: channel.title, ...data }, null, 2));
+}
+
 try {
   const [mode, path, confirmation] = process.argv.slice(2);
   if (mode === 'autorizar' && !path) await authorize();
@@ -447,9 +469,10 @@ try {
     const prepared = await prepare(path);
     const { channel, send } = await publishingContext(prepared, false);
     await recordReceipt(prepared, channel, send);
-  } else
+  } else if (mode === 'conferir' && path && !confirmation) await report(path);
+  else
     throw Error(
-      'Use publicar-youtube autorizar | validar <YAML> | agendar <YAML> --confirmar | registrar <YAML>.',
+      'Use publicar-youtube autorizar | validar <YAML> | agendar <YAML> --confirmar | registrar <YAML> | conferir <YAML>.',
     );
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Falha no envio.');

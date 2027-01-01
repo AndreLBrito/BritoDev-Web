@@ -112,6 +112,15 @@ public class OAuthTests
           "views,estimatedMinutesWatched,likes,subscribersGained,subscribersLost" => [date, 321, 180, 12, 3, 5],
           _ => []
         };
+        if (metric.ToString().StartsWith("views,engagedViews,"))
+        {
+          Assert.Equal("video==" + ReceiptVideo, reportQuery["filters"].ToString());
+          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new
+          {
+            columnHeaders = new[] { new { name = "day" }, new { name = "views" }, new { name = "engagedViews" } },
+            rows = new object[][] { [date, 6, 0] }
+          }) };
+        }
         if (row.Length > 0)
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { rows = new[] { row } }) };
       }
@@ -460,6 +469,15 @@ public class OAuthTests
       Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
         new { account = updated["account"], revision = updated["revision"], data = updatedData })).StatusCode);
       Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(localRoute + "receipt", receipt)).StatusCode);
+      var report = await localPublisher.GetFromJsonAsync<JsonElement>(localRoute + "report");
+      Assert.Equal("public", report.GetProperty("video").GetProperty("privacy").GetString());
+      var analytics = report.GetProperty("analytics");
+      Assert.Equal(6, analytics.GetProperty("rows")[0][1].GetInt32());
+      Assert.Equal(0, analytics.GetProperty("rows")[0][2].GetInt32());
+      Assert.Equal(HttpStatusCode.NotFound,
+        (await localPublisher.GetAsync(local + "/channels/UCfirst/publish/" + receiptPost + "/report")).StatusCode);
+      Assert.Equal(HttpStatusCode.NotFound,
+        (await localPublisher.GetAsync(local + "/channels/UCsecond/publish/" + Guid.NewGuid() + "/report")).StatusCode);
       var afterDelete = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
       Assert.DoesNotContain(afterDelete.GetProperty("data").GetProperty("posts").EnumerateArray(),
         node => node.GetProperty("id").GetString() == receiptPost.ToString());

@@ -55,6 +55,7 @@ public static class LocalPublishing
     }));
     var publish = authenticated.MapGroup("/channels/{id}/publish/{post:guid}");
     publish.MapPost("/receipt", PublicationWorkspace.Register);
+    publish.MapGet("/report", LocalVideoReport.Read);
     publish.MapMethods("/{actionName}", ["POST", "PUT"], Publishing.Send);
     publish.MapPost("/status", (string id, Guid post, HttpContext context, NpgsqlDataSource db,
         GoogleClient google, Channels channels, PublishingAccess access,
