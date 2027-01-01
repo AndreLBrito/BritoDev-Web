@@ -8,7 +8,7 @@ using Npgsql;
 public static class BrowserExtension
 {
   private sealed record PairingRequest(string? Code);
-  private sealed record Grant(Guid Id, string Owner, DateTime Expires);
+  private sealed record Grant(Guid Id, string Owner, DateTime Expires, bool Publications);
   private sealed record ChannelAccess(Channel Channel, bool Allowed);
 
   public static async Task Initialize(NpgsqlDataSource db)
@@ -22,6 +22,7 @@ public static class BrowserExtension
             pair_until timestamptz NOT NULL DEFAULT now() + interval '5 minutes',
             expires timestamptz NOT NULL DEFAULT now() + interval '30 days'
         );
+        ALTER TABLE extension_links ADD COLUMN IF NOT EXISTS publication_access boolean NOT NULL DEFAULT false;
         CREATE INDEX IF NOT EXISTS extension_links_session ON extension_links(session_id);
         DELETE FROM extension_links WHERE expires <= now() OR (access_hash IS NULL AND pair_until <= now());
         """);
@@ -38,6 +39,8 @@ public static class BrowserExtension
     extension.MapDelete("/session", Disconnect);
     extension.MapGet("/channels", List);
     extension.MapGet("/channels/{channel}/summary", Summary);
+    extension.MapGet("/destinations/{network}", Destinations);
+    extension.MapGet("/publications/{network}/{reference}", Related);
   }
 
   private static IResult Page(HttpContext context)
@@ -61,7 +64,8 @@ public static class BrowserExtension
         </style></head><body><main>
         <h1>Vincular a extensão do SchizoSync</h1>
         <p>A extensão poderá ler as métricas dos seus canais autorizados. Gere um código de uso único e cole-o nas opções da extensão em até cinco minutos.</p>
-        <button id="issue" type="button">Gerar código</button>
+        <label><input id="publications" type="checkbox" style="display:inline;width:auto"> Permitir consulta de destinos e publicações vinculadas nas redes</label>
+        <p><button id="issue" type="button">Gerar código</button></p>
         <label id="code-label" hidden>Código de vínculo<input id="code" readonly autocomplete="off" spellcheck="false"></label>
         <p id="result" role="status"></p>
         <p><button type="button" id="revoke">Revogar extensões vinculadas nesta sessão</button></p>
@@ -90,13 +94,13 @@ public static class BrowserExtension
             } catch { result.textContent = 'Não foi possível concluir. Confira se a sessão continua ativa.'; }
             finally { issue.disabled = revoke.disabled = false; }
           }
-          issue.addEventListener('click', () => change('/api/extension/code', 'POST'));
+          issue.addEventListener('click', () => change('/api/extension/code?publications=' + document.querySelector('#publications').checked, 'POST'));
           revoke.addEventListener('click', () => change('/api/extension/session', 'DELETE'));
         </script></main></body></html>
         """, "text/html; charset=utf-8");
   }
 
-  private static async Task<IResult> Issue(HttpContext context, NpgsqlDataSource db, IConfiguration config, CancellationToken ct)
+  private static async Task<IResult> Issue(bool? publications, HttpContext context, NpgsqlDataSource db, IConfiguration config, CancellationToken ct)
   {
     if (!Enabled(config)) return Results.StatusCode(403);
     var code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
@@ -104,10 +108,11 @@ public static class BrowserExtension
         WITH cleanup AS (
           DELETE FROM extension_links WHERE session_id=$1 AND (access_hash IS NULL OR expires<=now())
         )
-        INSERT INTO extension_links(session_id,pairing_hash) VALUES($1,$2)
+        INSERT INTO extension_links(session_id,pairing_hash,publication_access) VALUES($1,$2,$3)
         """);
     cmd.Parameters.AddWithValue(WorkspaceApi.Session(context.User));
     cmd.Parameters.AddWithValue(Digest(code));
+    cmd.Parameters.AddWithValue(publications == true);
     await cmd.ExecuteNonQueryAsync(ct);
     return Results.Ok(new { code });
   }
@@ -154,13 +159,13 @@ public static class BrowserExtension
     var authorization = context.Request.Headers.Authorization.ToString();
     if (authorization.Length != 50 || !authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
     await using var cmd = db.CreateCommand("""
-        SELECT link.id, session.owner_id, link.expires
+        SELECT link.id, session.owner_id, link.expires, link.publication_access
         FROM extension_links link JOIN sessions session ON session.id=link.session_id
         WHERE link.access_hash=$1 AND link.expires>now() AND session.expires>now()
         """);
     cmd.Parameters.AddWithValue(Digest(authorization[7..]));
     await using var reader = await cmd.ExecuteReaderAsync(ct);
-    return await reader.ReadAsync(ct) ? new(reader.GetGuid(0), reader.GetString(1), reader.GetDateTime(2)) : null;
+    return await reader.ReadAsync(ct) ? new(reader.GetGuid(0), reader.GetString(1), reader.GetDateTime(2), reader.GetBoolean(3)) : null;
   }
 
   private static byte[] Digest(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
@@ -189,8 +194,32 @@ public static class BrowserExtension
     return Results.Ok(new
     {
       expires = grant.Expires,
+      publications = grant.Publications,
       channels = allowed.Select(row => new { row.Channel.Id, row.Channel.Title, row.Channel.Avatar, row.Allowed })
     });
+  }
+
+  private static async Task<IResult> Destinations(string network, HttpContext context, NpgsqlDataSource db,
+      IConfiguration config, CancellationToken ct)
+  {
+    if (network is not ("Instagram" or "Facebook" or "TikTok")) return Results.BadRequest();
+    var grant = await FindGrant(context, db, ct);
+    if (grant == null) return Results.Unauthorized();
+    if (!Enabled(config) || !grant.Publications) return Results.StatusCode(403);
+    return Results.Ok(new { destinations = await ExtensionPublications.List(grant.Owner, network, db, ct) });
+  }
+
+  private static async Task<IResult> Related(string network, string reference, HttpContext context, NpgsqlDataSource db,
+      Channels channels, IConfiguration config, CancellationToken ct)
+  {
+    if (!ExtensionPublications.Valid(network, reference)) return Results.BadRequest();
+    var grant = await FindGrant(context, db, ct);
+    if (grant == null) return Results.Unauthorized();
+    if (!Enabled(config) || !grant.Publications) return Results.StatusCode(403);
+    var allowed = (await Allowed(grant, config, channels, ct))
+        .Where(row => row.Allowed).Select(row => row.Channel.Id).ToArray();
+    var match = await ExtensionPublications.Related(grant.Owner, network, reference, allowed, db, ct);
+    return match == null ? Results.NotFound() : Results.Ok(match);
   }
 
   private static async Task<IResult> Summary(string channel, int days, HttpContext context, NpgsqlDataSource db,

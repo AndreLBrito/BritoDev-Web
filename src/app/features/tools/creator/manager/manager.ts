@@ -418,7 +418,10 @@ export class Manager implements OnDestroy {
       .load()
       .then((data) => {
         this.db = data;
-        this.restoreEditor();
+        const linkedPost = /^#post-([0-9a-f-]{36})$/i.exec(location.hash)?.[1];
+        const publication = linkedPost && data.posts.find((post) => post.id === linkedPost);
+        if (publication) this.edit(publication);
+        else this.restoreEditor();
         if (
           !this.server &&
           location.hash === '#transfer' &&

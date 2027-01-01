@@ -449,6 +449,61 @@ public class OAuthTests
     Assert.Equal(321, daily.GetProperty("views").GetInt64());
     Assert.Equal(summary.GetProperty("requestedEnd").GetString(), daily.GetProperty("day").GetString());
     Assert.Equal(summary.GetProperty("requestedEnd").GetString(), summary.GetProperty("processedUntil").GetString());
+    const string extensionDestinations = "/extension/v1/destinations/Instagram";
+    const string instagramReference = "/extension/v1/publications/Instagram/DemoReel";
+    Assert.Equal(HttpStatusCode.Forbidden, (await addon.GetAsync(extensionDestinations)).StatusCode);
+    Assert.Equal(HttpStatusCode.Forbidden, (await addon.GetAsync(instagramReference)).StatusCode);
+    string? multiToken = null;
+    if (!external)
+    {
+      var profile = Guid.NewGuid();
+      var destination = Guid.NewGuid();
+      var post = Guid.NewGuid();
+      const string video = "DemoVid0001";
+      var document = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      document["data"]!["profiles"]!.AsArray().Add(JsonSerializer.SerializeToNode(new {
+        id = profile, name = "Criador",
+        channels = new[] { new { id = destination, name = "@criador", network = "Instagram" } }
+      }));
+      document["data"]!["posts"]!.AsArray().Add(JsonSerializer.SerializeToNode(new {
+        id = post, profile, plan = new {
+          titulo = "Mesmo vídeo", redes = new {
+            Instagram = new { destino = destination }, YouTube = new { }, TikTok = new { }
+          }
+        }, states = new { Instagram = "published", YouTube = "sent", TikTok = "failed" }
+      }));
+      document["data"]!["events"]!.AsArray().Add(JsonSerializer.SerializeToNode(new {
+        post, network = "Instagram", url = "https://www.instagram.com/reel/DemoReel/?igsh=fixture"
+      }));
+      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
+          new { account = document["account"], revision = document["revision"], data = document["data"] })).StatusCode);
+      await using (var receipt = db.CreateCommand("""
+        INSERT INTO publications(owner_id, channel_id, post, transfer, video_id) VALUES ($1,$2,$3,$4,$5)
+        """))
+      {
+        receipt.Parameters.AddWithValue(google.Owner); receipt.Parameters.AddWithValue("UCsecond");
+        receipt.Parameters.AddWithValue(post); receipt.Parameters.AddWithValue(Guid.NewGuid()); receipt.Parameters.AddWithValue(video);
+        await receipt.ExecuteNonQueryAsync();
+      }
+      var grant = await first.PostAsync("/api/extension/code?publications=true", null);
+      var optIn = (await grant.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+      var access = await addon.PostAsJsonAsync("/extension/v1/exchange", new { code = optIn });
+      multiToken = (await access.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+      addon.DefaultRequestHeaders.Authorization = new("Bearer", multiToken);
+      var statsByDestination = await addon.GetFromJsonAsync<JsonElement>(extensionDestinations);
+      var statsRow = Assert.Single(statsByDestination.GetProperty("destinations").EnumerateArray());
+      Assert.Equal(destination, statsRow.GetProperty("id").GetGuid());
+      Assert.Equal(1, statsRow.GetProperty("tracked").GetInt32());
+      Assert.Equal(0, statsRow.GetProperty("scheduled").GetInt32());
+      var linkedPost = await addon.GetFromJsonAsync<JsonElement>(instagramReference);
+      Assert.Equal(post, linkedPost.GetProperty("id").GetGuid());
+      var linkedDestinations = linkedPost.GetProperty("destinations").EnumerateArray().ToArray();
+      Assert.Contains(linkedDestinations, item => item.GetProperty("network").GetString() == "TikTok" &&
+          item.GetProperty("state").GetString() == "failed" && item.GetProperty("url").ValueKind == JsonValueKind.Null);
+      Assert.Contains(linkedDestinations, item => item.GetProperty("url").GetString() == "https://www.youtube.com/watch?v=" + video);
+      Assert.Equal(post, (await addon.GetFromJsonAsync<JsonElement>("/extension/v1/publications/YouTube/" + video)).GetProperty("id").GetGuid());
+      Assert.Equal(HttpStatusCode.NotFound, (await addon.GetAsync("/extension/v1/publications/TikTok/123456")).StatusCode);
+    }
     google.Channel = "UCsecond";
     string? mediaUrl = null;
     if (external)
@@ -760,6 +815,19 @@ public class OAuthTests
     if (mediaUrl != null) Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(mediaUrl)).StatusCode);
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(dashboard + "channels")).StatusCode);
     Assert.Contains("false", await second.GetStringAsync(permission));
+    if (multiToken != null)
+    {
+      second.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+      using var other = restarted.CreateClient(new() { BaseAddress = first.BaseAddress!, AllowAutoRedirect = false, HandleCookies = false });
+      other.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+      using var otherGrant = await second.PostAsync("/api/extension/code?publications=true", null);
+      var otherCode = (await otherGrant.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+      using var otherToken = await other.PostAsJsonAsync("/extension/v1/exchange", new { code = otherCode });
+      other.DefaultRequestHeaders.Authorization = new("Bearer",
+          (await otherToken.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+      Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(instagramReference)).StatusCode);
+      Assert.Empty((await other.GetFromJsonAsync<JsonElement>(extensionDestinations)).GetProperty("destinations").EnumerateArray());
+    }
     Assert.DoesNotContain("pt-BR", await second.GetStringAsync("/api/workspace"));
     Assert.Equal("[]", await second.GetStringAsync("/api/channels"));
     Assert.Equal("[]", await second.GetStringAsync("/api/youtube/jobs/"));
