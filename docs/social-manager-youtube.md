@@ -54,3 +54,5 @@ O comando local usa a API do SchizoSync e um vínculo próprio, revogável e lim
 Se o comando for interrompido, rode-o novamente com o mesmo YAML e arquivos para consultar e, quando possível, retomar a tentativa. Confira o Studio se o comando indicar um resultado incerto. O comando usa `pt-BR` para o SRT. Abra <https://localhost:7282/local-publish/authorize> para revogar o acesso local do canal. Se o Google expirar ou revogar a autorização de publicação, autorize o canal novamente no painel.
 
 O vínculo e os identificadores de tentativas ficam na pasta local ignorada pelo Git. Mantenha essa pasta entre as retomadas para preservar a referência da publicação.
+
+Para conferir um vídeo depois do envio, use `./desenvolvimento.sh publicar-youtube conferir "caminho/publicacao.yaml"`. O comando consulta a visibilidade, o processamento, a legenda e os contadores do vídeo já associado à tentativa. Quando o vídeo estiver público, também consulta até 28 dias recentes do YouTube Analytics no fuso do Pacífico. O arquivo original do vídeo e os anexos podem estar em outro local. Se o relatório estiver vazio, os dados detalhados ainda podem estar em processamento.

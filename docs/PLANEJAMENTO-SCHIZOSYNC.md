@@ -26,7 +26,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] No próximo envio autorizado, conferir o canal por ID, privacidade, capa, SRT e o padrão **Feito para crianças? Não**, com possibilidade de configurar **Sim** explicitamente.
 - [ ] Acompanhar o vídeo desde a transferência até o processamento no YouTube. Validar quedas de conexão, retomada, falha de anexo e proteção contra reenvio duplicado. Conferir se o log local indica a etapa e a causa disponíveis.
 - [ ] Testar dois canais na mesma conta Google, contas distintas, sessão expirada, reconexão e revogação. Comparar métricas, período e atualização do painel com o Studio.
-- [ ] Validar agendamento nativo com autorização específica e conferir data, fuso e estado na rede.
+- [x] Validar agendamento nativo com autorização específica e conferir data, fuso e estado na rede. O piloto com o Short Sofisma confirmou a publicação pública no horário de Brasília, legenda disponível e atualização de **Agendado na rede** para **Publicado** na lista.
+- [ ] Validar um segundo agendamento real com capa e repetir o teste de interrupção, mantendo a mesma tentativa.
 - [ ] Revisar, depois do fluxo principal, o escopo da integração com IA para consultas, rascunhos, lotes e calendário, com permissões por ação.
 
 #### Referência de produto e integração com IA
@@ -48,7 +49,7 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 [Levantamento das APIs e hipóteses de custo e recuperação](AGENDAMENTO-MULTIRREDE.md).
 
-- [ ] Retomar esta decisão com o proprietário assim que os testes da extensão forem aprovados e esta fase for encerrada.
+- [x] Retomar o agendamento após a validação inicial da extensão. O fluxo proposto de configuração única e envios diários está registrado no [levantamento de agendamento](AGENDAMENTO-MULTIRREDE.md).
 - [ ] Desenhar um fluxo único para preparar e revisar mídia, texto e horários, com padrões por perfil e ajustes por rede. A pessoa deve poder configurar os destinos em lote, confirmar uma vez e acompanhar o resultado por canal.
 - [ ] Mapear YouTube, Instagram, Facebook e TikTok por formato, tipo de conta e permissões. Priorizar o agendamento nativo quando ele for oferecido. Quando a rede exigir execução no horário, avaliar uma fila persistente e o que precisa estar disponível com a aba fechada. Indicar claramente quais destinos ainda exigem uma ação manual.
 - [ ] Dimensionar o custo na KingHost com os volumes esperados, incluindo armazenamento temporário, transferência, processamento, cota e frequência de consultas. Reaproveitar a mesma mídia entre destinos quando possível e definir retenção e exclusão só depois de confirmar os envios pendentes.
