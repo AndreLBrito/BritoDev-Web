@@ -482,6 +482,35 @@
               <section>
                 <h2>{{ t.defaults }} · {{ p.name }}</h2>
                 <ng-container *ngTemplateOutlet="preferences; context: { $implicit: p }" />
+                <label
+                  >{{
+                    lang === 'pt-BR'
+                      ? 'Canal padrão do YouTube'
+                      : lang === 'es'
+                        ? 'Canal predeterminado de YouTube'
+                        : 'Default YouTube channel'
+                  }}
+                  <select [(ngModel)]="p.youtubeDefault" (ngModelChange)="save()">
+                    <option value="">{{ t.decide }}</option>
+                    @for (channel of p.channels; track channel.id) {
+                      @if (channel.network === 'YouTube' && !channel.archived) {
+                        <option [value]="channel.id">{{ channel.name }}</option>
+                      }
+                    }
+                  </select>
+                </label>
+                <label
+                  >{{
+                    lang === 'pt-BR' ? 'Fuso horário' : lang === 'es' ? 'Zona horaria' : 'Time zone'
+                  }}
+                  <select [(ngModel)]="p.timezone" (ngModelChange)="save()">
+                    <option value="">{{ t.decide }}</option>
+                    <option value="UTC">UTC</option>
+                    @for (timezone of timezones; track timezone) {
+                      <option [value]="timezone">{{ timezone }}</option>
+                    }
+                  </select>
+                </label>
                 <h3>{{ t.defaultText }}</h3>
                 <label
                   >{{ t.descricao
@@ -1193,6 +1222,7 @@
         <app-youtube
           [visible]="view === 'youtube' || editorShowsYouTube"
           [editorSave]="editorShowsYouTube ? saveEditor : undefined"
+          [prepareQueue]="queueWorkspace"
           (editorMedia)="showEditorSection('editorMedia')"
           [editor]="view === 'edit'"
           [draftContext]="
@@ -1285,7 +1315,7 @@
           <option value="decide">{{ t.decide }}</option>
         }
         <option value="public">{{ t.everyone }}</option>
-        @if (item.network === 'YouTube') {
+        @if (!parent || item.network === 'YouTube') {
           <option value="unlisted">{{ t.unlisted }}</option>
           <option value="private">{{ t.private }}</option>
         } @else {

@@ -193,7 +193,11 @@
               <div class="publish-fields">
                 <label
                   >{{ t.visibility
-                  }}<select [(ngModel)]="privacy" (ngModelChange)="error.set('')">
+                  }}<select
+                    [ngModel]="privacy"
+                    (ngModelChange)="changePrivacy(p, $event)"
+                    (ngModelChange)="error.set('')"
+                  >
                     <option value="private">{{ t.private }}</option>
                     <option value="unlisted">{{ t.unlisted }}</option>
                     <option value="public" [disabled]="!!fields(p).data">
@@ -243,7 +247,14 @@
                 <p role="alert">{{ dateHint }}</p>
               }
               @if (sent(p)) {
-                <strong role="status">{{ t[p.states.YouTube || 'sent'] }} · YouTube</strong>
+                @if (queueJob(p); as job) {
+                  <strong role="status">{{ queueStatus(job.state) }} · YouTube</strong>
+                  <button type="button" (click)="go('home'); configure.emit()">
+                    {{ l('Acompanhar envio', 'Track upload', 'Seguir envío') }} →
+                  </button>
+                } @else {
+                  <strong role="status">{{ t[p.states.YouTube || 'sent'] }} · YouTube</strong>
+                }
               } @else {
                 <div class="publish-actions">
                   <small>{{
@@ -363,10 +374,70 @@
           </button>
         }
       </nav>
+      @if (backend && tab === 'home' && jobs().length) {
+        <details class="upload-recovery" open>
+          <summary>{{ l('Fila do servidor', 'Server queue', 'Cola del servidor') }}</summary>
+          @for (job of jobs(); track job.id) {
+            <div class="upload-attempt">
+              <div class="row upload-attempt-heading">
+                <div>
+                  <strong>{{ job.title }}</strong>
+                  <small
+                    >{{ queueStatus(job.state) }}
+                    @if (job.publishAt) {
+                      · {{ job.publishAt | date: 'dd/MM/yyyy HH:mm' }}
+                      {{ l('(hora local)', '(local time)', '(hora local)') }}
+                    }
+                  </small>
+                </div>
+                @if (job.videoId) {
+                  <a
+                    [href]="'https://studio.youtube.com/video/' + job.videoId + '/edit'"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    {{ l('Abrir no Studio', 'Open in Studio', 'Abrir en Studio') }} ↗
+                  </a>
+                }
+              </div>
+              @if (job.state === 'permission_required' || job.state === 'failed') {
+                <button type="button" [disabled]="busy()" (click)="queueAction(job, 'resume')">
+                  {{
+                    job.state === 'permission_required'
+                      ? l('Reconectar e retomar', 'Reconnect and resume', 'Reconectar y reanudar')
+                      : l('Retomar fila', 'Resume queue', 'Reanudar cola')
+                  }}
+                </button>
+              }
+              @if (job.editable) {
+                <div class="row">
+                  @if (job.publishAt) {
+                    <label
+                      >{{ l('Novo horário', 'New time', 'Nuevo horario') }} ·
+                      {{ job.timezone || zone }}
+                      <input #reschedule type="datetime-local" />
+                      <button
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="queueAction(job, 'schedule', reschedule.value)"
+                      >
+                        {{ l('Reagendar', 'Reschedule', 'Reprogramar') }}
+                      </button>
+                    </label>
+                  }
+                  <button type="button" [disabled]="busy()" (click)="queueAction(job, 'cancel')">
+                    {{ l('Cancelar envio', 'Cancel upload', 'Cancelar envío') }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </details>
+      }
       @if (backend && tab === 'home' && attempts().length) {
         <details class="upload-recovery" open>
           <summary>{{ l('Acompanhar envios', 'Track uploads', 'Seguir envíos') }}</summary>
-          @for (attempt of attempts(); track attempt.post) {
+          @for (attempt of attempts(); track attempt.post + attempt.channel) {
             @let status = attemptStatus()[attempt.post];
             @let video = status?.state === 'confirmed' ? status?.video : undefined;
             @let linkId = attempt.videoId || video?.id;

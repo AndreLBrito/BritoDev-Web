@@ -82,7 +82,7 @@ export class ServerRepository implements WorkspaceRepository {
   save(workspace: Workspace) {
     const data = structuredClone(workspace);
     this.pending++;
-    this.queue = this.queue.then(async () => {
+    const write = this.queue.then(async () => {
       const response = await fetch('/api/workspace', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'X-SchizoSync': '1' },
@@ -93,6 +93,7 @@ export class ServerRepository implements WorkspaceRepository {
       if (!response.ok) throw Error(String(response.status));
       this.revision = (await response.json()).revision;
     });
-    return this.queue.finally(() => this.pending--);
+    this.queue = write.catch(() => undefined);
+    return write.finally(() => this.pending--);
   }
 }

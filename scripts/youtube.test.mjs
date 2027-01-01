@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   metadata,
+  scheduleInstant,
   shift,
   measures,
   summarize,
@@ -60,4 +61,14 @@ test('agendamento só futuro, privado e ISO; data bloqueia publicação imediata
   assert.throws(() => metadata('X', '', 'schedule', 'yes', future, Date.parse(future)));
   assert.throws(() => metadata('X', '', 'public', '', ''));
   assert.throws(() => metadata('X', 'á'.repeat(2501), 'public', 'no', ''));
+});
+
+test('agenda respeita o fuso do perfil e rejeita horários ambíguos ou inexistentes', () => {
+  assert.equal(
+    scheduleInstant('2031-03-01T10:00', 'America/Sao_Paulo'),
+    Date.parse('2031-03-01T13:00Z'),
+  );
+  assert.equal(scheduleInstant('2031-03-01T10:00', 'UTC'), Date.parse('2031-03-01T10:00Z'));
+  assert.ok(Number.isNaN(scheduleInstant('2026-03-08T02:30', 'America/New_York')));
+  assert.ok(Number.isNaN(scheduleInstant('2026-11-01T01:30', 'America/New_York')));
 });

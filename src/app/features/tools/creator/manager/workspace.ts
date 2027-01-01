@@ -44,6 +44,8 @@ const profile = z.strictObject({
   time: channel.shape.time.default(''),
   language: text.default(''),
   visibility: text.default(''),
+  timezone: text.default(''),
+  youtubeDefault: text.default(''),
   templates: z.array(z.strictObject({ name: text, body: text })),
   tags: z.array(text),
   description: text,
@@ -109,6 +111,8 @@ export const createProfile = (name: string): Profile => ({
   time: '',
   language: '',
   visibility: '',
+  timezone: '',
+  youtubeDefault: '',
   templates: [],
   tags: [],
   description: '',
@@ -179,6 +183,15 @@ export function createPost(plan: Plan, p?: Profile): Post {
   const copy = structuredClone(plan);
   if (p) {
     copy.perfil = p.id;
+    if (
+      copy.redes.YouTube &&
+      !copy.redes.YouTube.destino &&
+      p.channels.some(
+        (channel) =>
+          channel.id === p.youtubeDefault && channel.network === 'YouTube' && !channel.archived,
+      )
+    )
+      copy.redes.YouTube.destino = p.youtubeDefault;
     for (const c of p.channels) {
       const config = copy.redes[c.network];
       if (

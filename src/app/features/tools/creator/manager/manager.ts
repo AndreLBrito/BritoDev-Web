@@ -745,6 +745,18 @@ export class Manager implements OnDestroy {
     this.switchProfile(r.profile.id);
     this.go('profiles');
   }
+  readonly timezones = Intl.supportedValuesOf('timeZone');
+  readonly queueWorkspace = async (channel: string, target: string) => {
+    const bindings = (this.db.bindings ??= []);
+    if (bindings.some((link) => link.localId === target && link.id !== channel))
+      throw Error('channel binding');
+    const existing = bindings.find((link) => link.id === channel);
+    if (existing?.localId && existing.localId !== target) throw Error('channel binding');
+    if (existing) existing.localId = target;
+    else bindings.push({ id: channel, localId: target, alias: '' });
+    if (this.warning()) throw Error('workspace conflict');
+    await this.repository.save(this.db);
+  };
   save() {
     this.message.set('');
     this.persistEditor();
@@ -1075,7 +1087,16 @@ export class Manager implements OnDestroy {
       delete p.states[n];
       if (n === this.network) this.network = this.selected[0];
     } else {
-      p.plan.redes[n] = {};
+      const profile = this.db.profiles.find((item) => item.id === p.profile);
+      const configured =
+        n === 'YouTube' &&
+        profile?.channels.some(
+          (channel) =>
+            channel.id === profile.youtubeDefault &&
+            channel.network === 'YouTube' &&
+            !channel.archived,
+        );
+      p.plan.redes[n] = configured ? { destino: profile?.youtubeDefault } : {};
       this.network = n;
     }
     this.resetStatus();

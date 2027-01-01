@@ -93,6 +93,30 @@ export function summarize(
     peak: Math.max(1, ...items.map((r) => r.views)),
   };
 }
+export function scheduleInstant(date: string, zone: string) {
+  if (/^\d{4}-\d{2}-\d{2}T.+(?:Z|[+-]\d{2}:\d{2})$/.test(date)) return Date.parse(date);
+  if (!date || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(date)) return NaN;
+  const local = Date.parse(date + 'Z');
+  if (!Number.isFinite(local)) return NaN;
+  try {
+    const formatter = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: zone,
+      dateStyle: 'short',
+      timeStyle: 'short',
+      hourCycle: 'h23',
+    });
+    const formatted = (instant: number) => formatter.format(instant).replace(' ', 'T');
+    const candidates = [-86400000, 0, 86400000].map((delta) => {
+      const sample = local + delta;
+      return local - (Date.parse(formatted(sample) + 'Z') - sample);
+    });
+    const matches = [...new Set(candidates.filter((instant) => formatted(instant) === date))];
+    return matches.length === 1 ? matches[0] : NaN;
+  } catch {
+    return NaN;
+  }
+}
+
 export function metadata(
   title: string,
   description: string,
@@ -100,6 +124,7 @@ export function metadata(
   kids: string,
   date: string,
   now = Date.now(),
+  zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
 ) {
   if (
     !title.trim() ||
@@ -112,13 +137,14 @@ export function metadata(
     throw Error('invalid');
   if (privacy === 'public' && date) throw Error('date');
   const scheduled = privacy === 'schedule';
-  if (scheduled && !(Date.parse(date) > now + 60000)) throw Error('date');
+  const instant = scheduled ? scheduleInstant(date, zone) : NaN;
+  if (scheduled && !(instant > now + 60000)) throw Error('date');
   return {
     snippet: { title: title.trim(), description, categoryId: '22' },
     status: {
       privacyStatus: scheduled ? 'private' : privacy,
       selfDeclaredMadeForKids: kids === 'yes',
-      ...(scheduled ? { publishAt: new Date(date).toISOString() } : {}),
+      ...(scheduled ? { publishAt: new Date(instant).toISOString() } : {}),
     },
   };
 }

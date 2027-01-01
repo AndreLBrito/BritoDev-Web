@@ -37,6 +37,7 @@ import {
   differences,
   sampleHistory,
   metadata,
+  scheduleInstant,
   shift,
   pacific,
   summarize,
@@ -218,7 +219,7 @@ export class Youtube implements OnDestroy, OnChanges {
       const date = this.fields(p).data || '';
       if (this.draftDate !== date) {
         this.draftDate = date;
-        this.privacy = date ? 'schedule' : 'private';
+        this.privacy = date ? 'schedule' : this.defaultPrivacy(c?.visibility);
         this.error.set('');
       }
       if (this.postId !== p.id || this.channelId !== c?.id) {
@@ -400,6 +401,133 @@ export class Youtube implements OnDestroy, OnChanges {
   readonly backend = serverMode;
   readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
   signedIn = false;
+  @Input() prepareQueue?: (channel: string, target: string) => Promise<void>;
+  readonly jobs = signal<
+    {
+      id: string;
+      post: string;
+      channel: string;
+      title: string;
+      state: string;
+      publishAt?: string;
+      updated: string;
+      videoId?: string;
+      captions: boolean;
+      scheduled: boolean;
+      timezone?: string;
+      editable: boolean;
+    }[]
+  >([]);
+  private readonly queueTimer = setInterval(() => {
+    if (this.backend && this.visible && this.signedIn && !document.hidden)
+      void this.loadJobs().catch(() => undefined);
+  }, 5000);
+  async loadJobs() {
+    const response = await fetch('/api/youtube/jobs/', { redirect: 'error' });
+    if (!response.ok) throw Error('API ' + response.status);
+    this.jobs.set(await response.json());
+  }
+  queueStatus(state: string) {
+    const names: Record<string, [string, string, string]> = {
+      scheduled: ['Agendado no YouTube', 'Scheduled on YouTube', 'Programado en YouTube'],
+      published: ['Publicado no YouTube', 'Published on YouTube', 'Publicado en YouTube'],
+      queued: ['Na fila', 'Queued', 'En cola'],
+      working: ['Enviando ao YouTube', 'Sending to YouTube', 'Enviando a YouTube'],
+      sent: ['Recebido pelo YouTube', 'Received by YouTube', 'Recibido por YouTube'],
+      permission_required: [
+        'Autorização necessária',
+        'Authorization required',
+        'Autorización necesaria',
+      ],
+      late: [
+        'Horário expirado. Reagende o envio.',
+        'Schedule elapsed. Reschedule the upload.',
+        'Horario vencido. Reprograma el envío.',
+      ],
+      cancelled: ['Envio cancelado', 'Upload cancelled', 'Envío cancelado'],
+      cancelled_private: [
+        'Agendamento cancelado · Vídeo privado',
+        'Schedule cancelled · Private video',
+        'Programación cancelada · Vídeo privado',
+      ],
+      failed: ['Envio incompleto', 'Upload incomplete', 'Envío incompleto'],
+      unconfirmed: [
+        'Confira o vídeo no Studio',
+        'Check the video in Studio',
+        'Comprueba el vídeo en Studio',
+      ],
+      expired: [
+        'Arquivos temporários expiraram',
+        'Temporary files expired',
+        'Archivos temporales vencidos',
+      ],
+      destination_unavailable: [
+        'Destino indisponível',
+        'Destination unavailable',
+        'Destino no disponible',
+      ],
+    };
+    return this.l(...(names[state] || [state, state, state]));
+  }
+  queueJob(post: Post) {
+    return this.jobs().find(
+      (job) => job.post === post.id && job.channel === this.selected?.info.id,
+    );
+  }
+  queueAction(
+    job: ReturnType<Youtube['jobs']>[number],
+    action: 'resume' | 'cancel' | 'schedule',
+    value = '',
+  ) {
+    return this.run(
+      async () => {
+        if (
+          action === 'cancel' &&
+          !confirm(
+            this.l(
+              'Cancelar este agendamento?',
+              'Cancel this schedule?',
+              '¿Cancelar esta programación?',
+            ),
+          )
+        )
+          return;
+        if (
+          (action === 'resume' && job.state === 'permission_required') ||
+          (action !== 'resume' && !!job.videoId)
+        )
+          await this.permission(job.channel, job.post, job.scheduled || job.captions);
+        const at = action === 'schedule' ? scheduleInstant(value, job.timezone || this.zone) : NaN;
+        if (action === 'schedule' && !Number.isFinite(at)) throw Error(this.dateHint);
+        const response = await fetch(
+          '/api/youtube/jobs/' + job.id + (action === 'resume' ? '/resume' : '/schedule'),
+          {
+            method: action === 'resume' ? 'POST' : 'PUT',
+            redirect: 'error',
+            headers: { 'Content-Type': 'application/json', 'X-SchizoSync': '1' },
+            ...(action === 'resume'
+              ? {}
+              : {
+                  body: JSON.stringify({
+                    publishAt: Number.isFinite(at) ? new Date(at).toISOString() : null,
+                    date: value,
+                  }),
+                }),
+          },
+        );
+        if (!response.ok)
+          throw Error(
+            this.l(
+              'O envio mudou de estado. Atualize e confira no Studio.',
+              'The upload changed state. Refresh and check Studio.',
+              'El envío cambió de estado. Actualiza y comprueba en Studio.',
+            ),
+          );
+        await this.loadJobs();
+      },
+      () => 'youtube.publish.verify',
+    );
+  }
   readonly attempts = signal<UploadAttempt[]>([]);
   readonly attemptStatus = signal<Record<string, UploadStatus>>({});
   readonly studioLinks: Record<string, string> = {};
@@ -407,6 +535,7 @@ export class Youtube implements OnDestroy, OnChanges {
     const response = await fetch('/api/youtube/upload-attempts', { redirect: 'error' });
     if (!response.ok) throw Error('API ' + response.status);
     this.attempts.set(await response.json());
+    await this.loadJobs();
   }
   attemptTitle(attempt: UploadAttempt) {
     return (
@@ -658,6 +787,7 @@ export class Youtube implements OnDestroy, OnChanges {
     });
   }
   ngOnDestroy() {
+    clearInterval(this.queueTimer);
     clearInterval(this.timer);
     clearInterval(this.heartbeat);
   }
@@ -745,7 +875,9 @@ export class Youtube implements OnDestroy, OnChanges {
         )
       : undefined;
   }
-  zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  get zone() {
+    return this.profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
   summary(a: Account) {
     const end = this.accounts
       .map((c) => c.days.at(-1)?.day)
@@ -1286,7 +1418,11 @@ export class Youtube implements OnDestroy, OnChanges {
     const c = this.post && this.target(this.post);
     this.language = c?.language || this.profile?.language || 'pt-BR';
     this.draftDate = this.post ? this.fields(this.post).data || '' : '';
-    this.privacy = this.draftDate ? 'schedule' : 'private';
+    this.privacy = this.draftDate ? 'schedule' : this.defaultPrivacy(c?.visibility);
+  }
+  private defaultPrivacy(channel?: string) {
+    const value = channel || this.profile?.visibility;
+    return value === 'public' || value === 'unlisted' ? value : 'private';
   }
   get kids() {
     return this.post?.plan.redes.YouTube?.feitoParaCriancas === 'sim' ? 'yes' : 'no';
@@ -1372,15 +1508,28 @@ export class Youtube implements OnDestroy, OnChanges {
     prompt();
     return authorize(this.client, true, srt);
   }
+  changePrivacy(p: Post, value: string) {
+    this.privacy = value;
+    const preferred = this.target(p)?.time || this.profile?.time;
+    if (value !== 'schedule' || this.fields(p).data || !preferred) return;
+    const date = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: this.zone,
+      dateStyle: 'short',
+    }).format(Date.now());
+    this.schedule(p, date + 'T' + preferred);
+  }
   scheduleInvalid(p: Post) {
     this.clock();
-    return this.privacy === 'schedule' && !(Date.parse(this.fields(p).data) > Date.now() + 60000);
+    return (
+      this.privacy === 'schedule' &&
+      !(scheduleInstant(this.fields(p).data, this.zone) > Date.now() + 60000)
+    );
   }
   get dateHint() {
     return this.l(
-      'Escolha um horário com mais de um minuto de antecedência ou altere a privacidade.',
-      'Choose a time more than one minute ahead or change visibility.',
-      'Elige una hora con más de un minuto de antelación o cambia la visibilidad.',
+      'Escolha uma data válida nesse fuso, com mais de um minuto de antecedência, ou altere a privacidade.',
+      'Choose a valid time in this zone more than one minute ahead or change visibility.',
+      'Elige una hora válida en esta zona con más de un minuto de antelación o cambia la visibilidad.',
     );
   }
   schedule(p: Post, value: string) {
@@ -1396,7 +1545,9 @@ export class Youtube implements OnDestroy, OnChanges {
   }
   sent(p: Post) {
     return (
-      this.lastPost === p.id || ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
+      !!this.queueJob(p) ||
+      this.lastPost === p.id ||
+      ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
     );
   }
   publish() {
@@ -1426,12 +1577,7 @@ export class Youtube implements OnDestroy, OnChanges {
               'Vuelve a adjuntar el vídeo después de recargar el editor.',
             ),
           );
-        if (
-          !a.auth ||
-          !this.matches(p) ||
-          this.lastPost === p.id ||
-          ['sent', 'scheduled', 'published'].includes(p.states.YouTube || '')
-        )
+        if (!a.auth || !this.matches(p) || this.sent(p))
           throw Error(
             this.l(
               'Confira o destino, o estado e o vídeo no editor.',
@@ -1457,7 +1603,15 @@ export class Youtube implements OnDestroy, OnChanges {
               'Completa o descarta el envío anterior.',
             ),
           );
-        const meta = metadata(f.titulo, this.description(p), this.privacy, this.kids, f.data);
+        const meta = metadata(
+          f.titulo,
+          this.description(p),
+          this.privacy,
+          this.kids,
+          f.data,
+          Date.now(),
+          this.zone,
+        );
         if (
           !confirm(
             [
@@ -1474,7 +1628,9 @@ export class Youtube implements OnDestroy, OnChanges {
                     'Programar publicación pública para',
                   ) +
                   ' ' +
-                  new Date(meta.status.publishAt).toLocaleString(this.lang) +
+                  new Date(meta.status.publishAt).toLocaleString(this.lang, {
+                    timeZone: this.zone,
+                  }) +
                   ' · ' +
                   this.zone
                 : this.privacy === 'public'
@@ -1489,7 +1645,11 @@ export class Youtube implements OnDestroy, OnChanges {
         )
           return;
         phase = 'youtube.publish.permission';
-        const auth = await this.permission(a.info.id, p.id, !!urls.srt);
+        const auth = await this.permission(
+          a.info.id,
+          p.id,
+          !!urls.srt || (this.backend && !!meta.status.publishAt),
+        );
         phase = 'youtube.publish.validation';
         this.sending.set(
           this.l(
@@ -1524,10 +1684,61 @@ export class Youtube implements OnDestroy, OnChanges {
                 this.privacy,
                 this.kids,
                 this.fields(p).data,
+                Date.now(),
+                this.zone,
               ),
             )
         )
           throw Error('channel / draft');
+        if (this.backend && !this.interrupted) {
+          const target = this.target(p);
+          if (!target || !this.prepareQueue) throw Error('channel binding');
+          await this.prepareQueue(a.info.id, target.id);
+          const form = new FormData();
+          form.set(
+            'metadata',
+            JSON.stringify({
+              post: p.id,
+              channel: a.info.id,
+              profile: p.profile,
+              target: target.id,
+              metadata: meta,
+              language: lang,
+              date: f.data,
+              description: f.descricao,
+              hashtags: f.hashtags,
+              timezone: this.zone,
+              paths: p.plan.arquivos,
+            }),
+          );
+          form.set('video', video, p.files.video);
+          if (cover) form.set('cover', cover, p.files.cover);
+          if (srt) form.set('srt', srt, p.files.srt);
+          phase = 'youtube.publish.transfer';
+          this.sending.set(
+            this.l(
+              'Guardando arquivos no servidor…',
+              'Staging files on the server…',
+              'Guardando archivos en el servidor…',
+            ),
+          );
+          const response = await fetch('/api/youtube/jobs/', {
+            method: 'POST',
+            headers: { 'X-SchizoSync': '1' },
+            body: form,
+            redirect: 'error',
+          });
+          if (!response.ok) throw Error('API ' + response.status);
+          this.lastChannel = a.info.id;
+          this.lastId = '';
+          this.receipt = this.l(
+            'Envio na fila. Você já pode fechar esta aba.',
+            'Upload queued. You can close this tab.',
+            'Envío en cola. Ya puedes cerrar esta pestaña.',
+          );
+          await this.loadJobs();
+          return;
+        }
         this.lastChannel = a.info.id;
         this.lastId = '';
         this.receipt = this.l(
