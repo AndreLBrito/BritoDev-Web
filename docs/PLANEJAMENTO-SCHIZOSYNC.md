@@ -42,6 +42,9 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 [Instalação e testes do protótipo](EXTENSAO-SCHIZOSYNC.md).
 
+- [x] Compartilhar a barra e os ajustes de posição com Instagram, Facebook e TikTok. Mostrar os indicadores do SchizoSync por destino e localizar as versões vinculadas da mesma publicação.
+- [ ] Habilitar métricas oficiais das demais redes após configurar os conectores de leitura e validar permissões e disponibilidade com contas reais.
+
 - [ ] Prototipar a identificação do canal ativo por aba e verificar se ela distingue a identidade conectada do canal do vídeo assistido.
 - [ ] Criar o painel com avatar, nome, visualizações recentes, período, última atualização e atalho para o SchizoSync. Definir permissões mínimas e o comportamento quando o canal não puder ser confirmado.
 - [ ] Fazer a troca de canal limpar os dados anteriores e descartar respostas atrasadas. Testar duas abas, logout, revogação e limites do plano.
