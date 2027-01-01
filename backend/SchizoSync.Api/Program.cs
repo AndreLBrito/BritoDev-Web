@@ -14,7 +14,9 @@ var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string
 builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(config.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Execute Start-Database.ps1.")));
 builder.Services.AddSingleton<Channels>();
-if (ready && config.GetValue<bool>("LocalPublishing:Enabled") && string.IsNullOrWhiteSpace(config["DevelopmentAccess:Origin"]))
+builder.Services.AddSingleton<YouTubeQueue>();
+if (ready) builder.Services.AddHostedService<YouTubeQueueWorker>();
+if (ready)
   builder.Services.AddHostedService<LocalPublicationRecovery>();
 builder.Services.AddScoped<PublishingAccess>();
 builder.Services.AddSingleton<DiagnosticLog>();
@@ -144,6 +146,7 @@ bool Integrated(HttpRequest request) => developmentOrigin is { } origin
   : request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
 await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.ApplicationStopping);
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
+await YouTubeQueue.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await BrowserExtension.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var localPublishing = developmentOrigin == null && config.GetValue<bool>("LocalPublishing:Enabled");
 if (localPublishing) await LocalPublishing.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
@@ -250,6 +253,7 @@ if (developmentOrigin == null)
   LocalMedia.Map(api, config["LocalMedia:Root"]);
 Collection.Map(api);
 Publishing.Map(api);
+YouTubeQueue.Map(api);
 if (localPublishing) LocalPublishing.Map(app);
 api.MapGet("/channels", (ClaimsPrincipal user, Channels store, CancellationToken ct) => store.List(Owner(user), ct));
 api.MapGet("/channels/{id}/youtube/{resource}", (string id, string resource, ClaimsPrincipal user, HttpRequest request, YouTubeDashboard dashboard, CancellationToken ct) => dashboard.Read(Owner(user), id, resource, request.Query, ct));

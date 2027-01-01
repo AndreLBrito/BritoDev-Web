@@ -59,6 +59,9 @@ public class OAuthTests
     public int Renewals;
     public DateTimeOffset? ReceiptSchedule;
     public bool ReceiptPublic;
+    public bool MockQueueSchedule;
+    public int QueuedTransfers;
+    public long QueuedBytes;
     public const string ReceiptVideo = "LocalVid123";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -79,6 +82,20 @@ public class OAuthTests
         if (request.Method == HttpMethod.Put)
         {
           var range = request.Content!.Headers.ContentRange!.ToString();
+          if (range == "bytes 0-8388607/8388609")
+          {
+            QueuedBytes += (await request.Content!.ReadAsByteArrayAsync(cancellationToken)).Length;
+            var partialQueued = new HttpResponseMessage(HttpStatusCode.PermanentRedirect);
+            partialQueued.Headers.TryAddWithoutValidation("Range", "bytes=0-8388607");
+            return partialQueued;
+          }
+          if (range == "bytes 8388608-8388608/8388609")
+          {
+            QueuedBytes += (await request.Content!.ReadAsByteArrayAsync(cancellationToken)).Length;
+            Interlocked.Increment(ref QueuedTransfers);
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = ReceiptVideo,
+              snippet = new { channelId = Channel }, status = new { privacyStatus = "private" } }) };
+          }
           if (range is "bytes 0-1/3" or "bytes */3")
           {
             if (range == "bytes */3" && PromoteProbe)
@@ -142,11 +159,20 @@ public class OAuthTests
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { sub = Owner }) };
       if (request.RequestUri.AbsolutePath.EndsWith("/videos"))
       {
+        if (MockQueueSchedule && request.Method == HttpMethod.Put)
+        {
+          var update = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
+          Assert.Equal(ReceiptVideo, update.GetProperty("id").GetString());
+          var status = update.GetProperty("status");
+          Assert.Equal("private", status.GetProperty("privacyStatus").GetString());
+          ReceiptSchedule = status.TryGetProperty("publishAt", out var value) ? value.GetDateTimeOffset() : null;
+          return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = ReceiptVideo }) };
+        }
         var id = QueryHelpers.ParseQuery(request.RequestUri.Query)["id"].ToString();
-        if (id == ReceiptVideo && ReceiptSchedule is { } publishAt)
+        if (id == ReceiptVideo && (ReceiptSchedule.HasValue || MockQueueSchedule))
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] {
             new { id, snippet = new { channelId = Channel, title = "Agendamento" },
-              status = new { privacyStatus = ReceiptPublic ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic ? (DateTimeOffset?)null : publishAt } }
+              status = new { privacyStatus = ReceiptPublic ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic ? (DateTimeOffset?)null : ReceiptSchedule } }
           } }) };
         var channel = id == "oldVideo001" ? Channel : "UCother";
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id, snippet = new { channelId = channel, title = "Antigo" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } } } }) };
@@ -185,6 +211,7 @@ public class OAuthTests
     {
       builder.UseSetting("Collection:Disabled", "true"); builder.UseSetting("Google:ClientSecret", "test-secret");
       builder.UseSetting("LocalMedia:Root", media.Root);
+      builder.UseSetting("PublishingQueue:Path", Path.Combine(media.Root, "queue"));
       builder.UseSetting("LocalPublishing:Enabled", "true");
       builder.UseSetting("DataProtection:KeyDirectory", keys.FullName);
       builder.UseSetting("DataProtection:LegacyApplicationNames:0", previousApp);
@@ -540,6 +567,107 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.NotFound, (await first.PostAsJsonAsync(legacyStatus, new { videoId = "badVideo001" })).StatusCode);
     Assert.Equal(HttpStatusCode.OK, (await first.PostAsJsonAsync(legacyStatus, new { videoId = "oldVideo001" })).StatusCode);
     Assert.Contains("oldVideo001", await first.GetStringAsync("/api/youtube/upload-attempts"));
+    var queueId = Guid.Empty;
+    if (!external)
+    {
+      const string jobs = "/api/youtube/jobs/";
+      google.Channel = "UC" + new string('q', 22);
+      await Authorize(first, "/connect", "youtube");
+      await Authorize(first, $"/api/channels/{google.Channel}/publish/authorize?captions=true", "youtube");
+      var document = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      var profile = Guid.NewGuid();
+      var target = Guid.NewGuid();
+      document["data"]!["profiles"]!.AsArray().Add(JsonSerializer.SerializeToNode(new { id = profile, name = "Fila",
+        archived = false, channels = new[] { new { id = target, name = "YouTube", network = "YouTube", archived = false } } }));
+      document["data"]!["bindings"] = JsonSerializer.SerializeToNode(new[] { new { id = google.Channel, localId = target, alias = "" } });
+      Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", new
+        { account = document["account"], revision = document["revision"], data = document["data"] })).StatusCode);
+
+      var post = Guid.NewGuid();
+      var at = DateTimeOffset.FromUnixTimeMilliseconds(DateTimeOffset.UtcNow.AddHours(2).ToUnixTimeMilliseconds());
+      async Task<Guid> Stage(Guid postId)
+      {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(JsonSerializer.Serialize(new {
+          post = postId, channel = google.Channel, profile, target, language = "pt-BR",
+          date = at.ToString("yyyy-MM-dd'T'HH:mm"), description = "Teste", hashtags = "",
+          metadata = new { snippet = new { title = "Agendamento" }, status = new {
+            privacyStatus = "private", selfDeclaredMadeForKids = false, publishAt = at } }
+        })), "metadata");
+        var video = new ByteArrayContent(new byte[8388609]);
+        video.Headers.ContentType = new("video/mp4");
+        form.Add(video, "video", "test.mp4");
+        var thumbnail = new ByteArrayContent([1, 2, 3]);
+        thumbnail.Headers.ContentType = new("image/png");
+        form.Add(thumbnail, "cover", "test.png");
+        form.Add(new StringContent("Legenda"), "srt", "test.srt");
+        using var staged = await first.PostAsync(jobs, form);
+        Assert.True(staged.IsSuccessStatusCode, await staged.Content.ReadAsStringAsync());
+        return (await staged.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+      }
+      queueId = await Stage(post);
+      Assert.Equal(queueId, await Stage(post));
+      var cancelled = await Stage(Guid.NewGuid());
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PutAsJsonAsync(jobs + cancelled + "/schedule",
+          new { publishAt = (DateTimeOffset?)null })).StatusCode);
+      var moved = at.AddHours(1);
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PutAsJsonAsync(jobs + queueId + "/schedule",
+          new { publishAt = moved, date = moved.ToString("yyyy-MM-dd'T'HH:mm") })).StatusCode);
+      using var receipts = await first.GetAsync(jobs);
+      Assert.Contains("cancelled", await receipts.Content.ReadAsStringAsync());
+      Assert.Equal(0, google.QueuedTransfers);
+
+      google.MockQueueSchedule = true;
+      google.ReceiptSchedule = moved;
+      google.Revoked = true;
+      foreach (var app in new[] { factory, restarted })
+        await app.Services.GetServices<IHostedService>().Single(service =>
+            service.GetType().Name == "YouTubeQueueWorker").StopAsync(CancellationToken.None);
+      await using (var due = db.CreateCommand("UPDATE youtube_jobs SET available_at=now() WHERE id=$1"))
+      {
+        due.Parameters.AddWithValue(queueId);
+        await due.ExecuteNonQueryAsync();
+      }
+      using var queueRestart = factory.WithWebHostBuilder(_ => { });
+      _ = queueRestart.Services;
+      async Task WaitFor(string state)
+      {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var lookup = db.CreateCommand("SELECT state FROM youtube_jobs WHERE id=$1");
+        lookup.Parameters.AddWithValue(queueId);
+        try
+        {
+          while (await lookup.ExecuteScalarAsync(timeout.Token) as string != state)
+            await Task.Delay(250, timeout.Token);
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+          Assert.Fail($"Fila não atingiu {state}. Estado atual: {await lookup.ExecuteScalarAsync()}.");
+        }
+      }
+      await WaitFor("permission_required");
+      Assert.Equal(0, google.QueuedTransfers);
+      google.Revoked = false;
+      await Authorize(first, $"/api/channels/{google.Channel}/publish/authorize?captions=true", "youtube");
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync(jobs + queueId + "/resume", null)).StatusCode);
+      await WaitFor("sent");
+      Assert.Contains("scheduled", await first.GetStringAsync(jobs));
+      Assert.Equal(1, google.QueuedTransfers);
+      Assert.Equal(8388609, google.QueuedBytes);
+      Assert.Contains(post.ToString(), await first.GetStringAsync("/api/workspace"));
+      var remoteTime = moved.AddHours(1);
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PutAsJsonAsync(jobs + queueId + "/schedule",
+          new { publishAt = remoteTime, date = remoteTime.ToString("yyyy-MM-dd'T'HH:mm") })).StatusCode);
+      Assert.Equal(remoteTime, google.ReceiptSchedule);
+      Assert.Equal(HttpStatusCode.NoContent, (await first.PutAsJsonAsync(jobs + queueId + "/schedule",
+          new { publishAt = (DateTimeOffset?)null })).StatusCode);
+      Assert.Null(google.ReceiptSchedule);
+      Assert.Contains("cancelled_private", await first.GetStringAsync(jobs));
+      google.MockQueueSchedule = false;
+      Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync("/api/channels/" + google.Channel)).StatusCode);
+      google.Channel = "UCsecond";
+      google.ReceiptSchedule = null;
+    }
     first.DefaultRequestHeaders.Remove("X-SchizoSync");
     google.Revoked = true;
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync(stats)).StatusCode);
@@ -551,6 +679,7 @@ public class OAuthTests
     Assert.Contains("false", await second.GetStringAsync(permission));
     Assert.DoesNotContain("pt-BR", await second.GetStringAsync("/api/workspace"));
     Assert.Equal("[]", await second.GetStringAsync("/api/channels"));
+    Assert.Equal("[]", await second.GetStringAsync("/api/youtube/jobs/"));
     Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync(stats)).StatusCode);
     Assert.Equal(HttpStatusCode.Forbidden, (await first.DeleteAsync("/api/channels/UCfirst")).StatusCode);
     first.DefaultRequestHeaders.Add("X-SchizoSync", "1");

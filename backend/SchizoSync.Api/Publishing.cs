@@ -29,12 +29,30 @@ public static class Publishing
     });
     routes.MapMethods("/{post:guid}/{actionName}", ["POST", "PUT", "DELETE"], Send);
   }
-  internal static async Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
-      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache, IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
+  internal sealed record UploadStarted(Guid Transfer);
+  internal sealed record UploadRequest(string Method, Stream Body, long? Length, string? Type,
+      string? Range = null, long? VideoLength = null, string? VideoType = null,
+      string? VideoId = null, string? Language = null, bool LocalReceipt = false,
+      Action<string>? PartialRange = null, bool Partial202 = false, string? Trace = null, bool QueueTransfer = false);
+
+  internal static Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
+      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache,
+      IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
   {
-    var user = context.User;
-    var owner = WorkspaceApi.Owner(user);
     var request = context.Request;
+    return SendForOwner(WorkspaceApi.Owner(context.User), id, post, actionName,
+        new(request.Method, request.Body, request.ContentLength, request.ContentType, request.Headers.ContentRange,
+            long.TryParse(request.Headers["X-Upload-Content-Length"], out var length) ? length : null,
+            request.Headers["X-Upload-Content-Type"], request.Query["videoId"], request.Query["language"],
+            context.User.Identity?.AuthenticationType == "LocalPublish", range => context.Response.Headers.Range = range,
+            request.Headers["X-SchizoSync-Upload-Flow"] == "partial-202", context.TraceIdentifier),
+        google, channels, db, access, cache, protection, log, ct);
+  }
+
+  internal static async Task<IResult> SendForOwner(string owner, string id, Guid post, string actionName, UploadRequest request,
+      GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache,
+      IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct)
+  {
     if (await channels.Read(owner, id, ct) == null) return Results.NotFound();
     NpgsqlCommand Command(string sql)
     {
@@ -58,8 +76,9 @@ public static class Publishing
     string url;
     if (init)
     {
-      if (request.ContentLength is null or > 65536 || !long.TryParse(request.Headers["X-Upload-Content-Length"], out bytes) || bytes <= 0 ||
-          !request.Headers["X-Upload-Content-Type"].ToString().StartsWith("video/")) return Results.BadRequest();
+      if (request.Length is null or > 65536 || request.VideoLength is not > 0 ||
+          request.VideoType?.StartsWith("video/", StringComparison.Ordinal) != true) return Results.BadRequest();
+      bytes = request.VideoLength.Value;
       url = Upload + "videos?uploadType=resumable&part=snippet,status&notifySubscribers=false";
     }
     else if (chunk)
@@ -73,7 +92,7 @@ public static class Publishing
     else if (request.Method == "POST" && actionName is "cover" or "caption")
     {
       await using var saved = Command("SELECT video_id FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3");
-      if (await saved.ExecuteScalarAsync(ct) is not string video || video != request.Query["videoId"]) return Results.NotFound();
+      if (await saved.ExecuteScalarAsync(ct) is not string video || video != request.VideoId) return Results.NotFound();
       url = actionName == "cover" ? Upload + "thumbnails/set?uploadType=media&videoId=" + Uri.EscapeDataString(video) : Upload + "captions?part=snippet&uploadType=multipart";
     }
     else return Results.BadRequest();
@@ -81,13 +100,14 @@ public static class Publishing
     message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
     if (init)
     {
-      var body = await request.ReadFromJsonAsync<JsonElement>(ct);
+      using var document = await JsonDocument.ParseAsync(request.Body, cancellationToken: ct);
+      var body = document.RootElement;
       if (!body.TryGetProperty("snippet", out var snippet) || !snippet.TryGetProperty("title", out var title) || string.IsNullOrWhiteSpace(title.GetString()) ||
           !body.TryGetProperty("status", out var status) || !status.TryGetProperty("privacyStatus", out var privacy) ||
           privacy.GetString() is not ("public" or "private" or "unlisted")) return Results.BadRequest();
       if (status.TryGetProperty("publishAt", out var at) && (privacy.GetString() != "private" || !at.TryGetDateTimeOffset(out var scheduled) || scheduled <= DateTimeOffset.UtcNow)) return Results.BadRequest();
       PublicationWorkspace.Receipt? receipt = null;
-      if (user.Identity?.AuthenticationType == "LocalPublish")
+      if (request.LocalReceipt)
       {
         if (!body.TryGetProperty("workspaceReceipt", out var payload)) return Results.BadRequest();
         try { receipt = payload.Deserialize<PublicationWorkspace.Receipt>(PublicationWorkspace.Json); }
@@ -101,27 +121,31 @@ public static class Publishing
         if (receipt == null) return Results.Conflict(new { code = "destination_unavailable" });
       }
       message.Content = JsonContent.Create(new { snippet, status });
-      foreach (var h in new[] { "X-Upload-Content-Type", "X-Upload-Content-Length" }) message.Headers.Add(h, request.Headers[h].ToString());
+      message.Headers.Add("X-Upload-Content-Type", request.VideoType);
+      message.Headers.Add("X-Upload-Content-Length", bytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
       await using var reserve = Command("""
           INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title,workspace_receipt,workspace_next_check_at)
-          VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 IS NOT NULL THEN now()+interval '2 minutes' END) ON CONFLICT DO NOTHING
+          SELECT $1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 IS NOT NULL THEN now()+interval '2 minutes' END
+          WHERE $8 OR NOT EXISTS (SELECT 1 FROM youtube_jobs WHERE owner_id=$1 AND channel_id=$2 AND post=$3)
+          ON CONFLICT DO NOTHING
           """);
       reserve.Parameters.AddWithValue(transfer);
       reserve.Parameters.AddWithValue(bytes);
       reserve.Parameters.AddWithValue(title.GetString()!);
       reserve.Parameters.AddWithValue(NpgsqlDbType.Jsonb,
         receipt == null ? DBNull.Value : (object)JsonSerializer.Serialize(receipt, PublicationWorkspace.Json));
+      reserve.Parameters.AddWithValue(request.QueueTransfer);
       if (await reserve.ExecuteNonQueryAsync(ct) != 1) return Results.Conflict();
     }
     else
     {
-      if (chunk && !ContentRangeHeaderValue.TryParse(request.Headers.ContentRange.ToString(), out _)) return Results.BadRequest();
+      if (chunk && !ContentRangeHeaderValue.TryParse(request.Range, out _)) return Results.BadRequest();
       if (actionName == "caption")
       {
-        var language = request.Query["language"].ToString();
+        var language = request.Language ?? "";
         if (!System.Text.RegularExpressions.Regex.IsMatch(language, @"^[a-z]{2,3}(-[a-zA-Z0-9]{2,8})*$")) return Results.BadRequest();
         var multipart = new MultipartContent("related");
-        multipart.Add(JsonContent.Create(new { snippet = new { videoId = request.Query["videoId"].ToString(), language, name = language, isDraft = false } }));
+        multipart.Add(JsonContent.Create(new { snippet = new { videoId = request.VideoId, language, name = language, isDraft = false } }));
         var content = new StreamContent(request.Body);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         multipart.Add(content);
@@ -130,16 +154,16 @@ public static class Publishing
       else
       {
         message.Content = new StreamContent(request.Body);
-        message.Content.Headers.ContentLength = request.ContentLength ?? 0;
-        if (request.ContentType != null) message.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(request.ContentType);
-        if (chunk) message.Content.Headers.ContentRange = ContentRangeHeaderValue.Parse(request.Headers.ContentRange.ToString());
+        message.Content.Headers.ContentLength = request.Length ?? 0;
+        if (request.Type != null) message.Content.Headers.ContentType = MediaTypeHeaderValue.Parse(request.Type);
+        if (chunk) message.Content.Headers.ContentRange = ContentRangeHeaderValue.Parse(request.Range!);
       }
     }
     using var response = await google.Send(message, ct);
     if ((int)response.StatusCode == 308)
     {
-      if (response.Headers.TryGetValues("Range", out var ranges)) context.Response.Headers.Range = ranges.First();
-      return request.Headers["X-SchizoSync-Upload-Flow"] == "partial-202"
+      if (response.Headers.TryGetValues("Range", out var ranges)) request.PartialRange?.Invoke(ranges.First());
+      return request.Partial202
         ? Results.Accepted()
         : Results.StatusCode(308);
     }
@@ -159,8 +183,8 @@ public static class Publishing
       await using var save = Command("UPDATE publications SET destination=$4 WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
       save.Parameters.AddWithValue(protector.Protect(location.AbsoluteUri)); save.Parameters.AddWithValue(transfer);
       await save.ExecuteNonQueryAsync(ct);
-      log.Write("api", "youtube.publish.transfer", "started", 201, context.TraceIdentifier);
-      return Results.Created($"/api/channels/{id}/publish/{post}/{transfer}", new { transfer });
+      log.Write("api", "youtube.publish.transfer", "started", 201, request.Trace);
+      return Results.Created($"/api/channels/{id}/publish/{post}/{transfer}", new UploadStarted(transfer));
     }
     if (!chunk) return Results.NoContent();
     var result = await response.Content.ReadFromJsonAsync<JsonElement>(ct);
@@ -168,7 +192,7 @@ public static class Publishing
     await using var complete = Command("UPDATE publications SET destination=NULL,video_id=$4,workspace_next_check_at=CASE WHEN workspace_receipt IS NOT NULL THEN now() END WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$5");
     complete.Parameters.AddWithValue(result.GetProperty("id").GetString()!); complete.Parameters.AddWithValue(transfer);
     await complete.ExecuteNonQueryAsync(CancellationToken.None);
-    log.Write("api", "youtube.publish.transfer", "completed", 200, context.TraceIdentifier);
+    log.Write("api", "youtube.publish.transfer", "completed", 200, request.Trace);
     return Results.Ok(result);
   }
 }

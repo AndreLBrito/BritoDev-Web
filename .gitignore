@@ -47,3 +47,6 @@ Thumbs.db
 
 # Ambiente local com dados e credenciais
 /.ambiente/
+
+# SchizoSync temporary upload media
+.schizosync-queue/

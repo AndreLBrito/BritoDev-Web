@@ -11,7 +11,7 @@ public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config) : Del
   protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
     var uri = request.RequestUri!;
-    if (uri.Host is "www.googleapis.com" or "youtubeanalytics.googleapis.com" && request.Method != HttpMethod.Put)
+    if (uri.Host is "www.googleapis.com" or "youtubeanalytics.googleapis.com" && (request.Method != HttpMethod.Put || uri.AbsolutePath == "/youtube/v3/videos"))
     {
       var category = uri.Host.StartsWith("youtubeanalytics.") ? "reports" : uri.AbsolutePath.StartsWith("/upload/") ? "upload" : "data";
       await using var cmd = db.CreateCommand($"""

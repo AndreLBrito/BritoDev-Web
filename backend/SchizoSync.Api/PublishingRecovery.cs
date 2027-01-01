@@ -11,6 +11,8 @@ public static class PublishingRecovery
 {
   private sealed record Attempt(Guid Post, string Channel, string ChannelTitle, string? Title, DateTime Created, string? VideoId);
   internal sealed record CheckInput(string? VideoId);
+  internal sealed record Incomplete(string State, long? Received, long Total, Guid Transfer);
+  internal sealed record ProbeState(string State);
   internal sealed record Confirmation(string State, VideoInfo Video);
   internal sealed record VideoInfo(string Id, string Title, string Privacy, string Processing, string? PublishAt,
       string? PublishedAt, bool? Captions, long? Views, long? Likes, long? Comments);
@@ -60,7 +62,7 @@ public static class PublishingRecovery
     }
     if (saved != null && requested != null && saved != requested) return Results.Conflict();
     if (saved == null && requested == null && (destination == null || bytes is null or <= 0))
-      return Results.Ok(new { state = "needs_video_id" });
+      return Results.Ok(new ProbeState("needs_video_id"));
 
     VideoInfo? video;
     try
@@ -69,7 +71,7 @@ public static class PublishingRecovery
       {
         var refresh = await channels.Read(owner, id, ct);
         var token = refresh == null ? null : await google.Renew(refresh, ct);
-        if (token == null) return Results.Ok(new { state = "permission_required" });
+        if (token == null) return Results.Ok(new ProbeState("permission_required"));
         var data = await google.Read("https://www.googleapis.com/youtube/v3/videos?part=snippet,status,contentDetails,statistics&id=" + Uri.EscapeDataString(videoId), token, ct);
         var items = data.GetProperty("items");
         video = items.GetArrayLength() == 1 ? ReadVideo(items[0], id) : null;
@@ -78,7 +80,7 @@ public static class PublishingRecovery
       else
       {
         var token = await access.Token(owner, id, false, ct);
-        if (token == null) return Results.Ok(new { state = "permission_required" });
+        if (token == null) return Results.Ok(new ProbeState("permission_required"));
         var url = protection.CreateProtector("upload.v1", owner, id, post.ToString()).Unprotect(destination!);
         using var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = new ByteArrayContent([]) };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -89,18 +91,18 @@ public static class PublishingRecovery
           var range = response.Headers.TryGetValues("Range", out var ranges) ? ranges.FirstOrDefault() : null;
           var match = Regex.Match(range ?? "", @"\Abytes=0-(\d+)\z", RegexOptions.IgnoreCase);
           long? received = match.Success && long.TryParse(match.Groups[1].Value, out var last) && last < bytes ? last + 1 : range == null ? 0 : null;
-          return Results.Ok(new { state = "incomplete", received, total = bytes, transfer });
+          return Results.Ok(new Incomplete("incomplete", received, bytes.Value, transfer));
         }
         if (response.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound)
-          return Results.Ok(new { state = "expired" });
+          return Results.Ok(new ProbeState("expired"));
         response.EnsureSuccessStatusCode();
         video = ReadVideo(await response.Content.ReadFromJsonAsync<JsonElement>(ct), id);
         if (video == null) return Results.StatusCode(502);
       }
     }
-    catch (CryptographicException) { return Results.Ok(new { state = "permission_required" }); }
+    catch (CryptographicException) { return Results.Ok(new ProbeState("permission_required")); }
     catch (HttpRequestException e) when (e.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-    { return Results.Ok(new { state = "permission_required" }); }
+    { return Results.Ok(new ProbeState("permission_required")); }
     catch (HttpRequestException) { return Results.StatusCode(502); }
 
     if (saved == null)
