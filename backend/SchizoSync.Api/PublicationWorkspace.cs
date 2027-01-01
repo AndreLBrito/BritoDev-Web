@@ -41,14 +41,16 @@ internal static class PublicationWorkspace
       GoogleClient google, Channels channels, PublishingAccess access, IDataProtectionProvider protection,
       DiagnosticLog log, CancellationToken ct)
   {
-    await using (var already = db.CreateCommand("SELECT workspace_registered,workspace_receipt::text FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3"))
+    bool registered;
+    await using (var already = db.CreateCommand("SELECT workspace_registered,workspace_receipt::text,workspace_publish_at FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3"))
     {
       already.Parameters.AddWithValue(owner);
       already.Parameters.AddWithValue(id);
       already.Parameters.AddWithValue(post);
       await using var row = await already.ExecuteReaderAsync(ct);
       if (!await row.ReadAsync(ct)) return Results.NotFound();
-      if (row.GetBoolean(0)) return Results.NoContent();
+      registered = row.GetBoolean(0);
+      if (registered && !row.IsDBNull(2)) return Results.NoContent();
       if (!row.IsDBNull(1)) receipt = JsonSerializer.Deserialize<Receipt>(row.GetString(1), Json)!;
     }
     if (!Valid(receipt)) return Results.BadRequest();
@@ -60,12 +62,26 @@ internal static class PublicationWorkspace
     var published = video.Privacy == "public" && receipt.PublishAt <= DateTimeOffset.UtcNow;
     if (!published && (!DateTimeOffset.TryParse(video.PublishAt, CultureInfo.InvariantCulture, DateTimeStyles.None, out var scheduled) || scheduled != receipt.PublishAt))
       return Results.Conflict(new { code = "schedule_unconfirmed" });
+    if (registered)
+    {
+      await using var track = db.CreateCommand("""
+          UPDATE publications SET workspace_publish_at=$4,workspace_next_check_at=GREATEST($4,now())
+          WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND workspace_registered AND workspace_publish_at IS NULL
+          """);
+      track.Parameters.AddWithValue(owner);
+      track.Parameters.AddWithValue(id);
+      track.Parameters.AddWithValue(post);
+      track.Parameters.AddWithValue(receipt.PublishAt.UtcDateTime);
+      await track.ExecuteNonQueryAsync(ct);
+      return Results.NoContent();
+    }
     var stage = published ? "published" : "scheduled";
 
     await using var conn = await db.OpenConnectionAsync(ct);
     await using var tx = await conn.BeginTransactionAsync(ct);
     await using (var claim = new NpgsqlCommand("""
-        UPDATE publications SET workspace_registered=true,workspace_receipt=NULL,workspace_next_check_at=NULL
+        UPDATE publications SET workspace_registered=true,workspace_receipt=NULL,workspace_publish_at=$5,
+          workspace_next_check_at=CASE WHEN NOT $6 THEN GREATEST($5,now()) END
         WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND video_id=$4 AND NOT workspace_registered RETURNING 1
         """, conn, tx))
     {
@@ -73,6 +89,8 @@ internal static class PublicationWorkspace
       claim.Parameters.AddWithValue(id);
       claim.Parameters.AddWithValue(post);
       claim.Parameters.AddWithValue(video.Id);
+      claim.Parameters.AddWithValue(receipt.PublishAt.UtcDateTime);
+      claim.Parameters.AddWithValue(published);
       if (await claim.ExecuteScalarAsync(ct) == null) return Results.NoContent();
     }
 
@@ -119,13 +137,71 @@ internal static class PublicationWorkspace
         ["title"] = video.Title, ["at"] = at, ["network"] = "YouTube", ["stage"] = stage,
         ["note"] = video.Id + " · " + receipt.PublishAt.ToString("O"),
       });
-      await using var save = new NpgsqlCommand("UPDATE workspaces SET document=$2,revision=revision+1,updated=now() WHERE owner_id=$1", conn, tx);
-      save.Parameters.AddWithValue(owner);
-      save.Parameters.AddWithValue(NpgsqlDbType.Jsonb, workspace.ToJsonString());
-      await save.ExecuteNonQueryAsync(ct);
+      await SaveWorkspace(owner, workspace, conn, tx, ct);
     }
     await tx.CommitAsync(ct);
     return Results.NoContent();
+  }
+
+  internal static async Task<bool> ConfirmPublic(string owner, string channel, Guid post, NpgsqlDataSource db,
+      GoogleClient google, Channels channels, PublishingAccess access, IDataProtectionProvider protection,
+      DiagnosticLog log, CancellationToken ct)
+  {
+    var checkedVideo = await PublishingRecovery.CheckForOwner(owner, channel, post, new(null), db, google, channels, access, protection, log, ct);
+    if (checkedVideo is not IValueHttpResult
+        { Value: PublishingRecovery.Confirmation { Video: { Privacy: "public", Processing: "processed" } video } })
+      return false;
+
+    await using var conn = await db.OpenConnectionAsync(ct);
+    await using var tx = await conn.BeginTransactionAsync(ct);
+    await using var complete = new NpgsqlCommand("""
+        UPDATE publications SET workspace_next_check_at=NULL
+        WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND video_id=$4
+          AND workspace_registered AND workspace_publish_at<=now() AND workspace_next_check_at IS NOT NULL
+        RETURNING 1
+        """, conn, tx);
+    complete.Parameters.AddWithValue(owner);
+    complete.Parameters.AddWithValue(channel);
+    complete.Parameters.AddWithValue(post);
+    complete.Parameters.AddWithValue(video.Id);
+    if (await complete.ExecuteScalarAsync(ct) == null) return false;
+
+    await using var load = new NpgsqlCommand("SELECT document::text FROM workspaces WHERE owner_id=$1 FOR UPDATE", conn, tx);
+    load.Parameters.AddWithValue(owner);
+    if (await load.ExecuteScalarAsync(ct) is string raw && JsonNode.Parse(raw) is JsonObject workspace &&
+        workspace["posts"] is JsonArray posts && workspace["events"] is JsonArray events)
+    {
+      var key = post.ToString();
+      var item = posts.OfType<JsonObject>().FirstOrDefault(p => p["id"]?.ToString() == key);
+      var scheduled = events.OfType<JsonObject>().FirstOrDefault(e =>
+          e["post"]?.ToString() == key && e["network"]?.ToString() == "YouTube" && e["stage"]?.ToString() == "scheduled");
+      if (item?["states"] is JsonObject states && states["YouTube"]?.ToString() == "scheduled")
+      {
+        var at = DateTimeOffset.UtcNow.ToString("O");
+        states["YouTube"] = "published";
+        item["updated"] = at;
+        var published = scheduled?.DeepClone().AsObject() ?? new JsonObject
+        {
+          ["post"] = key, ["profile"] = item["profile"]?.ToString() ?? "", ["target"] = channel,
+          ["title"] = video.Title, ["network"] = "YouTube"
+        };
+        published["at"] = at;
+        published["stage"] = "published";
+        published["note"] = video.Id + " · Público";
+        events.Insert(0, published);
+        await SaveWorkspace(owner, workspace, conn, tx, ct);
+      }
+    }
+    await tx.CommitAsync(ct);
+    return true;
+  }
+
+  private static async Task SaveWorkspace(string owner, JsonObject workspace, NpgsqlConnection conn, NpgsqlTransaction tx, CancellationToken ct)
+  {
+    await using var save = new NpgsqlCommand("UPDATE workspaces SET document=$2,revision=revision+1,updated=now() WHERE owner_id=$1", conn, tx);
+    save.Parameters.AddWithValue(owner);
+    save.Parameters.AddWithValue(NpgsqlDbType.Jsonb, workspace.ToJsonString());
+    await save.ExecuteNonQueryAsync(ct);
   }
 
   private static Destination? FindDestination(JsonObject workspace, string id, Receipt receipt)

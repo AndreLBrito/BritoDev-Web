@@ -36,6 +36,9 @@ public static class WorkspaceApi
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_registered boolean NOT NULL DEFAULT false;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_receipt jsonb;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_next_check_at timestamptz;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_publish_at timestamptz;
+        CREATE INDEX IF NOT EXISTS publications_workspace_visibility ON publications(workspace_next_check_at)
+            WHERE workspace_registered AND workspace_publish_at IS NOT NULL AND workspace_next_check_at IS NOT NULL;
         CREATE INDEX IF NOT EXISTS publications_workspace_recovery ON publications(workspace_next_check_at)
             WHERE workspace_receipt IS NOT NULL AND NOT workspace_registered;
         DELETE FROM sessions WHERE expires<now();

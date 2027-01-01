@@ -58,6 +58,7 @@ public class OAuthTests
     public bool RejectNextReport;
     public int Renewals;
     public DateTimeOffset? ReceiptSchedule;
+    public bool ReceiptPublic;
     public const string ReceiptVideo = "LocalVid123";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -136,7 +137,7 @@ public class OAuthTests
         if (id == ReceiptVideo && ReceiptSchedule is { } publishAt)
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] {
             new { id, snippet = new { channelId = Channel, title = "Agendamento" },
-              status = new { privacyStatus = "private", uploadStatus = "processed", publishAt } }
+              status = new { privacyStatus = ReceiptPublic ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic ? (DateTimeOffset?)null : publishAt } }
           } }) };
         var channel = id == "oldVideo001" ? Channel : "UCother";
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id, snippet = new { channelId = channel, title = "Antigo" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } } } }) };
@@ -429,6 +430,32 @@ public class OAuthTests
       Assert.Equal("scheduled", savedPost!["states"]!["YouTube"]!.ToString());
       Assert.Equal(targetId.ToString(), savedPost["plan"]!["redes"]!["YouTube"]!["destino"]!.ToString());
       Assert.Single(updatedData["events"]!.AsArray(), e => e!["post"]!.ToString() == receiptPost.ToString());
+      await using (var due = restarted.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+          UPDATE publications SET workspace_publish_at=now()-interval '1 second',workspace_next_check_at=now() WHERE post=$1
+          """))
+      {
+        due.Parameters.AddWithValue(receiptPost);
+        await due.ExecuteNonQueryAsync();
+      }
+      var recovery = restarted.Services.GetServices<IHostedService>().OfType<LocalPublicationRecovery>().Single();
+      await recovery.Recover(CancellationToken.None);
+      var stillPrivate = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
+      var stillScheduled = stillPrivate.GetProperty("data").GetProperty("posts").EnumerateArray()
+        .First(node => node.GetProperty("id").GetString() == receiptPost.ToString());
+      Assert.Equal("scheduled", stillScheduled.GetProperty("states").GetProperty("YouTube").GetString());
+      google.ReceiptPublic = true;
+      await using (var retry = restarted.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("UPDATE publications SET workspace_next_check_at=now() WHERE post=$1"))
+      {
+        retry.Parameters.AddWithValue(receiptPost);
+        await retry.ExecuteNonQueryAsync();
+      }
+      await recovery.Recover(CancellationToken.None);
+      await recovery.Recover(CancellationToken.None);
+      updated = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
+      updatedData = updated["data"]!.AsObject();
+      savedPost = updatedData["posts"]!.AsArray().First(node => node!["id"]!.ToString() == receiptPost.ToString());
+      Assert.Equal("published", savedPost!["states"]!["YouTube"]!.ToString());
+      Assert.Single(updatedData["events"]!.AsArray(), e => e!["post"]!.ToString() == receiptPost.ToString() && e["stage"]!.ToString() == "published");
       updatedData["posts"]!.AsArray().Remove(savedPost);
       Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace",
         new { account = updated["account"], revision = updated["revision"], data = updatedData })).StatusCode);
@@ -437,6 +464,7 @@ public class OAuthTests
       Assert.DoesNotContain(afterDelete.GetProperty("data").GetProperty("posts").EnumerateArray(),
         node => node.GetProperty("id").GetString() == receiptPost.ToString());
       google.ReceiptSchedule = null;
+      google.ReceiptPublic = false;
       Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync(local + "/authorize/UCsecond")).StatusCode);
       Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync(local + "/connection")).StatusCode);
     }
