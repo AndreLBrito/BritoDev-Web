@@ -27,6 +27,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] Acompanhar o vídeo desde a transferência até o processamento no YouTube. Validar quedas de conexão, retomada, falha de anexo e proteção contra reenvio duplicado. Conferir se o log local indica a etapa e a causa disponíveis.
 - [ ] Testar dois canais na mesma conta Google, contas distintas, sessão expirada, reconexão e revogação. Comparar métricas, período e atualização do painel com o Studio.
 - [x] Validar agendamento nativo com autorização específica e conferir data, fuso e estado na rede. O piloto com o Short Sofisma confirmou a publicação pública no horário de Brasília, legenda disponível e atualização de **Agendado na rede** para **Publicado** na lista.
+- [x] Oferecer envio pelo Editor e acompanhamento no painel, com canal, horário, fuso e privacidade por perfil.
+- [x] Implementar fila persistente do YouTube, retomada após reconexão, reagendamento e cancelamento. Validar o fluxo com YouTube simulado.
 - [ ] Validar um segundo agendamento real com capa e repetir o teste de interrupção, mantendo a mesma tentativa.
 - [ ] Revisar, depois do fluxo principal, o escopo da integração com IA para consultas, rascunhos, lotes e calendário, com permissões por ação.
 
@@ -73,7 +75,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 - [ ] Fechar quais dados vão para o servidor e quais ficam locais. Decidir sobre sincronização de rascunhos salvos, retenção, exportação, exclusão e eventual uso de mídia temporária para agendamentos.
 - [ ] Validar a importação opcional de dados locais, conflitos de sincronização e isolamento entre contas. Proteger tokens, sessões e backups e testar revogação.
-- [ ] Para tarefas remotas que exigirem execução própria, implementar fila persistente, tentativas limitadas e proteção contra duplicatas. Avaliar primeiro o agendamento nativo de cada rede.
+- [x] Implementar fila PostgreSQL para o YouTube, com tentativas limitadas e proteção contra duplicatas. A publicação no horário usa o agendamento nativo.
+- [ ] Medir disco, tráfego e processamento com vídeos reais e validar reinício e restauração na homologação. Aplicar a estratégia aos demais conectores conforme as regras de cada rede.
 - [ ] Simular reinício, perda de conexão, restauração e carga de referência de 1.000 assinantes com volumes diferentes de contas gratuitas. Medir cota, custo e consumo de recursos para dimensionar a KingHost.
 
 ### 9 · KingHost, licenças e lançamento
