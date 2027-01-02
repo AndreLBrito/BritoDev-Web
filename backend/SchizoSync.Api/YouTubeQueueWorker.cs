@@ -76,7 +76,7 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
       """, connection);
     finish.Parameters.AddWithValue(job.Id); finish.Parameters.AddWithValue(outcome);
     await finish.ExecuteNonQueryAsync(ct);
-    diagnostics.Write("api", "youtube.publish.queue", outcome);
+    diagnostics.Write("api", "youtube.publish.queue", outcome, trace: job.Id.ToString());
   }
 
   private async Task<string> Process(Job job, IServiceProvider services, CancellationToken ct)

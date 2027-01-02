@@ -1,4 +1,56 @@
 const labels = {
+  attention: ['Precisa da sua atenção', 'Needs your attention', 'Necesita tu atención'],
+  attentionEmpty: ['Nenhuma pendência encontrada.', 'No issues found.', 'No hay pendientes.'],
+  attentionCheck: ['Atualizar pendências', 'Refresh issues', 'Actualizar pendientes'],
+  attentionQueueError: [
+    'Não foi possível consultar a fila. As pendências salvas continuam disponíveis.',
+    'Could not check the queue. Saved issues are still available.',
+    'No se pudo consultar la cola. Los pendientes guardados siguen disponibles.',
+  ],
+  attentionPermission: [
+    'Canal precisa ser reconectado',
+    'Reconnect the channel',
+    'Reconecta el canal',
+  ],
+  attentionLate: ['Horário passou', 'Scheduled time elapsed', 'El horario ya pasó'],
+  attentionFailure: ['Envio incompleto', 'Upload incomplete', 'Envío incompleto'],
+  attentionUnconfirmed: ['Envio sem confirmação', 'Upload unconfirmed', 'Envío sin confirmar'],
+  attentionMedia: [
+    'Arquivo indisponível nesta aba',
+    'File unavailable in this tab',
+    'Archivo no disponible en esta pestaña',
+  ],
+  attentionMediaExpired: [
+    'Arquivos da fila expiraram',
+    'Queued files expired',
+    'Los archivos en cola caducaron',
+  ],
+  attentionDestination: [
+    'Confira o canal de destino',
+    'Check the destination channel',
+    'Revisa el canal de destino',
+  ],
+  attentionApproval: [
+    'Envio público aguarda liberação',
+    'Waiting for public uploads',
+    'A la espera de envíos públicos',
+  ],
+  attentionOpenQueue: ['Ver ações na fila', 'See queue actions', 'Ver acciones en la cola'],
+  attentionOpenEditor: ['Revisar destino', 'Review destination', 'Revisar destino'],
+  attentionOpenMedia: ['Abrir anexos', 'Open attachments', 'Abrir archivos adjuntos'],
+  publicationTimeline: [
+    'Histórico da publicação',
+    'Publication history',
+    'Historial de la publicación',
+  ],
+  allHistory: ['Todas as publicações', 'All publications', 'Todas las publicaciones'],
+  copyDiagnostic: ['Copiar diagnóstico', 'Copy diagnostic', 'Copiar diagnóstico'],
+  activeTransfer: [
+    'Envio do YouTube em andamento',
+    'YouTube upload in progress',
+    'Envío a YouTube en curso',
+  ],
+
   notifications: ['Novidades', 'What’s new', 'Novedades'],
   notificationsIntro: [
     'Atualizações e dicas para usar o SchizoSync.',

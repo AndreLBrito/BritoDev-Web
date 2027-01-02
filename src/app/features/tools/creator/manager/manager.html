@@ -24,6 +24,9 @@
               @case ('youtube') {
                 <svg lucideChartColumn></svg>
               }
+              @case ('attention') {
+                <svg lucideCircleAlert aria-hidden="true"></svg>
+              }
               @case ('queue') {
                 <svg lucideLayers></svg>
               }
@@ -222,6 +225,11 @@
         </dialog>
       }
     </header>
+    @if (uploading) {
+      <p class="transfer-status" role="status">
+        <svg lucideUpload aria-hidden="true"></svg>{{ t.activeTransfer }}
+      </p>
+    }
     @if (message()) {
       <div class="notice" role="status">
         {{ message() }}<button [attr.aria-label]="t.close" (click)="message.set('')">×</button>
@@ -318,6 +326,51 @@
         </div>
       }
       @switch (view) {
+        @case ('attention') {
+          <section class="stack" [attr.aria-busy]="attentionLoading()">
+            @if (server) {
+              <button
+                class="attention-refresh"
+                type="button"
+                [disabled]="attentionLoading()"
+                (click)="refreshAttention()"
+              >
+                {{ t.attentionCheck }}
+              </button>
+            }
+            @if (attentionError()) {
+              <p role="status">{{ t.attentionQueueError }}</p>
+            }
+            @for (item of attentionItems; track item.key) {
+              <div class="entry">
+                <div class="grow">
+                  <strong>{{ item.title || t.untitledPost }}</strong>
+                  <small
+                    >{{ item.network }}
+                    @if (item.profile) {
+                      · {{ item.profile }}
+                    }
+                  </small>
+                  <p class="entry-note">{{ t[item.reason] }}</p>
+                </div>
+                <button type="button" (click)="openAttention(item)">
+                  {{
+                    item.job
+                      ? t.attentionOpenQueue
+                      : item.reason === 'attentionMedia'
+                        ? t.attentionOpenMedia
+                        : t.attentionOpenEditor
+                  }}
+                  →
+                </button>
+              </div>
+            } @empty {
+              @if (!attentionLoading() && !attentionError()) {
+                <p>{{ t.attentionEmpty }}</p>
+              }
+            }
+          </section>
+        }
         @case ('queue') {
           @if (queueEntries; as entries) {
             @if (entries.length) {
@@ -331,14 +384,23 @@
                           <small>{{ name(item.post.profile) }}</small>
                         }
                       </div>
-                      <button
-                        type="button"
-                        class="remove-post"
-                        [disabled]="uploading || warning()"
-                        (click)="remove(item.post)"
-                      >
-                        <svg lucideTrash2 aria-hidden="true"></svg>{{ t.removeFromList }}
-                      </button>
+                      <div class="row">
+                        <button
+                          type="button"
+                          [disabled]="uploading"
+                          (click)="openTimeline(item.post)"
+                        >
+                          <svg lucideClock3 aria-hidden="true"></svg>{{ t.history }}
+                        </button>
+                        <button
+                          type="button"
+                          class="remove-post"
+                          [disabled]="uploading || warning()"
+                          (click)="remove(item.post)"
+                        >
+                          <svg lucideTrash2 aria-hidden="true"></svg>{{ t.removeFromList }}
+                        </button>
+                      </div>
                     </div>
                     @for (r of item.destinations; track r.n) {
                       <div class="publication-destination">
@@ -1143,6 +1205,18 @@
         }
         @case ('history') {
           <section class="stack">
+            @if (historyPost) {
+              <div class="row timeline-title">
+                <div class="grow">
+                  <small>{{ t.publicationTimeline }}</small>
+                  <h2>{{ timelineTitle }}</h2>
+                </div>
+                <button type="button" (click)="copyTimeline(historyPost)">
+                  {{ t.copyDiagnostic }}
+                </button>
+                <button type="button" (click)="historyPost = ''">{{ t.allHistory }}</button>
+              </div>
+            }
             @for (e of history; track $index) {
               <div class="entry">
                 <div class="grow">
@@ -1338,6 +1412,8 @@
           [visible]="view === 'youtube' || editorShowsYouTube"
           [editorSave]="editorShowsYouTube ? saveEditor : undefined"
           [prepareQueue]="queueWorkspace"
+          [queueFocus]="queueFocus"
+          (clearQueueFocus)="queueFocus = ''"
           (editorMedia)="showEditorSection('editorMedia')"
           [editor]="view === 'edit'"
           [draftContext]="

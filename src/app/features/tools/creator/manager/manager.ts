@@ -36,6 +36,7 @@ import {
   LucideBriefcaseBusiness,
   LucideClock3,
   LucideBell,
+  LucideCircleAlert,
   LucideDownload,
   LucideListChecks,
   LucideLayers,
@@ -90,6 +91,12 @@ import {
   type Workspace,
 } from './workspace';
 import { words } from './words';
+import {
+  publicationAttention,
+  publicationDiagnostic,
+  readQueueJobs,
+  type QueueJob,
+} from './publication-attention';
 @Component({
   selector: 'app-manager',
   imports: [
@@ -101,6 +108,7 @@ import { words } from './words';
     LucideBriefcaseBusiness,
     LucideClock3,
     LucideBell,
+    LucideCircleAlert,
     LucideDownload,
     LucideListChecks,
     LucideLayers,
@@ -193,7 +201,10 @@ export class Manager implements OnDestroy {
 
   get editorShowsYouTube() {
     return (
-      this.view === 'edit' && this.editorSection === 'editorPublish' && this.network === 'YouTube'
+      automaticYouTube &&
+      this.view === 'edit' &&
+      this.editorSection === 'editorPublish' &&
+      this.network === 'YouTube'
     );
   }
 
@@ -320,6 +331,7 @@ export class Manager implements OnDestroy {
   readonly day = localDay;
   readonly tabs = [
     'queue',
+    'attention',
     'edit',
     'profiles',
     'youtube',
@@ -444,7 +456,7 @@ export class Manager implements OnDestroy {
       !this.closed &&
       this.ready() &&
       !document.hidden &&
-      ['queue', 'history', 'calendar'].includes(this.view) &&
+      ['queue', 'history', 'calendar', 'attention'].includes(this.view) &&
       !this.warning() &&
       !this.uploading &&
       !this.editorDirty
@@ -478,7 +490,7 @@ export class Manager implements OnDestroy {
     }
     this.i18n.setLanguage(this.lang);
     this.i18n.setPage('manager');
-    if (location.hash === '#youtube') this.view = 'youtube';
+    if (!publicLocalMode && location.hash === '#youtube') this.view = 'youtube';
     window.addEventListener('beforeunload', this.beforeLeave);
     window.addEventListener('message', this.receive);
     window.addEventListener('online', flushDiagnostics);
@@ -685,9 +697,71 @@ export class Manager implements OnDestroy {
     }
     return map;
   }
+  historyPost = '';
+  queueFocus = '';
+  private queueRequest?: AbortController;
+  private queueJobs: QueueJob[] = [];
+  private readonly unavailableMedia = new Map<string, Set<Kind>>();
+  readonly attentionLoading = signal(false);
+  readonly attentionError = signal(false);
+  get attentionItems() {
+    return publicationAttention(
+      this.db,
+      this.queueJobs,
+      this.unavailableMedia,
+      this.zone,
+      Date.now(),
+    );
+  }
+  async refreshAttention() {
+    if (!this.server?.account || this.closed) return;
+    this.queueRequest?.abort();
+    const request = new AbortController();
+    this.queueRequest = request;
+    this.attentionLoading.set(true);
+    this.attentionError.set(false);
+    try {
+      const jobs = await readQueueJobs(request.signal);
+      if (this.queueRequest === request) this.queueJobs = jobs;
+    } catch {
+      if (!request.signal.aborted) this.attentionError.set(true);
+    } finally {
+      if (this.queueRequest === request) {
+        this.queueRequest = undefined;
+        this.attentionLoading.set(false);
+      }
+    }
+  }
+  openAttention(item: (typeof this.attentionItems)[number]) {
+    if (item.job) {
+      this.queueFocus = item.job.id;
+      this.go('youtube');
+      return;
+    }
+    if (item.post && this.edit(item.post, item.network))
+      this.showEditorSection(item.reason === 'attentionMedia' ? 'editorMedia' : 'editorPublish');
+  }
+  async openTimeline(post: Post) {
+    this.go('history');
+    if (this.view !== 'history') return;
+    this.historyPost = post.id;
+    this.query = this.filter = this.filterStage = this.filterDate = this.filterProfile = '';
+    await this.refreshAttention();
+  }
+  get timelineTitle() {
+    return (
+      this.db.posts.find((post) => post.id === this.historyPost)?.plan.titulo ||
+      this.db.events.find((event) => event.post === this.historyPost)?.title ||
+      this.t.untitledPost
+    );
+  }
+  copyTimeline(post: string) {
+    return this.copy(publicationDiagnostic(post, this.db.events, this.queueJobs));
+  }
   get history() {
     return this.db.events.filter(
       (e) =>
+        (!this.historyPost || this.historyPost === e.post) &&
         (!this.filterDate || this.filterDate === localDay(new Date(e.at))) &&
         (!this.filterProfile || this.filterProfile === e.profile) &&
         (!this.filter || this.filter === e.network) &&
@@ -899,6 +973,8 @@ export class Manager implements OnDestroy {
       return;
     }
     this.workspaceQuery = '';
+    if (tab !== 'youtube') this.queueFocus = '';
+    if (tab !== 'history') this.historyPost = '';
     if (this.view === 'bridge' && tab !== 'bridge') this.review.set(undefined);
     this.message.set('');
     if (tab === 'edit' && !this.post) {
@@ -908,6 +984,7 @@ export class Manager implements OnDestroy {
     this.previewTemplate = undefined;
     if (tab === 'sessions' || tab === 'admin') void this.account(tab === 'admin');
     this.view = tab;
+    if (tab === 'attention') void this.refreshAttention();
     this.persistEditor();
     void this.refreshWorkspace();
     if (tab === 'youtube' || location.hash === '#youtube')
@@ -1302,7 +1379,16 @@ export class Manager implements OnDestroy {
   private fileKey(p: Post, k: Kind) {
     return JSON.stringify([this.server?.account || 'local', p.id, k]);
   }
+  private markMediaUnavailable(post: string, kind: Kind, missing: boolean) {
+    const kinds = this.unavailableMedia.get(post) ?? new Set<Kind>();
+    if (missing) kinds.add(kind);
+    else kinds.delete(kind);
+    if (kinds.size) this.unavailableMedia.set(post, kinds);
+    else this.unavailableMedia.delete(post);
+    this.changeDetector.markForCheck();
+  }
   private remember(p: Post, k: Kind, ref: Reference | null) {
+    this.markMediaUnavailable(p.id, k, false);
     const key = this.fileKey(p, k);
     this.temporary.delete(key);
     if (this.post === p) this.prompts.update((v) => ({ ...v, [k]: undefined }));
@@ -1328,25 +1414,36 @@ export class Manager implements OnDestroy {
     try {
       const path = p.plan.arquivos?.[fileKeys[k]];
       if (path) {
-        if (!this.localMedia) return;
+        if (!this.localMedia) {
+          this.markMediaUnavailable(p.id, k, true);
+          return;
+        }
         const url = await linkLocalMedia(k, path);
-        if (url && !this.closed && this.post === p && p.plan.arquivos?.[fileKeys[k]] === path) {
-          this.files.set(p.id, { ...this.urls, [k]: url });
-          this.changeDetector.markForCheck();
+        if (!this.closed && this.post === p && p.plan.arquivos?.[fileKeys[k]] === path) {
+          if (url) this.files.set(p.id, { ...this.urls, [k]: url });
+          this.markMediaUnavailable(p.id, k, !url);
         }
         return;
       }
       if (this.transient(p, k)) return;
       const ref = prompt ?? (await mediaRef(this.fileKey(p, k)));
-      if (!ref || ref.name !== name) return;
+      if (!ref || ref.name !== name) {
+        if (!this.closed && this.post === p && p.files[k] === name && !this.urls[k])
+          this.markMediaUnavailable(p.id, k, true);
+        return;
+      }
       const file = await recover(ref, !!prompt);
       if (this.closed || this.post !== p || p.files[k] !== name || this.urls[k]) return;
       if (file && file !== 'prompt') {
         this.files.set(p.id, { ...this.urls, [k]: URL.createObjectURL(file) });
       }
+      this.markMediaUnavailable(p.id, k, !file || file === 'prompt');
       this.prompts.update((v) => ({ ...v, [k]: file === 'prompt' ? ref : undefined }));
     } catch {
-      if (this.post === p) this.prompts.update((v) => ({ ...v, [k]: undefined }));
+      if (!this.closed && this.post === p && p.files[k] === name && !this.urls[k]) {
+        this.markMediaUnavailable(p.id, k, true);
+        this.prompts.update((v) => ({ ...v, [k]: undefined }));
+      }
     }
   }
   async pickMedia(input: HTMLInputElement, kind?: Kind) {
@@ -1549,6 +1646,7 @@ export class Manager implements OnDestroy {
   }
   ngOnDestroy() {
     this.closed = true;
+    this.queueRequest?.abort();
     window.removeEventListener('beforeunload', this.beforeLeave);
     window.removeEventListener('message', this.receive);
     window.removeEventListener('online', flushDiagnostics);

@@ -397,10 +397,15 @@
           </button>
         }
       </nav>
-      @if (backend && tab === 'home' && jobs().length) {
+      @if (backend && tab === 'home' && (jobs().length || queueFocus)) {
         <details class="upload-recovery" open>
           <summary>{{ l('Fila do servidor', 'Server queue', 'Cola del servidor') }}</summary>
-          @for (job of jobs(); track job.id) {
+          @if (queueFocus) {
+            <button type="button" (click)="clearQueueFocus.emit()">
+              {{ l('Ver fila completa', 'View full queue', 'Ver cola completa') }}
+            </button>
+          }
+          @for (job of visibleJobs; track job.id) {
             <div class="upload-attempt">
               <div class="row upload-attempt-heading">
                 <div>
@@ -423,6 +428,22 @@
                   </a>
                 }
               </div>
+              @if (job.state === 'expired' || job.state === 'unconfirmed') {
+                <p>
+                  {{
+                    l(
+                      'Confira no Studio se o vídeo foi recebido antes de iniciar outro envio.',
+                      'Check in Studio whether the video was received before starting another upload.',
+                      'Comprueba en Studio si se recibió el vídeo antes de iniciar otro envío.'
+                    )
+                  }}
+                </p>
+                @if (!job.videoId) {
+                  <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">
+                    {{ l('Abrir o Studio', 'Open Studio', 'Abrir Studio') }} ↗
+                  </a>
+                }
+              }
               @if (
                 job.state === 'permission_required' ||
                 job.state === 'failed' ||

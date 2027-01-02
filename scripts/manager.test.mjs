@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { readPlan, serialize, blank, calendar } from '../src/app/features/tools/creator/plan.ts';
 import {
   groupFiles,
@@ -17,6 +18,20 @@ import {
   dates,
   localDay,
 } from '../src/app/features/tools/creator/manager/workspace.ts';
+const imports = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (
+      context.parentURL?.endsWith('/publication-attention.ts') &&
+      (specifier === './workspace' || specifier === './youtube-data')
+    )
+      return nextResolve(specifier + '.ts', context);
+    return nextResolve(specifier, context);
+  },
+});
+const { publicationAttention, publicationDiagnostic } =
+  await import('../src/app/features/tools/creator/manager/publication-attention.ts');
+imports.deregister();
+
 function fixture() {
   const w = empty(),
     p = createProfile('Kryven'),
@@ -145,4 +160,56 @@ test('demo multirrede mantém horários, texto e confirmação separados após r
   );
   assert.equal(effective(result.posts[0], result.profiles[0], 'Facebook').data, '2031-03-01T13:00');
   assert.match(effective(result.posts[0], result.profiles[0], 'TikTok').descricao, /lista de hoje/);
+});
+
+test('pendências isolam destinos e usam o fuso do perfil para identificar horário perdido', () => {
+  const { w, p, post } = fixture();
+  p.timezone = 'America/Sao_Paulo';
+  post.plan.data = '2027-01-01T18:00';
+  assert.equal(record(w, post, 'TikTok', 'planned', ''), true);
+  assert.equal(record(w, post, 'YouTube', 'planned', ''), true);
+  const queue = [
+    { id: 'job', post: post.id, title: 'Teste', state: 'scheduled', updated: post.updated },
+  ];
+  const attention = (clock) => publicationAttention(w, queue, new Map(), 'UTC', Date.parse(clock));
+  assert.deepEqual(attention('2027-01-01T20:59:59Z'), []);
+  assert.deepEqual(
+    attention('2027-01-01T21:01:00Z').map(({ network, reason }) => [network, reason]),
+    [['TikTok', 'attentionLate']],
+  );
+});
+
+test('fila sinaliza a causa e ignora estados normais, mesmo se a publicação saiu da lista', () => {
+  const { w, post } = fixture();
+  w.posts = [];
+  const jobs = [
+    'permission_required',
+    'expired',
+    'unconfirmed',
+    'sent',
+    'queued',
+    'constructor',
+  ].map((state) => ({ id: state, post: post.id, title: 'Teste', state, updated: post.updated }));
+  assert.deepEqual(
+    publicationAttention(w, jobs, new Map(), 'UTC', Date.now()).map(({ reason }) => reason),
+    ['attentionPermission', 'attentionMediaExpired', 'attentionUnconfirmed'],
+  );
+});
+
+test('diagnóstico inclui estados e horários sem notas, links, conteúdo ou dados de outros posts', () => {
+  const { w, post } = fixture();
+  assert.equal(record(w, post, 'TikTok', 'failed', '/home/teste/segredo.mp4'), true);
+  const event = w.events[0];
+  const jobs = [
+    { id: 'job', post: post.id, title: 'Título privado', state: 'failed', updated: event.at },
+  ];
+  const raw = publicationDiagnostic(
+    post.id,
+    [...w.events, { ...event, post: 'outra-publicacao' }],
+    jobs,
+  );
+  const diagnostic = JSON.parse(raw);
+  assert.deepEqual(diagnostic.timeline, [{ network: 'TikTok', stage: 'failed', at: event.at }]);
+  assert.deepEqual(diagnostic.queue, [{ id: 'job', state: 'failed', at: event.at }]);
+  assert.doesNotMatch(raw, /segredo|privado|outra-publicacao/);
 });

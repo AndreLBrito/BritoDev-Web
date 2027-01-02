@@ -21,6 +21,7 @@ import { Component, Input, OnDestroy, signal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { words } from './words';
+import { readQueueJobs, type QueueJob } from './publication-attention';
 import {
   destination,
   effective,
@@ -162,6 +163,8 @@ export class Youtube implements OnDestroy, OnChanges {
   @Input({ required: true }) db!: Workspace;
   @Input({ required: true }) files!: Map<string, Partial<Record<Kind, string>>>;
   @Input() visible = false;
+  @Input() queueFocus = '';
+  clearQueueFocus = output<void>();
   @Input() activeProfile = '';
   @Input() lang = 'pt-br';
   save = output<void>();
@@ -210,6 +213,7 @@ export class Youtube implements OnDestroy, OnChanges {
       });
     }
     const recoveryVisible = this.backend && this.visible && !this.editor;
+    if (recoveryVisible && this.queueFocus) this.tab = 'home';
     if (recoveryVisible && !this.recoveryVisible && this.signedIn)
       void this.loadAttempts().catch((e) => reportDiagnostic('youtube.publish.verify', e));
     this.recoveryVisible = recoveryVisible;
@@ -403,35 +407,16 @@ export class Youtube implements OnDestroy, OnChanges {
   readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
   signedIn = false;
   @Input() prepareQueue?: (channel: string, target: string) => Promise<void>;
-  readonly jobs = signal<
-    {
-      id: string;
-      post: string;
-      channel: string;
-      title: string;
-      state: string;
-      publishAt?: string;
-      updated: string;
-      videoId?: string;
-      captions: boolean;
-      approval_required: [
-        'Aguardando aprovação para envio público',
-        'Waiting for public upload approval',
-        'Esperando aprobación para publicar',
-      ];
-      scheduled: boolean;
-      timezone?: string;
-      editable: boolean;
-    }[]
-  >([]);
+  readonly jobs = signal<QueueJob[]>([]);
+  get visibleJobs() {
+    return this.queueFocus ? this.jobs().filter((job) => job.id === this.queueFocus) : this.jobs();
+  }
   private readonly queueTimer = setInterval(() => {
     if (this.backend && this.visible && this.signedIn && !document.hidden)
       void this.loadJobs().catch(() => undefined);
   }, 5000);
   async loadJobs() {
-    const response = await fetch('/api/youtube/jobs/', { redirect: 'error' });
-    if (!response.ok) throw Error('API ' + response.status);
-    this.jobs.set(await response.json());
+    this.jobs.set(await readQueueJobs());
   }
   queueStatus(state: string) {
     const names: Record<string, [string, string, string]> = {
@@ -449,6 +434,11 @@ export class Youtube implements OnDestroy, OnChanges {
         'Horário expirado. Reagende o envio.',
         'Schedule elapsed. Reschedule the upload.',
         'Horario vencido. Reprograma el envío.',
+      ],
+      approval_required: [
+        'Aguardando liberação de envio público',
+        'Waiting for public upload approval',
+        'Esperando aprobación para publicar',
       ],
       cancelled: ['Envio cancelado', 'Upload cancelled', 'Envío cancelado'],
       cancelled_private: [

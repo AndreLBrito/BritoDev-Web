@@ -436,3 +436,17 @@ code {
 .notice p {
   margin-block: 0 1rem;
 }
+
+.attention-refresh {
+  align-self: flex-start;
+}
+.timeline-title h2 {
+  margin: 0.15rem 0 0;
+}
+.transfer-status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--color-lime);
+  margin: 0 0 1rem;
+}
