@@ -26,6 +26,8 @@ Para atualizar, prefira parar a entrada de novas publicações, concluir trabalh
 
 ## 3. Liberar um piloto
 
+- Assim que a primeira versão estiver online em HTTPS, enviar a solicitação de auditoria do YouTube e o pedido de aumento da cota diária de uploads. Deixar formulário, estimativa de chamadas, política de privacidade pública e acesso de teste preparados para esse momento. A solicitação pode seguir enquanto a homologação permanece restrita por convite. Manter os testes de envio privados até a aprovação para upload público. [Formulário de auditoria e extensão de cota](https://support.google.com/youtube/contact/yt_api_form)
+
 - Automatizar build, testes e publicação da imagem. Definir alertas para indisponibilidade, falhas de backup e consumo da cota do YouTube. Ensaiar o retorno à versão anterior junto com a estratégia de alterações de esquema.
 - Conferir consentimento OAuth, cotas, requisitos de verificação aplicáveis e política de privacidade antes de convidar usuários. [Cotas e auditorias da API do YouTube](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits)
 

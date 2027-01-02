@@ -98,6 +98,8 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 
 ### Cota e conformidade da API do YouTube antes do piloto pago
 
+**Marco de envio:** preparar a política de privacidade, a demonstração e a estimativa de consumo antes de colocar o SchizoSync online. Assim que a primeira versão estiver acessível por HTTPS, com a política pública e acesso de teste para revisão, enviar o pedido de auditoria e aumento da cota diária de uploads. A homologação pode continuar privada por convite. [Auditoria e extensão de cota do YouTube](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits)
+
 Lista fechada em ordem de execução.
 
 1. [ ] Confirmar que existe **um único projeto** do Google Cloud para o SchizoSync em produção e aposentar os projetos extras criados para teste de cota. Manter credenciais separadas de desenvolvimento e produção dentro das regras.
