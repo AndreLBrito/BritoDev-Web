@@ -159,7 +159,7 @@ public static class BrowserExtension
     var authorization = context.Request.Headers.Authorization.ToString();
     if (authorization.Length != 50 || !authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
     await using var cmd = db.CreateCommand("""
-        SELECT link.id, session.owner_id, link.expires, link.publication_access
+        SELECT link.id, session.owner_id, link.expires, link.publication_access, session.invited_email
         FROM extension_links link JOIN sessions session ON session.id=link.session_id
         WHERE link.access_hash=$1 AND link.expires>now() AND session.expires>now()
           AND (NOT $2 OR session.privacy_policy_version=$3)
@@ -168,7 +168,10 @@ public static class BrowserExtension
     cmd.Parameters.AddWithValue(PrivacyNotice.Required(context.RequestServices.GetRequiredService<IWebHostEnvironment>()));
     cmd.Parameters.AddWithValue(PrivacyNotice.Version);
     await using var reader = await cmd.ExecuteReaderAsync(ct);
-    return await reader.ReadAsync(ct) ? new(reader.GetGuid(0), reader.GetString(1), reader.GetDateTime(2), reader.GetBoolean(3)) : null;
+    if (!await reader.ReadAsync(ct)) return null;
+    var invites = context.RequestServices.GetRequiredService<HostedInvites>();
+    return invites.Allows(reader.IsDBNull(4) ? null : reader.GetString(4))
+      ? new(reader.GetGuid(0), reader.GetString(1), reader.GetDateTime(2), reader.GetBoolean(3)) : null;
   }
 
   private static byte[] Digest(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));

@@ -18,6 +18,7 @@ public static class WorkspaceApi
             id uuid PRIMARY KEY, owner_id text NOT NULL, agent text NOT NULL, seen timestamptz NOT NULL DEFAULT now(),
             expires timestamptz NOT NULL);
         ALTER TABLE sessions ADD COLUMN IF NOT EXISTS privacy_policy_version text;
+        ALTER TABLE sessions ADD COLUMN IF NOT EXISTS invited_email text;
         CREATE TABLE IF NOT EXISTS measurements(
             owner_id text NOT NULL, channel_id text NOT NULL, video text NOT NULL, sampled timestamptz NOT NULL,
             views bigint, subs bigint, likes bigint, comments bigint,
@@ -57,13 +58,14 @@ public static class WorkspaceApi
     var id = Guid.NewGuid();
     var agent = ctx.Request.Headers.UserAgent.ToString();
     await using var cmd = ctx.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
-        INSERT INTO sessions(id,owner_id,agent,expires,privacy_policy_version) VALUES($1,$2,$3,$4,$5)
+        INSERT INTO sessions(id,owner_id,agent,expires,privacy_policy_version,invited_email) VALUES($1,$2,$3,$4,$5,$6)
         """);
     cmd.Parameters.AddWithValue(id);
     cmd.Parameters.AddWithValue(Owner(user));
     cmd.Parameters.AddWithValue(agent[..Math.Min(agent.Length, 200)]);
     cmd.Parameters.AddWithValue(expires.UtcDateTime);
     cmd.Parameters.AddWithValue(NpgsqlDbType.Text, (object?)user.FindFirstValue(PrivacyNotice.Claim) ?? DBNull.Value);
+    cmd.Parameters.AddWithValue(NpgsqlDbType.Text, (object?)user.FindFirstValue(ClaimTypes.Email) ?? DBNull.Value);
     await cmd.ExecuteNonQueryAsync(ctx.RequestAborted);
     ((ClaimsIdentity)user.Identity!).AddClaim(new Claim("sid", id.ToString()));
   }

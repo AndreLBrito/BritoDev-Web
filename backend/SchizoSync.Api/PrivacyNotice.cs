@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 
 internal static class PrivacyNotice
 {
-  internal const string Version = "2027-01-02";
+  internal const string Version = "2027-01-02.3";
   internal const string Claim = "schizosync_policy";
   internal const string PrivacyPath = "/schizosync/privacidade";
   internal const string TermsPath = "/schizosync/termos";
@@ -18,14 +18,23 @@ internal static class PrivacyNotice
       <p>O SchizoSync é um serviço BritoDev para preparar e acompanhar publicações em diferentes redes.
         Ele usa os Serviços de API do YouTube. Consulte também a
         <a href="https://policies.google.com/privacy">Política de Privacidade do Google</a>.</p>
+      <h2>Consulta pública de canais</h2>
+      <p>A consulta pelo @ funciona sem conta. Enviamos o identificador do canal ao YouTube para obter dados públicos.
+        O SchizoSync não registra um histórico das suas consultas. Podemos reutilizar resultados públicos por alguns minutos
+        e manter uma contagem diária de chamadas para respeitar a cota do serviço.</p>
+      <h2>Lista de espera e convites</h2>
+      <p>Se você optar pela lista de espera, guardamos o e-mail, a data de inscrição e o vínculo de indicação para
+        ordenar inscrições e entrar em contato sobre o piloto. Para retirar a inscrição, use o e-mail de contato abaixo.
+        No piloto, registramos o resgate do convite associado ao e-mail convidado.</p>
       <h2>Conta e canais</h2>
       <p>Ao entrar com Google, o SchizoSync usa o identificador da conta e, no ambiente hospedado,
-        seu e-mail verificado para conferir o convite. Usamos cookies para manter a sessão.
+        seu e-mail verificado para conferir o convite. Usamos cookies para manter a sessão e reconhecer por até 90 dias
+        o navegador onde você aceitou o convite. Para entrar de novo, o Google ainda precisa confirmar a mesma conta.
         Quando você autoriza um canal, consultamos dados como nome, avatar, vídeos e métricas autorizadas.
         O servidor protege a credencial de atualização para manter a conexão. A senha do Google é informada ao Google.</p>
       <h2>Editor, sincronização e mídia</h2>
       <p>No modo integrado, guardamos perfis, configurações, textos, destinos, programação e registros de envio
-        para sincronizar sua conta. O editor usa armazenamento do navegador para recuperar edições e referências de arquivos.
+        para sincronizar sua conta. O editor usa armazenamento do navegador para recuperar edições e referências de arquivos e lembrar quais novidades foram lidas.
         Se você usar a fila de envio pelo servidor, o arquivo, a capa e a legenda ficam em armazenamento temporário
         para entrega ao YouTube. Depois que o trabalho termina, a fila limpa os arquivos temporários.
         Quando um trabalho precisa de recuperação, os arquivos podem ficar guardados por até sete dias a partir da última atualização do trabalho.
@@ -54,7 +63,7 @@ internal static class PrivacyNotice
       """));
   }
 
-  internal static IResult Consent(HttpContext context, IAntiforgery antiforgery, bool extension)
+  internal static IResult Consent(HttpContext context, IAntiforgery antiforgery, bool extension, string invitation = "")
   {
     var token = antiforgery.GetAndStoreTokens(context);
     var encode = HtmlEncoder.Default;
@@ -63,10 +72,12 @@ internal static class PrivacyNotice
         <a href="{{PrivacyPath}}" target="_blank" rel="noopener">política de privacidade</a> antes de continuar.</p>
       <form method="post" action="/login">
         <input type="hidden" name="{{encode.Encode(token.FormFieldName)}}" value="{{encode.Encode(token.RequestToken!)}}">
+        <input type="hidden" name="invitation" value="{{encode.Encode(invitation)}}">
         <input type="hidden" name="retorno" value="{{(extension ? "extensao" : "")}}">
         <label><input type="checkbox" name="accept" value="yes" required> Li e aceito os termos de uso e a política de privacidade.</label>
         <p><button type="submit">Continuar com Google</button></p>
       </form>
+      {{(invitation.Length == 0 ? "<p><a href=\"/login?novo=1\">Usar outro convite</a></p>" : "")}}
       """);
   }
 

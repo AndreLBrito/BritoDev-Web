@@ -6,7 +6,7 @@ using Npgsql;
 
 public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config) : DelegatingHandler
 {
-  public static int Limit(IConfiguration config, string key) => config.GetValue<int?>("Budget:" + key) ?? (key == "reports" ? 2000 : key == "upload" ? 100 : 6000);
+  public static int Limit(IConfiguration config, string key) => config.GetValue<int?>("Budget:" + key) ?? (key == "reports" ? 2000 : key == "upload" ? 100 : key == "public_channel" ? 60 : 6000);
   public const string Today = "(now() AT TIME ZONE 'America/Los_Angeles')::date";
   protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
@@ -14,15 +14,23 @@ public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config) : Del
     if (uri.Host is "www.googleapis.com" or "youtubeanalytics.googleapis.com" && (request.Method != HttpMethod.Put || uri.AbsolutePath == "/youtube/v3/videos"))
     {
       var category = uri.Host.StartsWith("youtubeanalytics.") ? "reports" : uri.AbsolutePath.StartsWith("/upload/") ? "upload" : "data";
-      await using var cmd = db.CreateCommand($"""
-            INSERT INTO api_usage(day,category,calls) SELECT {Today},$1,1 WHERE $2>0
-            ON CONFLICT(day,category) DO UPDATE SET calls=api_usage.calls+1 WHERE api_usage.calls<$2 RETURNING calls
-            """);
-      cmd.Parameters.AddWithValue(category); cmd.Parameters.AddWithValue(Limit(config, category));
-      if (await cmd.ExecuteScalarAsync(ct) == null) return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      if (request.Options.TryGetValue(PublicChannelLookup.ChargesPublicBudget, out var publicLookup) && publicLookup &&
+          !await Reserve("public_channel", ct))
+        return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+      if (!await Reserve(category, ct)) return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
     }
     return await base.SendAsync(request, ct);
   }
+  private async Task<bool> Reserve(string category, CancellationToken ct)
+  {
+    await using var cmd = db.CreateCommand($"""
+        INSERT INTO api_usage(day,category,calls) SELECT {Today},$1,1 WHERE $2>0
+        ON CONFLICT(day,category) DO UPDATE SET calls=api_usage.calls+1 WHERE api_usage.calls<$2 RETURNING calls
+        """);
+    cmd.Parameters.AddWithValue(category); cmd.Parameters.AddWithValue(Limit(config, category));
+    return await cmd.ExecuteScalarAsync(ct) != null;
+  }
+
 }
 
 public sealed class Collection(IServiceScopeFactory scopes, NpgsqlDataSource db, ILogger<Collection> log) : BackgroundService

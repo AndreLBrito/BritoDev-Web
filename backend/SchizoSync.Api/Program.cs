@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
@@ -21,6 +22,8 @@ builder.Services.AddSingleton(youtubeRelease);
 var hostedOrigin = hosted ? ReadOrigin(config["Hosting:Origin"] ?? "", "Hosting:Origin") : null;
 var allowedEmails = (config["Hosting:AllowedEmails"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
+var invites = new HostedInvites(hosted, allowedEmails);
+builder.Services.AddSingleton(invites);
 var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string.IsNullOrWhiteSpace(config["Google:ClientId"]);
 var publishingEnabled = networks.Allows("YouTube") && (!hosted || config.GetValue<bool>("Hosting:EnablePublishing"));
 if (hosted)
@@ -31,7 +34,7 @@ if (hosted)
     throw new InvalidOperationException("Configure OAuth próprio, Hosting:AllowedEmails e caminhos persistentes absolutos.");
   builder.Services.Configure<ForwardedHeadersOptions>(options =>
   {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedFor;
     options.ForwardLimit = 1;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
@@ -59,6 +62,16 @@ builder.Services.AddTransient<CallBudget>();
 if (ready && builder.Configuration["Collection:Disabled"] != "true") builder.Services.AddHostedService<Collection>();
 builder.Services.AddHttpClient<GoogleClient>().AddHttpMessageHandler<CallBudget>().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddMemoryCache(); builder.Services.AddScoped<YouTubeDashboard>(); builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+  options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+  foreach (var policy in new[] { (Name: PublicChannelLookup.RateLimit, Limit: 12), (Name: "waitlist", Limit: 5), (Name: "invite", Limit: 25) })
+    options.AddPolicy(policy.Name, context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new()
+        {
+          Window = TimeSpan.FromMinutes(10), PermitLimit = policy.Limit, QueueLimit = 0
+        }));
+});
 var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
@@ -69,7 +82,7 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
       o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext, c.Properties.ExpiresUtc!.Value);
       o.Events.OnValidatePrincipal = async c =>
       {
-        if (hosted && (!allowedEmails.Contains(c.Principal?.FindFirstValue(ClaimTypes.Email) ?? "") ||
+        if (hosted && (!invites.Allows(c.Principal?.FindFirstValue(ClaimTypes.Email)) ||
             c.Principal?.FindFirstValue(PrivacyNotice.Claim) != PrivacyNotice.Version))
         {
           c.RejectPrincipal();
@@ -128,13 +141,20 @@ if (ready)
         if (!link)
         {
           var identity = await google.LoginIdentity(c.AccessToken!, ct);
-          if (hosted && (!identity.Verified || !allowedEmails.Contains(identity.Email ?? "")))
+          if (hosted && (!identity.Verified || !invites.Allows(identity.Email)))
             throw new InvalidOperationException("Conta fora da lista da homologação.");
           var subject = identity.Subject;
           if (hosted)
           {
             if (!c.Properties.Items.TryGetValue(PrivacyNotice.Claim, out var version) || version != PrivacyNotice.Version)
               throw new InvalidOperationException("Aceite da política pendente.");
+            var pilotDb = services.GetRequiredService<NpgsqlDataSource>();
+            var approved = c.Properties.Items.TryGetValue(PilotAccess.Invitation, out var invitation) && invitation != null
+                ? await PilotAccess.Redeem(pilotDb, invitation, identity.Email!, subject, ct)
+                : c.Properties.Items.TryGetValue(PilotAccess.ReturningOwner, out var ownerFromBrowser) &&
+                  ownerFromBrowser == subject && await PilotAccess.IsReturning(pilotDb, subject, identity.Email!, ct);
+            if (!approved) throw new InvalidOperationException("Convite inválido, vencido ou já utilizado.");
+            PilotAccess.TrustBrowser(c.HttpContext, subject);
             c.Identity!.AddClaim(new Claim(ClaimTypes.Email, identity.Email!));
             c.Identity.AddClaim(new Claim(PrivacyNotice.Claim, version));
           }
@@ -207,6 +227,15 @@ await app.Services.GetRequiredService<Channels>().Initialize(app.Lifetime.Applic
 await WorkspaceApi.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await YouTubeQueue.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 await BrowserExtension.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
+var database = app.Services.GetRequiredService<NpgsqlDataSource>();
+await PilotAccess.Initialize(database);
+if (args.Length == 2 && args[0] == "issue-invite")
+{
+  var email = PilotAccess.Email(args[1]);
+  if (email == null || !invites.Allows(email)) throw new InvalidOperationException("Use um e-mail válido da lista de convidados.");
+  Console.WriteLine(await PilotAccess.Issue(database, email, app.Lifetime.ApplicationStopping));
+  return;
+}
 var localPublishing = !hosted && developmentOrigin == null && config.GetValue<bool>("LocalPublishing:Enabled");
 if (localPublishing) await LocalPublishing.Initialize(app.Services.GetRequiredService<NpgsqlDataSource>());
 var diagnostics = app.Services.GetRequiredService<DiagnosticLog>();
@@ -230,7 +259,8 @@ app.Use(async (c, next) =>
   c.Response.Headers.CacheControl = "no-store";
   c.Response.Headers["Referrer-Policy"] = "no-referrer";
   c.Response.Headers["X-Frame-Options"] = "DENY";
-  var consentForm = hosted && HttpMethods.IsPost(c.Request.Method) && c.Request.Path == "/login" && c.Request.HasFormContentType;
+  var consentForm = HttpMethods.IsPost(c.Request.Method) && c.Request.HasFormContentType &&
+      ((hosted && c.Request.Path == "/login") || c.Request.Path == "/schizosync/lista-de-espera");
   if (!c.Request.IsHttps || (!HttpMethods.IsGet(c.Request.Method) && !consentForm && c.Request.Headers["X-SchizoSync"] != "1"))
   {
     c.Response.StatusCode = 403; return;
@@ -262,24 +292,45 @@ if (hosted) app.Use(async (context, next) =>
   }
   await next();
 });
+app.UseRouting();
+app.UseAuthentication();
+if (hosted) app.Use(async (context, next) =>
+{
+  if (context.User.Identity?.IsAuthenticated != true && context.GetEndpoint() == null && !PublicTools.AllowsStatic(context.Request))
+  {
+    var path = context.Request.Path;
+    if (path.StartsWithSegments("/pt-br/social-manager") || path.StartsWithSegments("/en/social-manager") ||
+        path.StartsWithSegments("/es/social-manager"))
+      context.Response.Redirect("/login");
+    else context.Response.StatusCode = StatusCodes.Status404NotFound;
+    return;
+  }
+  await next();
+});
 if (Directory.Exists(web))
 {
   var files = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(web);
-  app.UseWhen(c => c.Request.Path != "/", branch => branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files }));
-  var contentTypes = new FileExtensionContentTypeProvider();
-  contentTypes.Mappings[".yaml"] = "application/yaml";
-  app.UseStaticFiles(new StaticFileOptions { FileProvider = files, ContentTypeProvider = contentTypes });
+  app.UseWhen(c => !hosted || c.User.Identity?.IsAuthenticated == true || PublicTools.AllowsStatic(c.Request), branch =>
+  {
+    branch.UseWhen(c => c.Request.Path != "/", pages => pages.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files }));
+    var contentTypes = new FileExtensionContentTypeProvider();
+    contentTypes.Mappings[".yaml"] = "application/yaml";
+    branch.UseStaticFiles(new StaticFileOptions { FileProvider = files, ContentTypeProvider = contentTypes });
+  });
 }
-app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
-app.MapGet("/schizosync/runtime", (HttpRequest request) => Results.Ok(new { integrated = Integrated(request), networks = networks.Enabled, youtubePrivateOnly = youtubeRelease.PrivateOnly }));
+PublicChannelLookup.Map(app);
+PilotAccess.Map(app);
+PublicTools.Map(app, hosted, publishingEnabled, youtubeRelease.PrivateOnly);
+app.MapGet("/schizosync/runtime", (HttpRequest request) => Results.Ok(new { integrated = Integrated(request), networks = networks.Enabled, assistedNetworks = new[] { "YouTube", "Instagram", "Facebook", "TikTok" }, automaticYouTube = publishingEnabled, youtubePrivateOnly = youtubeRelease.PrivateOnly }));
 app.MapGet("/health", async (NpgsqlDataSource db, CancellationToken ct) =>
 {
   await using var cmd = db.CreateCommand("SELECT 1");
   await cmd.ExecuteScalarAsync(ct);
   return Results.Ok(new { status = "ok", googleConfigured = ready });
 });
-app.MapGet("/", (HttpContext c) => Results.Content(
+if (!hosted) app.MapGet("/", (HttpContext c) => Results.Content(
     "<meta charset=utf-8><title>SchizoSync API</title><h1>SchizoSync · API local</h1>" +
     (c.Request.Query.ContainsKey("error") ? "<p>Não foi possível concluir a autorização.</p>" : "") +
     (!ready ? "Configure Google:ClientSecret no User Secrets." : c.User.Identity?.IsAuthenticated == true ?
@@ -293,20 +344,30 @@ app.MapGet("/authorization-error", (string? reason) => Results.Content(
     "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
 PrivacyNotice.Map(app);
-app.MapGet("/login", (string? retorno, string? pair, HttpContext context, IAntiforgery antiforgery) =>
+app.MapGet("/login", (string? retorno, string? pair, string? novo, HttpContext context, IAntiforgery antiforgery) =>
 {
   if (!ready) return Results.StatusCode(503);
-  return hosted ? PrivacyNotice.Consent(context, antiforgery, retorno == "extensao")
-      : Results.Challenge(PrivacyNotice.Login(retorno, false, pair, localPublishing), ["login"]);
+  if (!hosted) return Results.Challenge(PrivacyNotice.Login(retorno, false, pair, localPublishing), ["login"]);
+  return novo == "1" || PilotAccess.TrustedOwner(context) == null
+      ? PilotAccess.InvitationPage(context, antiforgery, retorno)
+      : PrivacyNotice.Consent(context, antiforgery, retorno == "extensao");
 });
-if (hosted) app.MapPost("/login", async (HttpContext context, IAntiforgery antiforgery) =>
+if (hosted) app.MapPost("/login", async (HttpContext context, IAntiforgery antiforgery, NpgsqlDataSource database) =>
 {
-  if (!context.Request.HasFormContentType || !await antiforgery.IsRequestValidAsync(context))
+  if (!context.Request.HasFormContentType || context.Request.ContentLength > 4096 || !await antiforgery.IsRequestValidAsync(context))
     return Results.BadRequest();
   var form = await context.Request.ReadFormAsync(context.RequestAborted);
-  if (form["accept"] != "yes") return Results.BadRequest();
-  return Results.Challenge(PrivacyNotice.Login(form["retorno"], true), ["login"]);
-});
+  var invitation = form["invitation"].ToString().Trim();
+  var returningOwner = invitation.Length == 0 ? PilotAccess.TrustedOwner(context) : null;
+  if (returningOwner == null && !await PilotAccess.Available(database, invitation, context.RequestAborted))
+    return PilotAccess.InvitationPage(context, antiforgery, form["retorno"], rejected: true);
+  if (form["accept"] != "yes")
+    return PrivacyNotice.Consent(context, antiforgery, form["retorno"] == "extensao", invitation);
+  var challenge = PrivacyNotice.Login(form["retorno"], true);
+  if (returningOwner == null) challenge.Items[PilotAccess.Invitation] = invitation;
+  else challenge.Items[PilotAccess.ReturningOwner] = returningOwner;
+  return Results.Challenge(challenge, ["login"]);
+}).RequireRateLimiting("invite");
 app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
 {
   if (!ready) return Results.StatusCode(503);

@@ -13,6 +13,8 @@ services:
       Extension__Enabled: ${SCHIZOSYNC_ENABLE_EXTENSION:-false}
       Hosting__YouTubePublicApproved: ${SCHIZOSYNC_YOUTUBE_PUBLIC_APPROVED:-false}
       Hosting__EnablePublishing: ${SCHIZOSYNC_ENABLE_PUBLISHING:-false}
+      Google__PublicApiKey: ${SCHIZOSYNC_YOUTUBE_PUBLIC_API_KEY:-}
+      Budget__public_channel: ${SCHIZOSYNC_PUBLIC_LOOKUPS_PER_DAY:-60}
       Google__ClientId: ${SCHIZOSYNC_GOOGLE_CLIENT_ID:?Configure o OAuth da homologação}
       Google__ClientSecret: ${SCHIZOSYNC_GOOGLE_CLIENT_SECRET:?Configure o OAuth da homologação}
       ConnectionStrings__Database: Host=db;Database=schizosync;Username=schizosync;Password=${SCHIZOSYNC_DB_PASSWORD:?Configure a senha}

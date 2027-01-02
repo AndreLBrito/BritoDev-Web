@@ -59,6 +59,7 @@ public class OAuthTests
     public bool PromoteProbe;
     public bool RejectNextReport;
     public int Renewals;
+    public int PublicLookups;
     public DateTimeOffset? ReceiptSchedule;
     public bool ReceiptPublic;
     public bool MockQueueSchedule;
@@ -117,6 +118,22 @@ public class OAuthTests
         }
         if (request.RequestUri.AbsolutePath.EndsWith("captions")) Assert.Contains(ReceiptSchedule == null ? "video1" : ReceiptVideo, await request.Content!.ReadAsStringAsync(cancellationToken));
         return new(HttpStatusCode.OK);
+      }
+      if (request.Headers.TryGetValues("X-Goog-Api-Key", out var apiKey))
+      {
+        Assert.Equal("fixture-public-key", Assert.Single(apiKey));
+        Assert.Null(request.Headers.Authorization);
+        Assert.Equal("www.googleapis.com", request.RequestUri.Host);
+        Assert.Equal("/youtube/v3/channels", request.RequestUri.AbsolutePath);
+        var handle = QueryHelpers.ParseQuery(request.RequestUri.Query)["forHandle"].ToString();
+        Interlocked.Increment(ref PublicLookups);
+        if (handle == "@inexistente") return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = Array.Empty<object>() }) };
+        Assert.Contains(handle, new[] { "@criador", "@oculto" });
+        return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new
+        {
+          id = "UC" + new string('q', 22), snippet = new { title = "Canal de exemplo" },
+          statistics = new { viewCount = "1234", videoCount = "7", subscriberCount = "0", hiddenSubscriberCount = handle == "@oculto" }
+        } } }) };
       }
       Assert.Equal("test-access", request.Headers.Authorization?.Parameter);
       var reportQuery = QueryHelpers.ParseQuery(request.RequestUri.Query);
@@ -183,24 +200,38 @@ public class OAuthTests
     }
   }
 
-  private static async Task<HttpResponseMessage> HostedConsent(HttpClient client, bool accept = true)
+  private static string FormToken(string html)
   {
-    using var page = await client.GetAsync("/login");
-    Assert.Equal(HttpStatusCode.OK, page.StatusCode);
-    var html = await page.Content.ReadAsStringAsync();
     var token = System.Text.RegularExpressions.Regex.Match(html, @"name=""__RequestVerificationToken"" value=""([^""]+)""").Groups[1].Value;
     Assert.NotEmpty(token);
-    using var form = new FormUrlEncodedContent(new Dictionary<string, string>
-    {
-      ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token),
-      ["accept"] = accept ? "yes" : ""
-    });
-    return await client.PostAsync("/login", form);
+    return WebUtility.HtmlDecode(token);
   }
 
-  private static async Task<string?> Authorize(HttpClient client, string path, string scheme, bool hostedConsent = false)
+  private static async Task<HttpResponseMessage> HostedConsent(HttpClient client, string code, bool accept = true)
   {
-    using var start = hostedConsent ? await HostedConsent(client) : await client.GetAsync(path);
+    var entry = await client.GetStringAsync("/login");
+    Assert.DoesNotContain("Continuar com Google", entry);
+    using var inviteForm = new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+      ["__RequestVerificationToken"] = FormToken(entry), ["invitation"] = code
+    });
+    var consent = await client.PostAsync("/login", inviteForm);
+    if (!accept) return consent;
+    using (consent)
+    {
+      var html = await consent.Content.ReadAsStringAsync();
+      Assert.Contains("Continuar com Google", html);
+      using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+      {
+        ["__RequestVerificationToken"] = FormToken(html), ["invitation"] = code, ["accept"] = "yes"
+      });
+      return await client.PostAsync("/login", form);
+    }
+  }
+
+  private static async Task<string?> Authorize(HttpClient client, string path, string scheme, string? hostedInvitation = null)
+  {
+    using var start = hostedInvitation is null ? await client.GetAsync(path) : await HostedConsent(client, hostedInvitation);
     Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
     var query = QueryHelpers.ParseQuery(start.Headers.Location!.Query);
     Assert.Equal("S256", query["code_challenge_method"]);
@@ -219,6 +250,10 @@ public class OAuthTests
   {
     const string origin = "https://pilot.example.test";
     using var media = new MediaFixture();
+    var panelFolder = Directory.CreateDirectory(Path.Combine(media.Root, "pt-br", "social-manager"));
+    File.WriteAllText(Path.Combine(panelFolder.FullName, "index.html"), "<!doctype html><title>Painel privado de teste</title>");
+    Directory.CreateDirectory(Path.Combine(media.Root, "internal"));
+    File.WriteAllText(Path.Combine(media.Root, "internal", "private.js"), "/* private bundle fixture */");
     var google = new FakeGoogle { Email = "first@example.test", Verified = false };
     using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
@@ -227,6 +262,8 @@ public class OAuthTests
       builder.UseSetting("AllowedHosts", "pilot.example.test");
       builder.UseSetting("Hosting:AllowedEmails", "first@example.test,second@example.test");
       builder.UseSetting("Hosting:WebRoot", media.Root);
+      builder.UseSetting("Google:PublicApiKey", "fixture-public-key");
+      builder.UseSetting("Budget:public_channel", "3");
       builder.UseSetting("PublishingQueue:Path", Path.Combine(media.Root, "queue"));
       builder.UseSetting("DataProtection:KeyDirectory", Path.Combine(media.Root, "keys"));
       builder.UseSetting("Collection:Disabled", "true");
@@ -241,19 +278,69 @@ public class OAuthTests
     HttpClient Browser(string host = origin) => factory.CreateClient(new()
     { BaseAddress = new Uri(host), AllowAutoRedirect = false });
     using var first = Browser();
+    using var guest = Browser();
+    using var entry = await guest.GetAsync("/pt-br/social-manager/");
+    Assert.Equal(HttpStatusCode.Redirect, entry.StatusCode);
+    Assert.Equal("/login", entry.Headers.Location?.ToString());
+    Assert.Equal(HttpStatusCode.Redirect, (await guest.GetAsync("/pt-br/social-manager/index.html")).StatusCode);
+    Assert.Equal(HttpStatusCode.NotFound, (await guest.GetAsync("/internal/private.js")).StatusCode);
+    Assert.Contains("Painel privado de teste", await guest.GetStringAsync("/pt-br/social-manager/?modo=local"));
+    Assert.Equal(HttpStatusCode.Unauthorized, (await guest.GetAsync("/api/workspace")).StatusCode);
+    Assert.Contains("/schizosync/canais", await guest.GetStringAsync("/"));
+    Assert.Contains("Consultar canal", await guest.GetStringAsync("/schizosync/canais"));
+    guest.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    const string lookup = "/schizosync/canais/consulta";
+    Assert.Equal(HttpStatusCode.BadRequest, (await guest.PostAsJsonAsync(lookup, new { handle = "@criador", accepted = false })).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await guest.PostAsJsonAsync(lookup, new { handle = "https://example.test/channel", accepted = true })).StatusCode);
+    Assert.Equal(0, google.PublicLookups);
+    async Task<JsonElement> Lookup(string handle)
+    {
+      using var response = await guest.PostAsJsonAsync(lookup, new { handle, accepted = true });
+      Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+      Assert.False(response.Headers.Contains("Set-Cookie"));
+      return await response.Content.ReadFromJsonAsync<JsonElement>();
+    }
+    Assert.Contains("Segundo canal", await guest.GetStringAsync("/schizosync/canais"));
+    Assert.Contains("Economia estimada", await guest.GetStringAsync("/schizosync/tempo"));
+    Assert.Contains("BEGIN:VCALENDAR", await guest.GetStringAsync("/schizosync/calendario"));
+    Assert.Contains("Em homologação", await guest.GetStringAsync("/schizosync/estado"));
+    var creator = await Lookup("@criador");
+    Assert.Equal(1234, creator.GetProperty("views").GetInt64());
+    Assert.Equal(7, creator.GetProperty("videos").GetInt64());
+    Assert.Equal(0, creator.GetProperty("subscribers").GetInt64());
+    Assert.Equal("https://www.youtube.com/channel/UC" + new string('q', 22), creator.GetProperty("url").GetString());
+    Assert.Equal(1234, (await Lookup("CRIADOR")).GetProperty("views").GetInt64());
+    Assert.Equal(1, google.PublicLookups);
+    Assert.Equal(JsonValueKind.Null, (await Lookup("@oculto")).GetProperty("subscribers").ValueKind);
+    Assert.Equal(HttpStatusCode.NotFound, (await guest.PostAsJsonAsync(lookup, new { handle = "@inexistente", accepted = true })).StatusCode);
+    Assert.Equal(HttpStatusCode.TooManyRequests, (await guest.PostAsJsonAsync(lookup, new { handle = "@sobrecota", accepted = true })).StatusCode);
+    Assert.Equal(3, google.PublicLookups);
     using var publicNotice = await first.GetAsync("/schizosync/privacidade");
     Assert.Equal(HttpStatusCode.OK, publicNotice.StatusCode);
     Assert.Contains("https://policies.google.com/privacy", await publicNotice.Content.ReadAsStringAsync());
     Assert.Contains("https://www.youtube.com/t/terms", await first.GetStringAsync("/schizosync/termos"));
     using var withoutToken = new FormUrlEncodedContent(new Dictionary<string, string> { ["accept"] = "yes" });
     Assert.Equal(HttpStatusCode.BadRequest, (await first.PostAsync("/login", withoutToken)).StatusCode);
-    Assert.Equal(HttpStatusCode.BadRequest, (await HostedConsent(first, false)).StatusCode);
-    using var invited = await HostedConsent(first);
+    var store = factory.Services.GetRequiredService<NpgsqlDataSource>();
+    async Task<string> Issue(string email)
+    {
+      var code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
+      await using var cmd = store.CreateCommand("INSERT INTO pilot_invites(code_hash,email) VALUES($1,$2)");
+      cmd.Parameters.AddWithValue(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
+      cmd.Parameters.AddWithValue(email);
+      await cmd.ExecuteNonQueryAsync();
+      return code;
+    }
+    var firstCode = await Issue("first@example.test");
+    var secondCode = await Issue("second@example.test");
+    using var invalid = await HostedConsent(first, "invalid", accept: false);
+    Assert.DoesNotContain("Continuar com Google", await invalid.Content.ReadAsStringAsync());
+    using var invited = await HostedConsent(first, firstCode);
     var query = QueryHelpers.ParseQuery(invited.Headers.Location!.Query);
     Assert.Contains("email", query["scope"].ToString());
     async Task Reject(HttpClient browser)
     {
-      using var start = await HostedConsent(browser);
+      using var start = await HostedConsent(browser, firstCode);
       var state = QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
       using var rejected = await browser.GetAsync(QueryHelpers.AddQueryString("/oauth/login?code=test", "state", state));
       Assert.Equal("/?error=oauth", rejected.Headers.Location?.ToString());
@@ -264,14 +351,30 @@ public class OAuthTests
     google.Email = "outside@example.test";
     await Reject(first);
     google.Email = "FIRST@example.test";
-    var invitedCookie = await Authorize(first, "/login", "login", hostedConsent: true);
+    var invitedCookie = await Authorize(first, "/login", "login", hostedInvitation: firstCode);
     Assert.NotNull(invitedCookie);
+    var returning = await first.GetStringAsync("/login");
+    Assert.Contains("Continuar com Google", returning);
+    Assert.DoesNotContain("Continuar com Google", await first.GetStringAsync("/login?novo=1"));
+    using var returnForm = new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+      ["__RequestVerificationToken"] = FormToken(returning), ["accept"] = "yes"
+    });
+    using var returnStart = await first.PostAsync("/login", returnForm);
+    Assert.Equal(HttpStatusCode.Redirect, returnStart.StatusCode);
+    var returnState = QueryHelpers.ParseQuery(returnStart.Headers.Location!.Query)["state"].ToString();
+    using var returned = await first.GetAsync(QueryHelpers.AddQueryString("/oauth/login?code=test", "state", returnState));
+    Assert.Equal("/pt-br/social-manager/#youtube", returned.Headers.Location?.ToString());
+    using var reused = await HostedConsent(guest, firstCode, accept: false);
+    Assert.DoesNotContain("Continuar com Google", await reused.Content.ReadAsStringAsync());
+    Assert.Contains("Painel privado de teste", await first.GetStringAsync("/pt-br/social-manager/"));
+    Assert.Contains("private bundle fixture", await first.GetStringAsync("/internal/private.js"));
     await using (var acceptance = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
         SELECT privacy_policy_version FROM sessions WHERE owner_id=$1
         """))
     {
       acceptance.Parameters.AddWithValue(google.Owner);
-      Assert.Equal("2027-01-02", await acceptance.ExecuteScalarAsync());
+      Assert.Equal("2027-01-02.3", await acceptance.ExecuteScalarAsync());
     }
     var row = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
     row["data"] = new JsonObject
@@ -288,10 +391,35 @@ public class OAuthTests
     Assert.True(hostedRuntime.GetProperty("youtubePrivateOnly").GetBoolean());
     Assert.Equal(HttpStatusCode.Forbidden, (await first.PostAsync("/api/extension/code", null)).StatusCode);
 
+    const string waitlist = "/schizosync/lista-de-espera";
+    async Task<(string Html, string Code)> JoinWaitlist(string email, string reference = "")
+    {
+      var page = await guest.GetStringAsync(waitlist);
+      using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+      {
+        ["__RequestVerificationToken"] = FormToken(page), ["email"] = email, ["accept"] = "yes", ["refcode"] = reference
+      });
+      using var response = await guest.PostAsync(waitlist, form);
+      Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+      var html = await response.Content.ReadAsStringAsync();
+      var code = System.Text.RegularExpressions.Regex.Match(html, @"refcode=([A-Za-z0-9_-]{22})").Groups[1].Value;
+      return (html, code);
+    }
+    await JoinWaitlist("earlier@example.test");
+    var referrer = await JoinWaitlist("referrer@example.test");
+    Assert.Contains("<strong>2</strong>", referrer.Html);
+    Assert.NotEmpty(referrer.Code);
+    var referred = await JoinWaitlist("second@example.test", referrer.Code);
+    Assert.Contains("<strong>3</strong>", referred.Html);
+    Assert.Empty((await JoinWaitlist("referrer@example.test")).Code);
+    var positionPath = waitlist + "/posicao?code=" + referrer.Code;
+    Assert.Contains("<strong>2</strong>", await guest.GetStringAsync(positionPath));
+
     using var second = Browser();
     google.Owner = Guid.NewGuid().ToString();
     google.Email = "second@example.test";
-    await Authorize(second, "/login", "login", hostedConsent: true);
+    await Authorize(second, "/login", "login", hostedInvitation: secondCode);
+    Assert.Contains("<strong>1</strong>", await guest.GetStringAsync(positionPath));
     Assert.DoesNotContain("fixture-first-account", await second.GetStringAsync("/api/workspace"));
     Assert.Equal("[]", await second.GetStringAsync("/api/youtube/jobs/"));
     second.DefaultRequestHeaders.Add("X-SchizoSync", "1");
