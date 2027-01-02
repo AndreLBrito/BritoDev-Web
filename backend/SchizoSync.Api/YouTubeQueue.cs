@@ -78,7 +78,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         ELSE j.state END,j.publish_at,COALESCE(j.video_id,p.video_id),j.updated,
         COALESCE(j.payload->'srt' <> 'null'::jsonb,false),
         (j.publish_at IS NOT NULL),j.timezone,
-        (p.post IS NULL AND j.state IN ('queued','permission_required','late')) OR
+        (p.post IS NULL AND j.state IN ('queued','permission_required','late','approval_required')) OR
           (j.state='sent' AND j.video_id IS NOT NULL AND j.publish_at>now()+interval '2 minutes')
       FROM youtube_jobs j LEFT JOIN publications p ON
         (p.owner_id,p.channel_id,p.post)=(j.owner_id,j.channel_id,j.post)
@@ -100,7 +100,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
   }
 
   private static async Task<IResult> Stage(HttpContext context, YouTubeQueue queue, NpgsqlDataSource db,
-      PublishingAccess access, DiagnosticLog log, CancellationToken ct)
+      PublishingAccess access, DiagnosticLog log, YouTubeReleasePolicy release, CancellationToken ct)
   {
     var request = context.Request;
     if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
@@ -119,6 +119,8 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
       if (section == null || Name(section) != "metadata") return Results.BadRequest();
       var input = await JsonSerializer.DeserializeAsync<Input>(section.Body, PublicationWorkspace.Json, ct);
       if (input == null || !Valid(input, out var title, out var publishAt)) return Results.BadRequest();
+      if (release.PrivateOnly && !YouTubeReleasePolicy.IsPrivateUpload(input.Metadata.GetProperty("status")))
+        return YouTubeReleasePolicy.ApprovalRequired();
       if (!await PublicationWorkspace.HasBoundDestination(owner, input.Channel, input.Profile, input.Target, db, ct))
         return Results.Conflict(new { code = "destination_unavailable" });
       // Serialize requests touching the same publication without holding a transaction during the upload.
@@ -223,9 +225,10 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         System.Globalization.DateTimeStyles.None, out _);
 
   private static async Task<IResult> ChangeSchedule(Guid job, Schedule request, ClaimsPrincipal user, NpgsqlDataSource db,
-      YouTubeQueue queue, PublishingAccess access, GoogleClient google, CancellationToken ct)
+      YouTubeQueue queue, PublishingAccess access, GoogleClient google, YouTubeReleasePolicy release, CancellationToken ct)
   {
     var at = request.PublishAt;
+    if (release.PrivateOnly && at.HasValue) return YouTubeReleasePolicy.ApprovalRequired();
     if (at.HasValue && (!ValidDate(request.Date) || at <= DateTimeOffset.UtcNow.AddMinutes(1) || at > DateTimeOffset.UtcNow.AddDays(90)))
       return Results.BadRequest();
     await using var sql = db.CreateCommand("""
@@ -233,7 +236,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         available_at=COALESCE(GREATEST(now(),$3-interval '30 minutes'),now()),
         state=CASE WHEN $3 IS NULL THEN 'cancelled' ELSE 'queued' END,
         payload=CASE WHEN $3 IS NULL THEN NULL ELSE jsonb_set(payload,'{input,date}',to_jsonb($4::text)) END
-      WHERE id=$1 AND owner_id=$2 AND state IN ('queued','permission_required','late')
+      WHERE id=$1 AND owner_id=$2 AND state IN ('queued','permission_required','late','approval_required')
         AND ($3 IS NULL OR publish_at IS NOT NULL)
         AND NOT EXISTS(SELECT 1 FROM publications p WHERE (p.owner_id,p.channel_id,p.post)=(j.owner_id,j.channel_id,j.post))
       """);
@@ -246,13 +249,14 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
     return Results.NoContent();
   }
 
-  private static async Task<IResult> Resume(Guid job, ClaimsPrincipal user, NpgsqlDataSource db, CancellationToken ct)
+  private static async Task<IResult> Resume(Guid job, ClaimsPrincipal user, NpgsqlDataSource db, YouTubeReleasePolicy release, CancellationToken ct)
   {
     await using var sql = db.CreateCommand("""
       UPDATE youtube_jobs SET state='queued',tries=0,available_at=now(),updated=now()
-      WHERE id=$1 AND owner_id=$2 AND state IN ('permission_required','failed') AND payload IS NOT NULL
+      WHERE id=$1 AND owner_id=$2 AND (state IN ('permission_required','failed') OR (state='approval_required' AND NOT $3)) AND payload IS NOT NULL
       """);
     sql.Parameters.AddWithValue(job); sql.Parameters.AddWithValue(WorkspaceApi.Owner(user));
+    sql.Parameters.AddWithValue(release.PrivateOnly);
     return await sql.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Results.Conflict();
   }
 }

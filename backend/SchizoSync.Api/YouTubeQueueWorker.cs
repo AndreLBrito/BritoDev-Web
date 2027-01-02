@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
 
-internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue, IServiceScopeFactory scopes,
+internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue, IServiceScopeFactory scopes, YouTubeReleasePolicy release,
     DiagnosticLog diagnostics, ILogger<YouTubeQueueWorker> logger) : BackgroundService
 {
   private sealed record Job(Guid Id, string Owner, string Channel, Guid Post, DateTime? PublishAt,
@@ -36,7 +36,7 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
     if (await guard.ExecuteScalarAsync(ct) is not true) return;
     await using (var clean = new NpgsqlCommand("""
       UPDATE youtube_jobs SET payload=NULL,state=CASE WHEN state='sent' THEN state ELSE 'expired' END,updated=now()
-      WHERE payload IS NOT NULL AND state IN ('sent','cancelled','late','failed','unconfirmed','permission_required','destination_unavailable')
+      WHERE payload IS NOT NULL AND state IN ('sent','cancelled','late','failed','unconfirmed','permission_required','destination_unavailable','approval_required')
         AND (state IN ('sent','cancelled') OR updated<now()-interval '7 days')
       RETURNING id
       """, connection))
@@ -88,13 +88,15 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
     var protection = services.GetRequiredService<IDataProtectionProvider>();
     var cache = services.GetRequiredService<IMemoryCache>();
     var input = job.Payload.Input;
+    if (release.PrivateOnly && !YouTubeReleasePolicy.IsPrivateUpload(input.Metadata.GetProperty("status")))
+      return "approval_required";
     var folder = queue.Folder(job.Id);
     var video = job.VideoId;
     if (!await PublicationWorkspace.HasBoundDestination(owner, channel, input.Profile, input.Target, db, ct)) return "destination_unavailable";
     if (await access.Token(owner, channel, job.Payload.Srt != null || job.PublishAt.HasValue, ct) == null) return "permission_required";
 
     Task<IResult> Send(string action, Publishing.UploadRequest request) =>
-      Publishing.SendForOwner(owner, channel, post, action, request with { QueueTransfer = true }, google, channels, db, access, cache, protection, diagnostics, ct);
+      Publishing.SendForOwner(owner, channel, post, action, request with { QueueTransfer = true, PrivateOnly = release.PrivateOnly }, google, channels, db, access, cache, protection, diagnostics, ct);
 
     if (video == null)
     {

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 using System.Net.Mail;
@@ -12,12 +13,16 @@ using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
-var hosted = !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing");
+var hosted = PrivacyNotice.Required(builder.Environment);
+var networks = new NetworkAvailability(hosted, config["Hosting:EnabledNetworks"]);
+builder.Services.AddSingleton(networks);
+var youtubeRelease = new YouTubeReleasePolicy(hosted && !config.GetValue<bool>("Hosting:YouTubePublicApproved"));
+builder.Services.AddSingleton(youtubeRelease);
 var hostedOrigin = hosted ? ReadOrigin(config["Hosting:Origin"] ?? "", "Hosting:Origin") : null;
 var allowedEmails = (config["Hosting:AllowedEmails"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     .ToHashSet(StringComparer.OrdinalIgnoreCase);
 var ready = !string.IsNullOrWhiteSpace(config["Google:ClientSecret"]) && !string.IsNullOrWhiteSpace(config["Google:ClientId"]);
-var publishingEnabled = !hosted || config.GetValue<bool>("Hosting:EnablePublishing");
+var publishingEnabled = networks.Allows("YouTube") && (!hosted || config.GetValue<bool>("Hosting:EnablePublishing"));
 if (hosted)
 {
   if (!ready || allowedEmails.Count == 0 || allowedEmails.Any(email => !MailAddress.TryCreate(email, out var address) || address.Address != email) ||
@@ -42,6 +47,12 @@ builder.Services.AddSingleton<YouTubeQueue>();
 if (ready && publishingEnabled) builder.Services.AddHostedService<YouTubeQueueWorker>();
 if (ready)
   builder.Services.AddHostedService<LocalPublicationRecovery>();
+builder.Services.AddAntiforgery(options =>
+{
+  options.Cookie.Name = "__Host-SchizoSync-Consent";
+  options.Cookie.Path = "/";
+  options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 builder.Services.AddScoped<PublishingAccess>();
 builder.Services.AddSingleton<DiagnosticLog>();
 builder.Services.AddTransient<CallBudget>();
@@ -58,7 +69,8 @@ var auth = builder.Services.AddAuthentication(CookieAuthenticationDefaults.Authe
       o.Events.OnSigningIn = c => WorkspaceApi.Register(c.Principal!, c.HttpContext, c.Properties.ExpiresUtc!.Value);
       o.Events.OnValidatePrincipal = async c =>
       {
-        if (hosted && !allowedEmails.Contains(c.Principal?.FindFirstValue(ClaimTypes.Email) ?? ""))
+        if (hosted && (!allowedEmails.Contains(c.Principal?.FindFirstValue(ClaimTypes.Email) ?? "") ||
+            c.Principal?.FindFirstValue(PrivacyNotice.Claim) != PrivacyNotice.Version))
         {
           c.RejectPrincipal();
           await c.HttpContext.SignOutAsync();
@@ -119,7 +131,13 @@ if (ready)
           if (hosted && (!identity.Verified || !allowedEmails.Contains(identity.Email ?? "")))
             throw new InvalidOperationException("Conta fora da lista da homologação.");
           var subject = identity.Subject;
-          if (hosted) c.Identity!.AddClaim(new Claim(ClaimTypes.Email, identity.Email!));
+          if (hosted)
+          {
+            if (!c.Properties.Items.TryGetValue(PrivacyNotice.Claim, out var version) || version != PrivacyNotice.Version)
+              throw new InvalidOperationException("Aceite da política pendente.");
+            c.Identity!.AddClaim(new Claim(ClaimTypes.Email, identity.Email!));
+            c.Identity.AddClaim(new Claim(PrivacyNotice.Claim, version));
+          }
           c.Identity!.AddClaim(new Claim(ClaimTypes.NameIdentifier, subject));
           c.Properties.IsPersistent = true;
           return;
@@ -212,7 +230,8 @@ app.Use(async (c, next) =>
   c.Response.Headers.CacheControl = "no-store";
   c.Response.Headers["Referrer-Policy"] = "no-referrer";
   c.Response.Headers["X-Frame-Options"] = "DENY";
-  if (!c.Request.IsHttps || (!HttpMethods.IsGet(c.Request.Method) && c.Request.Headers["X-SchizoSync"] != "1"))
+  var consentForm = hosted && HttpMethods.IsPost(c.Request.Method) && c.Request.Path == "/login" && c.Request.HasFormContentType;
+  if (!c.Request.IsHttps || (!HttpMethods.IsGet(c.Request.Method) && !consentForm && c.Request.Headers["X-SchizoSync"] != "1"))
   {
     c.Response.StatusCode = 403; return;
   }
@@ -253,7 +272,7 @@ if (Directory.Exists(web))
 }
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapGet("/schizosync/runtime", (HttpRequest request) => Results.Ok(new { integrated = Integrated(request) }));
+app.MapGet("/schizosync/runtime", (HttpRequest request) => Results.Ok(new { integrated = Integrated(request), networks = networks.Enabled, youtubePrivateOnly = youtubeRelease.PrivateOnly }));
 app.MapGet("/health", async (NpgsqlDataSource db, CancellationToken ct) =>
 {
   await using var cmd = db.CreateCommand("SELECT 1");
@@ -273,17 +292,21 @@ app.MapGet("/authorization-error", (string? reason) => Results.Content(
     "</p><a href='/pt-br/social-manager/#youtube'>Voltar ao painel</a><script>if(window.opener){window.opener.postMessage('schizo-denied',location.origin);window.close()}</script>",
     "text/html"));
 app.MapGet("/authorized", () => Results.Content("<meta charset=utf-8>Autorizado. Pode fechar esta janela.<script>window.opener?.postMessage('schizo-authorized',location.origin);window.close()</script>", "text/html")).RequireAuthorization();
-app.MapGet("/login", (string? retorno, string? pair) => ready ? Results.Challenge(new AuthenticationProperties
+PrivacyNotice.Map(app);
+app.MapGet("/login", (string? retorno, string? pair, HttpContext context, IAntiforgery antiforgery) =>
 {
-  RedirectUri = retorno switch
-  {
-    "extensao" => "/extensao/vincular",
-    "publicacao-local" when localPublishing => pair == null
-      ? "/local-publish/authorize"
-      : QueryHelpers.AddQueryString("/local-publish/authorize", "pair", pair),
-    _ => "/pt-br/social-manager/#youtube"
-  }
-}, ["login"]) : Results.StatusCode(503));
+  if (!ready) return Results.StatusCode(503);
+  return hosted ? PrivacyNotice.Consent(context, antiforgery, retorno == "extensao")
+      : Results.Challenge(PrivacyNotice.Login(retorno, false, pair, localPublishing), ["login"]);
+});
+if (hosted) app.MapPost("/login", async (HttpContext context, IAntiforgery antiforgery) =>
+{
+  if (!context.Request.HasFormContentType || !await antiforgery.IsRequestValidAsync(context))
+    return Results.BadRequest();
+  var form = await context.Request.ReadFormAsync(context.RequestAborted);
+  if (form["accept"] != "yes") return Results.BadRequest();
+  return Results.Challenge(PrivacyNotice.Login(form["retorno"], true), ["login"]);
+});
 app.MapGet("/connect", async (string? channel, ClaimsPrincipal user, Channels channels, CancellationToken ct) =>
 {
   if (!ready) return Results.StatusCode(503);

@@ -34,7 +34,7 @@ public static class Publishing
   internal sealed record UploadRequest(string Method, Stream Body, long? Length, string? Type,
       string? Range = null, long? VideoLength = null, string? VideoType = null,
       string? VideoId = null, string? Language = null, bool LocalReceipt = false,
-      Action<string>? PartialRange = null, bool Partial202 = false, string? Trace = null, bool QueueTransfer = false);
+      Action<string>? PartialRange = null, bool Partial202 = false, string? Trace = null, bool QueueTransfer = false, bool PrivateOnly = false);
 
   internal static Task<IResult> Send(string id, Guid post, string actionName, HttpContext context,
       GoogleClient google, Channels channels, NpgsqlDataSource db, PublishingAccess access, IMemoryCache cache,
@@ -46,7 +46,8 @@ public static class Publishing
             long.TryParse(request.Headers["X-Upload-Content-Length"], out var length) ? length : null,
             request.Headers["X-Upload-Content-Type"], request.Query["videoId"], request.Query["language"],
             context.User.Identity?.AuthenticationType == "LocalPublish", range => context.Response.Headers.Range = range,
-            request.Headers["X-SchizoSync-Upload-Flow"] == "partial-202", context.TraceIdentifier),
+            request.Headers["X-SchizoSync-Upload-Flow"] == "partial-202", context.TraceIdentifier,
+            PrivateOnly: context.RequestServices.GetRequiredService<YouTubeReleasePolicy>().PrivateOnly),
         google, channels, db, access, cache, protection, log, ct);
   }
 
@@ -85,8 +86,9 @@ public static class Publishing
     else if (chunk)
     {
       transfer = Guid.Parse(actionName);
-      await using var destination = Command("SELECT destination FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$4 AND video_id IS NULL");
+      await using var destination = Command("SELECT destination FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$4 AND video_id IS NULL AND (NOT $5 OR private_upload)");
       destination.Parameters.AddWithValue(transfer);
+      destination.Parameters.AddWithValue(request.PrivateOnly);
       if (await destination.ExecuteScalarAsync(ct) is not string encrypted) return Results.NotFound();
       url = protector.Unprotect(encrypted);
     }
@@ -107,6 +109,8 @@ public static class Publishing
           !body.TryGetProperty("status", out var status) || !status.TryGetProperty("privacyStatus", out var privacy) ||
           privacy.GetString() is not ("public" or "private" or "unlisted")) return Results.BadRequest();
       if (status.TryGetProperty("publishAt", out var at) && (privacy.GetString() != "private" || !at.TryGetDateTimeOffset(out var scheduled) || scheduled <= DateTimeOffset.UtcNow)) return Results.BadRequest();
+      var privateUpload = YouTubeReleasePolicy.IsPrivateUpload(status);
+      if (request.PrivateOnly && !privateUpload) return YouTubeReleasePolicy.ApprovalRequired();
       PublicationWorkspace.Receipt? receipt = null;
       if (request.LocalReceipt)
       {
@@ -125,8 +129,8 @@ public static class Publishing
       message.Headers.Add("X-Upload-Content-Type", request.VideoType);
       message.Headers.Add("X-Upload-Content-Length", bytes.ToString(System.Globalization.CultureInfo.InvariantCulture));
       await using var reserve = Command("""
-          INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title,workspace_receipt,workspace_next_check_at)
-          SELECT $1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 IS NOT NULL THEN now()+interval '2 minutes' END
+          INSERT INTO publications(owner_id,channel_id,post,transfer,total_bytes,title,workspace_receipt,workspace_next_check_at,private_upload)
+          SELECT $1,$2,$3,$4,$5,$6,$7,CASE WHEN $7 IS NOT NULL THEN now()+interval '2 minutes' END,$9
           WHERE $8 OR NOT EXISTS (SELECT 1 FROM youtube_jobs WHERE owner_id=$1 AND channel_id=$2 AND post=$3)
           ON CONFLICT DO NOTHING
           """);
@@ -136,6 +140,7 @@ public static class Publishing
       reserve.Parameters.AddWithValue(NpgsqlDbType.Jsonb,
         receipt == null ? DBNull.Value : (object)JsonSerializer.Serialize(receipt, PublicationWorkspace.Json));
       reserve.Parameters.AddWithValue(request.QueueTransfer);
+      reserve.Parameters.AddWithValue(privateUpload);
       if (await reserve.ExecuteNonQueryAsync(ct) != 1) return Results.Conflict();
     }
     else

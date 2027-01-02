@@ -9,6 +9,9 @@ services:
       AllowedHosts: ${SCHIZOSYNC_HOST:?Configure o host de homologação}
       Hosting__Origin: https://${SCHIZOSYNC_HOST}
       Hosting__AllowedEmails: ${SCHIZOSYNC_ALLOWED_EMAILS:?Configure os convidados}
+      Hosting__EnabledNetworks: ${SCHIZOSYNC_ENABLED_NETWORKS:-YouTube}
+      Extension__Enabled: ${SCHIZOSYNC_ENABLE_EXTENSION:-false}
+      Hosting__YouTubePublicApproved: ${SCHIZOSYNC_YOUTUBE_PUBLIC_APPROVED:-false}
       Hosting__EnablePublishing: ${SCHIZOSYNC_ENABLE_PUBLISHING:-false}
       Google__ClientId: ${SCHIZOSYNC_GOOGLE_CLIENT_ID:?Configure o OAuth da homologação}
       Google__ClientSecret: ${SCHIZOSYNC_GOOGLE_CLIENT_SECRET:?Configure o OAuth da homologação}

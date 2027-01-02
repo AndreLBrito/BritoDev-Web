@@ -17,6 +17,7 @@ public static class WorkspaceApi
         CREATE TABLE IF NOT EXISTS sessions(
             id uuid PRIMARY KEY, owner_id text NOT NULL, agent text NOT NULL, seen timestamptz NOT NULL DEFAULT now(),
             expires timestamptz NOT NULL);
+        ALTER TABLE sessions ADD COLUMN IF NOT EXISTS privacy_policy_version text;
         CREATE TABLE IF NOT EXISTS measurements(
             owner_id text NOT NULL, channel_id text NOT NULL, video text NOT NULL, sampled timestamptz NOT NULL,
             views bigint, subs bigint, likes bigint, comments bigint,
@@ -32,6 +33,7 @@ public static class WorkspaceApi
             PRIMARY KEY(owner_id,channel_id,post),
             FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS total_bytes bigint;
+        ALTER TABLE publications ADD COLUMN IF NOT EXISTS private_upload boolean NOT NULL DEFAULT false;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS title text;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_registered boolean NOT NULL DEFAULT false;
         ALTER TABLE publications ADD COLUMN IF NOT EXISTS workspace_receipt jsonb;
@@ -55,12 +57,13 @@ public static class WorkspaceApi
     var id = Guid.NewGuid();
     var agent = ctx.Request.Headers.UserAgent.ToString();
     await using var cmd = ctx.RequestServices.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
-        INSERT INTO sessions(id,owner_id,agent,expires) VALUES($1,$2,$3,$4)
+        INSERT INTO sessions(id,owner_id,agent,expires,privacy_policy_version) VALUES($1,$2,$3,$4,$5)
         """);
     cmd.Parameters.AddWithValue(id);
     cmd.Parameters.AddWithValue(Owner(user));
     cmd.Parameters.AddWithValue(agent[..Math.Min(agent.Length, 200)]);
     cmd.Parameters.AddWithValue(expires.UtcDateTime);
+    cmd.Parameters.AddWithValue(NpgsqlDbType.Text, (object?)user.FindFirstValue(PrivacyNotice.Claim) ?? DBNull.Value);
     await cmd.ExecuteNonQueryAsync(ctx.RequestAborted);
     ((ClaimsIdentity)user.Identity!).AddClaim(new Claim("sid", id.ToString()));
   }

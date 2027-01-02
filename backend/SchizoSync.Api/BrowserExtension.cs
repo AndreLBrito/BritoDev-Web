@@ -69,7 +69,7 @@ public static class BrowserExtension
         <label id="code-label" hidden>Código de vínculo<input id="code" readonly autocomplete="off" spellcheck="false"></label>
         <p id="result" role="status"></p>
         <p><button type="button" id="revoke">Revogar extensões vinculadas nesta sessão</button></p>
-        <p><a href="/pt-br/social-manager/#youtube">Voltar ao SchizoSync</a></p>
+        <p><a href="/schizosync/privacidade">Política de privacidade</a> · <a href="/schizosync/termos">Termos</a> · <a href="/pt-br/social-manager/#youtube">Voltar ao SchizoSync</a></p>
         <script nonce="{{nonce}}">
           const issue = document.querySelector('#issue');
           const revoke = document.querySelector('#revoke');
@@ -162,14 +162,17 @@ public static class BrowserExtension
         SELECT link.id, session.owner_id, link.expires, link.publication_access
         FROM extension_links link JOIN sessions session ON session.id=link.session_id
         WHERE link.access_hash=$1 AND link.expires>now() AND session.expires>now()
+          AND (NOT $2 OR session.privacy_policy_version=$3)
         """);
     cmd.Parameters.AddWithValue(Digest(authorization[7..]));
+    cmd.Parameters.AddWithValue(PrivacyNotice.Required(context.RequestServices.GetRequiredService<IWebHostEnvironment>()));
+    cmd.Parameters.AddWithValue(PrivacyNotice.Version);
     await using var reader = await cmd.ExecuteReaderAsync(ct);
     return await reader.ReadAsync(ct) ? new(reader.GetGuid(0), reader.GetString(1), reader.GetDateTime(2), reader.GetBoolean(3)) : null;
   }
 
   private static byte[] Digest(string secret) => SHA256.HashData(Encoding.UTF8.GetBytes(secret));
-  private static bool Enabled(IConfiguration config) => config.GetValue("Extension:Enabled", true);
+  private static bool Enabled(IConfiguration config) => config.GetValue("Extension:Enabled", string.IsNullOrWhiteSpace(config["Hosting:Origin"]));
 
   private static async Task<ChannelAccess[]> Allowed(Grant grant, IConfiguration config, Channels channels, CancellationToken ct)
   {
@@ -200,26 +203,31 @@ public static class BrowserExtension
   }
 
   private static async Task<IResult> Destinations(string network, HttpContext context, NpgsqlDataSource db,
-      IConfiguration config, CancellationToken ct)
+      IConfiguration config, NetworkAvailability availability, CancellationToken ct)
   {
     if (network is not ("Instagram" or "Facebook" or "TikTok")) return Results.BadRequest();
     var grant = await FindGrant(context, db, ct);
     if (grant == null) return Results.Unauthorized();
+    if (!availability.Allows(network)) return Results.Json(new { code = "network_unavailable" }, statusCode: 403);
     if (!Enabled(config) || !grant.Publications) return Results.StatusCode(403);
     return Results.Ok(new { destinations = await ExtensionPublications.List(grant.Owner, network, db, ct) });
   }
 
   private static async Task<IResult> Related(string network, string reference, HttpContext context, NpgsqlDataSource db,
-      Channels channels, IConfiguration config, CancellationToken ct)
+      Channels channels, IConfiguration config, NetworkAvailability availability, CancellationToken ct)
   {
     if (!ExtensionPublications.Valid(network, reference)) return Results.BadRequest();
     var grant = await FindGrant(context, db, ct);
     if (grant == null) return Results.Unauthorized();
+    if (!availability.Allows(network)) return Results.Json(new { code = "network_unavailable" }, statusCode: 403);
     if (!Enabled(config) || !grant.Publications) return Results.StatusCode(403);
     var allowed = (await Allowed(grant, config, channels, ct))
         .Where(row => row.Allowed).Select(row => row.Channel.Id).ToArray();
     var match = await ExtensionPublications.Related(grant.Owner, network, reference, allowed, db, ct);
-    return match == null ? Results.NotFound() : Results.Ok(match);
+    return match == null ? Results.NotFound() : Results.Ok(match with
+    {
+      Destinations = match.Destinations.Where(row => availability.Allows(row.Network)).ToArray()
+    });
   }
 
   private static async Task<IResult> Summary(string channel, int days, HttpContext context, NpgsqlDataSource db,

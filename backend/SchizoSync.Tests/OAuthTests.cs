@@ -183,9 +183,24 @@ public class OAuthTests
     }
   }
 
-  private static async Task<string?> Authorize(HttpClient client, string path, string scheme)
+  private static async Task<HttpResponseMessage> HostedConsent(HttpClient client, bool accept = true)
   {
-    using var start = await client.GetAsync(path);
+    using var page = await client.GetAsync("/login");
+    Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+    var html = await page.Content.ReadAsStringAsync();
+    var token = System.Text.RegularExpressions.Regex.Match(html, @"name=""__RequestVerificationToken"" value=""([^""]+)""").Groups[1].Value;
+    Assert.NotEmpty(token);
+    using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+    {
+      ["__RequestVerificationToken"] = WebUtility.HtmlDecode(token),
+      ["accept"] = accept ? "yes" : ""
+    });
+    return await client.PostAsync("/login", form);
+  }
+
+  private static async Task<string?> Authorize(HttpClient client, string path, string scheme, bool hostedConsent = false)
+  {
+    using var start = hostedConsent ? await HostedConsent(client) : await client.GetAsync(path);
     Assert.Equal(HttpStatusCode.Redirect, start.StatusCode);
     var query = QueryHelpers.ParseQuery(start.Headers.Location!.Query);
     Assert.Equal("S256", query["code_challenge_method"]);
@@ -226,12 +241,19 @@ public class OAuthTests
     HttpClient Browser(string host = origin) => factory.CreateClient(new()
     { BaseAddress = new Uri(host), AllowAutoRedirect = false });
     using var first = Browser();
-    var invited = await first.GetAsync("/login");
+    using var publicNotice = await first.GetAsync("/schizosync/privacidade");
+    Assert.Equal(HttpStatusCode.OK, publicNotice.StatusCode);
+    Assert.Contains("https://policies.google.com/privacy", await publicNotice.Content.ReadAsStringAsync());
+    Assert.Contains("https://www.youtube.com/t/terms", await first.GetStringAsync("/schizosync/termos"));
+    using var withoutToken = new FormUrlEncodedContent(new Dictionary<string, string> { ["accept"] = "yes" });
+    Assert.Equal(HttpStatusCode.BadRequest, (await first.PostAsync("/login", withoutToken)).StatusCode);
+    Assert.Equal(HttpStatusCode.BadRequest, (await HostedConsent(first, false)).StatusCode);
+    using var invited = await HostedConsent(first);
     var query = QueryHelpers.ParseQuery(invited.Headers.Location!.Query);
     Assert.Contains("email", query["scope"].ToString());
     async Task Reject(HttpClient browser)
     {
-      using var start = await browser.GetAsync("/login");
+      using var start = await HostedConsent(browser);
       var state = QueryHelpers.ParseQuery(start.Headers.Location!.Query)["state"].ToString();
       using var rejected = await browser.GetAsync(QueryHelpers.AddQueryString("/oauth/login?code=test", "state", state));
       Assert.Equal("/?error=oauth", rejected.Headers.Location?.ToString());
@@ -242,8 +264,15 @@ public class OAuthTests
     google.Email = "outside@example.test";
     await Reject(first);
     google.Email = "FIRST@example.test";
-    var invitedCookie = await Authorize(first, "/login", "login");
+    var invitedCookie = await Authorize(first, "/login", "login", hostedConsent: true);
     Assert.NotNull(invitedCookie);
+    await using (var acceptance = factory.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+        SELECT privacy_policy_version FROM sessions WHERE owner_id=$1
+        """))
+    {
+      acceptance.Parameters.AddWithValue(google.Owner);
+      Assert.Equal("2027-01-02", await acceptance.ExecuteScalarAsync());
+    }
     var row = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
     row["data"] = new JsonObject
     {
@@ -254,11 +283,15 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/workspace", new
       { account = row["account"], revision = row["revision"], data = row["data"] })).StatusCode);
     Assert.Contains("fixture-first-account", await first.GetStringAsync("/api/workspace"));
+    var hostedRuntime = await first.GetFromJsonAsync<JsonElement>("/schizosync/runtime");
+    Assert.Equal("YouTube", Assert.Single(hostedRuntime.GetProperty("networks").EnumerateArray()).GetString());
+    Assert.True(hostedRuntime.GetProperty("youtubePrivateOnly").GetBoolean());
+    Assert.Equal(HttpStatusCode.Forbidden, (await first.PostAsync("/api/extension/code", null)).StatusCode);
 
     using var second = Browser();
     google.Owner = Guid.NewGuid().ToString();
     google.Email = "second@example.test";
-    await Authorize(second, "/login", "login");
+    await Authorize(second, "/login", "login", hostedConsent: true);
     Assert.DoesNotContain("fixture-first-account", await second.GetStringAsync("/api/workspace"));
     Assert.Equal("[]", await second.GetStringAsync("/api/youtube/jobs/"));
     second.DefaultRequestHeaders.Add("X-SchizoSync", "1");
@@ -273,11 +306,51 @@ public class OAuthTests
     foreach (var key in Directory.EnumerateFiles(Path.Combine(media.Root, "keys"), "*.xml"))
       File.Copy(key, Path.Combine(recoveredKeys.FullName, Path.GetFileName(key)));
     using var recovered = factory.WithWebHostBuilder(builder =>
-      builder.UseSetting("DataProtection:KeyDirectory", recoveredKeys.FullName));
+    {
+      builder.UseSetting("DataProtection:KeyDirectory", recoveredKeys.FullName);
+      builder.UseSetting("Hosting:EnablePublishing", "true");
+      builder.UseSetting("Extension:Enabled", "true");
+    });
     using var restoredBrowser = recovered.CreateClient(new()
       { BaseAddress = new Uri(origin), AllowAutoRedirect = false, HandleCookies = false });
     restoredBrowser.DefaultRequestHeaders.Add("Cookie", invitedCookie);
     Assert.Contains("fixture-first-account", await restoredBrowser.GetStringAsync("/api/workspace"));
+
+    restoredBrowser.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    async Task<HttpResponseMessage> Stage(string privacy, DateTimeOffset? publishAt = null)
+    {
+      using var form = new MultipartFormDataContent();
+      var status = new JsonObject { ["privacyStatus"] = privacy, ["selfDeclaredMadeForKids"] = false };
+      if (publishAt.HasValue) status["publishAt"] = publishAt.Value;
+      form.Add(JsonContent.Create(new
+      {
+        post = Guid.NewGuid(), channel = "UC" + new string('a', 22), profile = Guid.NewGuid(), target = Guid.NewGuid(),
+        metadata = new { snippet = new { title = "Teste" }, status },
+        language = "pt-BR", date = publishAt?.ToString("yyyy-MM-dd'T'HH:mm") ?? "", description = "", hashtags = ""
+      }), "metadata");
+      return await restoredBrowser.PostAsync("/api/youtube/jobs/", form);
+    }
+    using var publicUpload = await Stage("public");
+    Assert.Equal(HttpStatusCode.Forbidden, publicUpload.StatusCode);
+    Assert.Contains("youtube_public_approval_required", await publicUpload.Content.ReadAsStringAsync());
+    Assert.Equal(HttpStatusCode.Forbidden, (await Stage("unlisted")).StatusCode);
+    Assert.Equal(HttpStatusCode.Forbidden, (await Stage("private", DateTimeOffset.UtcNow.AddHours(2))).StatusCode);
+    using var privateUpload = await Stage("private");
+    Assert.Equal(HttpStatusCode.Conflict, privateUpload.StatusCode);
+    Assert.Contains("destination_unavailable", await privateUpload.Content.ReadAsStringAsync());
+
+    using var pairing = await restoredBrowser.PostAsync("/api/extension/code?publications=true", null);
+    var code = (await pairing.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString();
+    using var extensionClient = recovered.CreateClient(new()
+      { BaseAddress = new Uri(origin), AllowAutoRedirect = false, HandleCookies = false });
+    extensionClient.DefaultRequestHeaders.Add("X-SchizoSync", "1");
+    using var exchange = await extensionClient.PostAsJsonAsync("/extension/v1/exchange", new { code });
+    extensionClient.DefaultRequestHeaders.Authorization = new("Bearer",
+        (await exchange.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+    using var unavailable = await extensionClient.GetAsync("/extension/v1/destinations/Instagram");
+    Assert.Equal(HttpStatusCode.Forbidden, unavailable.StatusCode);
+    Assert.Contains("network_unavailable", await unavailable.Content.ReadAsStringAsync());
+
   }
 
   [Theory]
