@@ -112,6 +112,24 @@ A primeira versão hospedada oferece somente o YouTube. O desenvolvimento das ou
 - [ ] Pedir autorização específica ao YouTube para incluir média de visualizações recentes e frequência de postagem.
 - [ ] Validar os convites em ambiente hospedado e homologar os conectores automáticos de cada rede.
 
+### Execução local e etapas externas
+
+**Pode avançar no repositório com arquivos e contas fictícias.**
+
+- Validar editor, importação, rascunhos, anexos, calendário, backup e restauração em navegador local.
+- Desenvolver envio direto, fila, recuperação, confirmação por destino, avisos de atividade e interrupção, com respostas simuladas das redes. Ensaiar reinício e isolamento em PostgreSQL descartável.
+- Completar checklist, central de pendências, histórico, exportações, diagnóstico, agendamento em lote e os controles de perfil, canal e plano.
+- Implementar orçamento, cache, contagem por usuário e por publicação, limites mensais e distribuição da fila. Comparar os números reais do projeto Google Cloud na homologação.
+- Desenvolver e empacotar a extensão para Chrome e Firefox. Testar identificação, posição, vínculo, revogação e troca de contexto com dados fictícios.
+- Desenvolver os conectores, o MCP e os eventos de assinatura com simulações. Preparar scripts de implantação, testes de carga, política, demonstração, materiais de auditoria e marketing. A integração com um checkout específico começa após a escolha do provedor.
+
+**Depende de acesso, decisão comercial ou revisão externa.**
+
+- Usar canais reais para verificar OAuth, permissões, revogação e envio privado autorizado. Validar diferenças por formato e conta em Instagram, Facebook e TikTok.
+- Escolher e contratar a VPS, configurar domínio, credenciais de produção e Google Cloud, implantar na KingHost e confirmar a cota configurada.
+- Enviar e acompanhar a auditoria do YouTube assim que a homologação ficar online. Solicitar as permissões específicas de métricas e as revisões da Meta, TikTok e lojas de extensões.
+- Escolher provedor de pagamento, definir licença e retenção, autorizar cobrança, convidar participantes e medir a aceitação antes de ampliar o piloto.
+
 ### Cota e conformidade da API do YouTube antes do piloto pago
 
 **Marco de envio:** preparar a política de privacidade, a demonstração e a estimativa de consumo antes de colocar o SchizoSync online. Assim que a primeira versão estiver acessível por HTTPS, com a política pública e acesso de teste para revisão, enviar o pedido de auditoria e aumento da cota diária de uploads. A homologação pode continuar privada por convite. [Auditoria e extensão de cota do YouTube](https://developers.google.com/youtube/data/guides/quota_and_compliance_audits)
@@ -119,17 +137,17 @@ A primeira versão hospedada oferece somente o YouTube. O desenvolvimento das ou
 Lista fechada em ordem de execução.
 
 1. [ ] Confirmar que existe **um único projeto** do Google Cloud para o SchizoSync em produção e aposentar os projetos extras criados para teste de cota. Manter credenciais separadas de desenvolvimento e produção dentro das regras.
-2. [ ] Levantar o consumo real de cota de upload, capa, legenda, leitura de Analytics, busca e verificação de estado. Anotar o custo de cada chamada.
+2. [ ] Conferir no Google Cloud o consumo real de upload, capa, legenda, Analytics, busca e estado. O contador local já separa chamadas e estima o custo documentado por operação. [Calculadora de cota do YouTube](https://developers.google.com/youtube/v3/determine_quota_cost)
 3. [ ] Implementar contador de cota no servidor, por dia e por usuário, registrando quanto cada envio e cada consulta consome.
 4. [ ] Aplicar no servidor os limites de envio automático por plano. Gratuito sem envio automático, Creator com 40 por mês e Pro com 100 por mês. Contar um envio por rede e manter a mesma contagem em retomadas e reagendamentos.
-5. [ ] Adicionar cache a todas as leituras de Analytics e de estado, com validade definida, para evitar consultas desnecessárias à API pelo painel e pela extensão.
+5. [ ] Completar o cache das leituras de Analytics e estado pelo painel e pela extensão. O painel já reutiliza relatórios por 10 minutos e a lista e os detalhes dos vídeos por 90 segundos, com isolamento por conta, canal e autorização.
 6. [ ] Trocar chamadas de busca por leitura direta de playlist ou canal sempre que essa alternativa atender à mesma necessidade e consumir menos cota.
 7. [ ] Criar uma fila que distribua os envios ao longo do dia, considerando o cenário de 100 usuários tentando enviar no mesmo horário e o teto diário do projeto.
-8. [ ] Quando a cota diária acabar, colocar os envios pendentes em espera e avisar o usuário. Preservar os agendamentos já confirmados na rede e evitar falhas definitivas ou duplicatas.
+8. [ ] Validar em homologação a espera pelo orçamento diário da fila e o comportamento quando o Google sinalizar esgotamento próprio. O limite local já mantém a tentativa em espera até a virada do dia no fuso do Pacífico, sem consumir uma nova tentativa nem alterar agendamentos aceitos pela rede.
 9. [ ] Preparar a página pública de política de privacidade do SchizoSync com link para a política do Google, conforme exigido para a auditoria.
 10. [ ] Preencher e enviar o formulário de auditoria de conformidade e extensão de cota do YouTube API Services, com descrição do app, caso de uso e estimativa de chamadas por operação.
 11. [ ] Enquanto a auditoria estiver pendente, testar o fluxo completo com vídeo privado. Liberar upload público somente após aprovação.
-12. [ ] Criar um alerta interno quando o consumo diário ultrapassar 70% da cota.
+12. [x] Sinalizar no painel de administração e no log quando o consumo estimado ultrapassar 70% do orçamento local. Validar os limites reais e o monitoramento na homologação.
 13. [ ] Registrar no histórico de cada publicação a cota consumida pela operação, para cruzar com o contador e auditar divergências.
 
 **Critério de aceite:** nenhum usuário consegue esgotar a cota dos outros, nenhum envio se perde ou duplica por falta de cota e o pedido de extensão está enviado antes do início do piloto pago.
