@@ -75,6 +75,7 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] Definir o público inicial, preparar uma demonstração real e uma página de apresentação. Convidar criadores e acompanhar conexão de canais, primeira publicação e retorno ao produto.
 - [ ] Medir disposição a pagar e custo por conta ativa. Revisar o que entra em Gratuito, Creator e Pro, inclusive limites de canais, extensão, métricas e automação.
 - [ ] Definir mensagem, canais de divulgação e orçamento com base nos resultados do piloto.
+- [ ] Atualizar a mensagem de lançamento para destacar liberdade, segurança e privacidade. Demonstrar o envio direto e a exportação dos dados em todos os planos. Validar as promessas antes de publicar.
 
 ### 8 · Dados, sincronização e servidor
 
@@ -125,6 +126,13 @@ Os valores abaixo vieram do planejamento original e seguem como hipóteses mensa
 - **Licença do software** — decidir se haverá partes abertas e revisar licenças de dependências, distribuição da extensão e termos de uso. A decisão de abrir o código continua pendente.
 
 ## Marketing
+
+O posicionamento do SchizoSync será **liberdade para publicar, controle sobre os dados e privacidade da mídia**.
+
+- **Liberdade:** escolha de canais, controle sobre quando publicar e exportação dos próprios dados em todos os planos.
+- **Segurança:** permissões por canal, opção de revogar acessos e histórico que mostra o que aconteceu em cada destino.
+- **Privacidade:** apresentar a mensagem **“Seu vídeo nunca passa pelo nosso servidor”** nas redes e nos fluxos em que o envio direto já estiver implementado e verificado. Explicar que o servidor guarda informações leves para sincronização e acompanhamento. Informar quando um fluxo exigir armazenamento temporário de mídia.
+- **Validação:** testar a mensagem na demonstração e no piloto. Conferir o caminho dos arquivos e as opções de exportação antes de usar a promessa na página comercial.
 
 O roteiro anterior prevê validação com criadores convidados e um programa de afiliados depois do piloto. A proposta para ligar essas etapas é mostrar um caso real dos próprios canais, preparar uma demonstração curta e uma página de apresentação, e convidar um grupo pequeno para testar. Medir quantos conectam um canal, concluem o primeiro fluxo e voltam a usar. Definir público prioritário, canais de divulgação, mensagem e orçamento após os primeiros testes.
 

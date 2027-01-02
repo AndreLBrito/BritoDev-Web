@@ -32,6 +32,8 @@ Para a licença de uso, validar uma oferta individual durante o piloto, com aces
 
 ## Convite e acompanhamento
 
+Na demonstração, mostre que o criador escolhe onde e quando publicar, pode revogar acessos e pode exportar os próprios dados em qualquer plano. Quando o envio direto estiver validado no destino demonstrado, mostre o vídeo saindo do computador para a rede e use a frase **“Seu vídeo nunca passa pelo nosso servidor”**. No piloto, confira se a pessoa entende quais dados ficam sincronizados e quem recebe o arquivo.
+
 Convide inicialmente cinco criadores que já publiquem em pelo menos duas redes. Mostre a preparação de um único vídeo, os horários por destino e o Histórico. Meça o tempo até preparar a publicação, quantos destinos foram concluídos, quantas vezes precisaram sair do fluxo e se voltaram na semana seguinte.
 
 **Rascunho de convite**
