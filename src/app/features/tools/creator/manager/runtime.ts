@@ -1,12 +1,14 @@
 import { networks, type Network } from '../plan';
 
+export const publicLocalMode = new URLSearchParams(location.search).get('modo') === 'local';
 export const localServer = location.origin === 'https://localhost:7282';
-export let serverMode = localServer;
+export let serverMode = localServer && !publicLocalMode;
+export let automaticYouTube = !publicLocalMode;
 export let youtubePrivateOnly = false;
 export let enabledNetworks: readonly Network[] = networks;
 
 export async function detectServerMode() {
-  if (location.protocol !== 'https:') return;
+  if (publicLocalMode || location.protocol !== 'https:') return;
   try {
     const response = await fetch('/schizosync/runtime', {
       redirect: 'error',
@@ -16,8 +18,10 @@ export async function detectServerMode() {
     const runtime = response.ok ? await response.json() : undefined;
     serverMode = runtime?.integrated === true;
     youtubePrivateOnly = serverMode && runtime.youtubePrivateOnly === true;
-    if (serverMode && Array.isArray(runtime.networks))
-      enabledNetworks = networks.filter((network) => runtime.networks.includes(network));
+    automaticYouTube = !serverMode || runtime.automaticYouTube !== false;
+    const available = runtime?.assistedNetworks ?? runtime?.networks;
+    if (serverMode && Array.isArray(available))
+      enabledNetworks = networks.filter((network) => available.includes(network));
   } catch {
     serverMode = false;
   }

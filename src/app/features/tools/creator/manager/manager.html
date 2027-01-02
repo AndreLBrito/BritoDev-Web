@@ -14,45 +14,57 @@
     </button>
     <nav>
       @for (tab of tabs; track tab) {
-        <button
-          [class.active]="view === tab"
-          [attr.aria-current]="view === tab ? 'page' : null"
-          (click)="go(tab)"
-        >
-          @switch (tab) {
-            @case ('youtube') {
-              <svg lucideChartColumn></svg>
+        @if (!(publicLocalMode && tab === 'youtube')) {
+          <button
+            [class.active]="view === tab"
+            [attr.aria-current]="view === tab ? 'page' : null"
+            (click)="go(tab)"
+          >
+            @switch (tab) {
+              @case ('youtube') {
+                <svg lucideChartColumn></svg>
+              }
+              @case ('queue') {
+                <svg lucideLayers></svg>
+              }
+              @case ('profiles') {
+                <svg lucideBriefcaseBusiness></svg>
+              }
+              @case ('edit') {
+                <svg lucideSquarePen></svg>
+              }
+              @case ('calendar') {
+                <svg lucideCalendarDays></svg>
+              }
+              @case ('history') {
+                <svg lucideClock3></svg>
+              }
+              @case ('library') {
+                <svg lucideListChecks></svg>
+              }
+              @case ('bridge') {
+                <svg lucideBraces></svg>
+              }
+              @case ('notifications') {
+                <svg lucideBell></svg>
+              }
+              @case ('backup') {
+                <svg lucideDownload></svg>
+              }
             }
-            @case ('queue') {
-              <svg lucideLayers></svg>
+            {{ t[tab] }}
+            @if (tab === 'notifications' && unreadNotices) {
+              <span
+                class="notice-count"
+                [attr.aria-label]="t.unreadNotifications + ': ' + unreadNotices"
+                >{{ unreadNotices }}</span
+              >
             }
-            @case ('profiles') {
-              <svg lucideBriefcaseBusiness></svg>
+            @if (tab === 'bridge' && directState() === 'on') {
+              <span [title]="t.connectedAI">●</span>
             }
-            @case ('edit') {
-              <svg lucideSquarePen></svg>
-            }
-            @case ('calendar') {
-              <svg lucideCalendarDays></svg>
-            }
-            @case ('history') {
-              <svg lucideClock3></svg>
-            }
-            @case ('library') {
-              <svg lucideListChecks></svg>
-            }
-            @case ('bridge') {
-              <svg lucideBraces></svg>
-            }
-            @case ('backup') {
-              <svg lucideDownload></svg>
-            }
-          }
-          {{ t[tab] }}
-          @if (tab === 'bridge' && directState() === 'on') {
-            <span [title]="t.connectedAI">●</span>
-          }
-        </button>
+          </button>
+        }
       }
       @if (server?.account) {
         <button [class.active]="view === 'sessions'" (click)="go('sessions')">
@@ -402,7 +414,9 @@
                   <h2>{{ t.channels }} · {{ p.name }}</h2>
                   <button (click)="go('library')">{{ t.defaults }} →</button>
                 </div>
-                <button (click)="go('youtube')">YouTube ↗</button>
+                @if (!publicLocalMode) {
+                  <button (click)="go('youtube')">YouTube ↗</button>
+                }
                 <div class="add-channel">
                   <label
                     >{{ t.network
@@ -997,7 +1011,7 @@
                       <section class="editor-manual">
                         <p>{{ destinationNetwork }} · {{ networkComingSoon }}</p>
                       </section>
-                    } @else if (destinationNetwork !== 'YouTube') {
+                    } @else if (destinationNetwork !== 'YouTube' || !automaticYouTube) {
                       <section class="editor-manual">
                         <div class="row">
                           {{ t.actualStage }} · {{ destinationNetwork }}
@@ -1006,6 +1020,9 @@
                           }}</span>
                         </div>
                         <h3>{{ t.assisted }}</h3>
+                        @if (server && !localMedia) {
+                          <small>{{ t.automaticInReview }}</small>
+                        }
                         <p>{{ t.assistedCheck }}</p>
                         @if (target) {
                           <div class="row">
@@ -1250,6 +1267,33 @@
             </section>
           }
         }
+        @case ('notifications') {
+          <div class="notice-feed">
+            <div class="notice-heading">
+              <p>{{ t.notificationsIntro }}</p>
+              @if (unreadNotices) {
+                <button type="button" (click)="markNoticesRead()">
+                  {{ t.markAllNotifications }}
+                </button>
+              }
+            </div>
+            @for (notice of productNotices; track notice.id) {
+              <article class="panel notice">
+                <small>{{ notice.kind }}</small>
+                @if (isNoticeUnread(notice.id)) {
+                  <small class="notice-count">{{ t.unreadNotification }}</small>
+                }
+                <h2>{{ notice.title }}</h2>
+                <p>{{ notice.body }}</p>
+                @if (isNoticeUnread(notice.id)) {
+                  <button type="button" (click)="markNoticesRead(notice.id)">
+                    {{ t.markNotification }}
+                  </button>
+                }
+              </article>
+            }
+          </div>
+        }
         @case ('backup') {
           <section>
             <h2>{{ t.backup }}</h2>
@@ -1288,7 +1332,7 @@
         }
       }
       @defer (
-        when view==='youtube'||(view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube)
+        when !publicLocalMode && (view==='youtube'||(automaticYouTube && view==='edit' && network==='YouTube' && !!post?.plan?.redes?.YouTube))
       ) {
         <app-youtube
           [visible]="view === 'youtube' || editorShowsYouTube"

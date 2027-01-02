@@ -1,4 +1,41 @@
 const labels = {
+  notifications: ['Novidades', 'What’s new', 'Novedades'],
+  notificationsIntro: [
+    'Atualizações e dicas para usar o SchizoSync.',
+    'SchizoSync updates and tips.',
+    'Actualizaciones y consejos para usar SchizoSync.',
+  ],
+  automaticInReview: [
+    'Envio automático em homologação',
+    'Automatic publishing in review',
+    'Publicación automática en revisión',
+  ],
+  notificationUpdate: ['Atualização', 'Update', 'Actualización'],
+  notificationTip: ['Dica', 'Tip', 'Consejo'],
+  markNotification: ['Marcar como lida', 'Mark as read', 'Marcar como leída'],
+  markAllNotifications: ['Marcar todas como lidas', 'Mark all as read', 'Marcar todas como leídas'],
+  unreadNotification: ['Nova', 'New', 'Nueva'],
+  unreadNotifications: ['Não lidas', 'Unread', 'Sin leer'],
+  guestToolsTitle: [
+    'Ferramentas que você pode usar sem conta',
+    'Tools you can use without an account',
+    'Herramientas que puedes usar sin cuenta',
+  ],
+  guestToolsNotice: [
+    'O modo local permite editar publicações, organizar o calendário e baixar um backup no navegador.',
+    'Local mode lets you edit posts, organize your calendar and download a backup in your browser.',
+    'El modo local permite editar publicaciones, organizar el calendario y descargar una copia en el navegador.',
+  ],
+  editorDraftTitle: [
+    'Continue a edição de onde parou',
+    'Pick up editing where you left off',
+    'Retoma la edición donde la dejaste',
+  ],
+  editorDraftNotice: [
+    'Depois que você altera o conteúdo, o Editor guarda a edição no navegador. Use Salvar em Publicações para colocar o rascunho na lista.',
+    'After you change the content, the Editor keeps your edits in the browser. Use Save to Publications to add the draft to the list.',
+    'Cuando editas el contenido, el Editor guarda los cambios en el navegador. Usa Guardar en Publicaciones para añadir el borrador a la lista.',
+  ],
   extensionTitle: ['Extensão para YouTube', 'YouTube extension', 'Extensión para YouTube'],
   extensionManage: [
     'Vincular ou revogar acesso',

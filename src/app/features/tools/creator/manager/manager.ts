@@ -10,7 +10,13 @@ import {
   type Reference,
 } from './local-media';
 import { Youtube } from './youtube';
-import { enabledNetworks, localServer, serverMode } from './runtime';
+import {
+  automaticYouTube,
+  enabledNetworks,
+  localServer,
+  publicLocalMode,
+  serverMode,
+} from './runtime';
 import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
 import { flushDiagnostics, reportDiagnostic } from './diagnostics';
@@ -29,6 +35,7 @@ import {
   LucideCalendarDays,
   LucideBriefcaseBusiness,
   LucideClock3,
+  LucideBell,
   LucideDownload,
   LucideListChecks,
   LucideLayers,
@@ -93,6 +100,7 @@ import { words } from './words';
     LucideCalendarDays,
     LucideBriefcaseBusiness,
     LucideClock3,
+    LucideBell,
     LucideDownload,
     LucideListChecks,
     LucideLayers,
@@ -124,6 +132,58 @@ export class Manager implements OnDestroy {
   readonly server = serverMode ? new ServerRepository() : undefined;
   readonly localMedia = localServer && serverMode;
   readonly repository: WorkspaceRepository = this.server ?? new BrowserRepository();
+  readonly productNotices = [
+    {
+      id: 'guest-tools',
+      kind: this.t.notificationUpdate,
+      title: this.t.guestToolsTitle,
+      body: this.t.guestToolsNotice,
+    },
+    {
+      id: 'editor-draft',
+      kind: this.t.notificationTip,
+      title: this.t.editorDraftTitle,
+      body: this.t.editorDraftNotice,
+    },
+  ] as const;
+  private readonly noticeReads = signal<Record<string, readonly string[]>>({});
+  private get noticeScope() {
+    return this.server?.account || 'local';
+  }
+  private get readNoticeIds(): readonly string[] {
+    const scope = this.noticeScope;
+    const marked = this.noticeReads()[scope];
+    if (marked) return marked;
+    try {
+      const stored: unknown = JSON.parse(
+        localStorage.getItem('social.notices.v1.' + scope) || '[]',
+      );
+      return Array.isArray(stored)
+        ? stored.filter((id): id is string => typeof id === 'string')
+        : [];
+    } catch {
+      return [];
+    }
+  }
+  get unreadNotices() {
+    const read = this.readNoticeIds;
+    return this.productNotices.filter(({ id }) => !read.includes(id)).length;
+  }
+  isNoticeUnread(id: string) {
+    return !this.readNoticeIds.includes(id);
+  }
+  markNoticesRead(id?: string) {
+    const scope = this.noticeScope;
+    const read = id
+      ? [...new Set([...this.readNoticeIds, id])]
+      : this.productNotices.map((notice) => notice.id);
+    this.noticeReads.update((previous) => ({ ...previous, [scope]: read }));
+    try {
+      localStorage.setItem('social.notices.v1.' + scope, JSON.stringify(read));
+    } catch {
+      // Keep the read state in this tab when browser storage is unavailable.
+    }
+  }
   readonly sessions = signal<{ id: string; current: boolean; agent: string; expires: string }[]>(
     [],
   );
@@ -242,6 +302,8 @@ export class Manager implements OnDestroy {
   };
   readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly networks = networks;
+  readonly publicLocalMode = publicLocalMode;
+  readonly automaticYouTube = automaticYouTube;
   readonly networkEnabled = (network: Network | '') =>
     !!network && enabledNetworks.includes(network);
   get networkComingSoon() {
@@ -265,6 +327,7 @@ export class Manager implements OnDestroy {
     'calendar',
     'history',
     'bridge',
+    'notifications',
     'backup',
   ] as const;
   view: 'sessions' | 'admin' | (typeof this.tabs)[number] = 'queue';
@@ -525,7 +588,9 @@ export class Manager implements OnDestroy {
       const text = fold(fields.join(' '));
       return terms.every((term) => text.includes(term));
     };
-    const tabs: (typeof this.view)[] = [...this.tabs];
+    const tabs: (typeof this.view)[] = this.tabs.filter(
+      (tab) => !publicLocalMode || tab !== 'youtube',
+    );
     if (this.server?.account) {
       tabs.push('sessions');
       if (this.server.admin) tabs.push('admin');
@@ -828,6 +893,7 @@ export class Manager implements OnDestroy {
     else this.persistEditor();
   }
   go(tab: typeof this.view) {
+    if (publicLocalMode && tab === 'youtube') return;
     if (this.uploading && this.view === 'edit' && tab !== 'edit') {
       this.message.set(this.t.uploadInProgress);
       return;

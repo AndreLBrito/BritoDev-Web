@@ -408,3 +408,31 @@ code {
   align-items: center;
   gap: 0.4rem 0.8rem;
 }
+
+.notice-count {
+  margin-inline-start: auto;
+  border-radius: 1rem;
+  background: #d5ff43;
+  color: #172000;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.notice-feed {
+  display: grid;
+  gap: 1rem;
+  max-width: 48rem;
+}
+.notice-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.notice h2 {
+  margin-block: 0.55rem;
+}
+.notice p {
+  margin-block: 0 1rem;
+}
