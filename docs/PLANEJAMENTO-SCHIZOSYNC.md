@@ -96,6 +96,26 @@ A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fl
 - [ ] Escolher um provedor de checkout hospedado e validar notificações assinadas e repetidas, limites aplicados no servidor, mudanças de plano, cancelamento e inadimplência.
 - [ ] Abrir o piloto por convite e expandir para produção em etapas, acompanhando falhas, custo por conta e capacidade de suporte. [Plano de implantação na KingHost](PLANO-IMPLANTACAO.md)
 
+### Cota e conformidade da API do YouTube antes do piloto pago
+
+Lista fechada em ordem de execução.
+
+1. [ ] Confirmar que existe **um único projeto** do Google Cloud para o SchizoSync em produção e aposentar os projetos extras criados para teste de cota. Manter credenciais separadas de desenvolvimento e produção dentro das regras.
+2. [ ] Levantar o consumo real de cota de upload, capa, legenda, leitura de Analytics, busca e verificação de estado. Anotar o custo de cada chamada.
+3. [ ] Implementar contador de cota no servidor, por dia e por usuário, registrando quanto cada envio e cada consulta consome.
+4. [ ] Aplicar no servidor os limites de envio automático por plano. Gratuito sem envio automático, Creator com 40 por mês e Pro com 100 por mês. Contar um envio por rede e manter a mesma contagem em retomadas e reagendamentos.
+5. [ ] Adicionar cache a todas as leituras de Analytics e de estado, com validade definida, para evitar consultas desnecessárias à API pelo painel e pela extensão.
+6. [ ] Trocar chamadas de busca por leitura direta de playlist ou canal sempre que essa alternativa atender à mesma necessidade e consumir menos cota.
+7. [ ] Criar uma fila que distribua os envios ao longo do dia, considerando o cenário de 100 usuários tentando enviar no mesmo horário e o teto diário do projeto.
+8. [ ] Quando a cota diária acabar, colocar os envios pendentes em espera e avisar o usuário. Preservar os agendamentos já confirmados na rede e evitar falhas definitivas ou duplicatas.
+9. [ ] Preparar a página pública de política de privacidade do SchizoSync com link para a política do Google, conforme exigido para a auditoria.
+10. [ ] Preencher e enviar o formulário de auditoria de conformidade e extensão de cota do YouTube API Services, com descrição do app, caso de uso e estimativa de chamadas por operação.
+11. [ ] Enquanto a auditoria estiver pendente, testar o fluxo completo com vídeo privado. Liberar upload público somente após aprovação.
+12. [ ] Criar um alerta interno quando o consumo diário ultrapassar 70% da cota.
+13. [ ] Registrar no histórico de cada publicação a cota consumida pela operação, para cruzar com o contador e auditar divergências.
+
+**Critério de aceite:** nenhum usuário consegue esgotar a cota dos outros, nenhum envio se perde ou duplica por falta de cota e o pedido de extensão está enviado antes do início do piloto pago.
+
 ### 10 · Afiliados e parceiros
 
 - [ ] Depois do piloto comercial, definir regras para links, cupons, atribuição de conversões, comissão recorrente e benefícios de parceiros.
