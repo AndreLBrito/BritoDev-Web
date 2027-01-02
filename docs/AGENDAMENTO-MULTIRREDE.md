@@ -26,6 +26,14 @@ Levantamento para retomar depois da extensão. As capacidades abaixo vêm da doc
 - Registrar por destino o canal, horário e fuso, autorização de envio, fase, tentativa e ID externo. Se ocorrer falha depois de a rede aceitar o upload, consultar o estado antes de reenviar. Prever um caminho claro para os casos em que a rede ainda não confirmou o recebimento.
 - Simular reinício perto do horário, falha após aceitação pela rede, autorização revogada e restauração de backup. Definir em separado o que deve ser recuperável em um desastre e por quanto tempo guardar logs e mídia temporária.
 
+## Avisos silenciosos no fluxo de envio direto
+
+- [ ] Mostrar na aba um indicador discreto e sem som enquanto o computador preparar a mídia, enviar um arquivo ou processar um anexo. Exibir o destino, a etapa e o progresso quando for possível medi-lo.
+- [ ] Avisar antes de fechar ou recarregar a aba enquanto uma tarefa local puder ser interrompida, nos casos em que o navegador permitir. Remover o aviso assim que a atividade local terminar. [Aviso de saída no navegador](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event)
+- [ ] Na versão com aplicativo local, validar um aviso do sistema antes de desligar, reiniciar ou sair da sessão no Ubuntu. Informar qual tarefa será interrompida e deixar a pessoa escolher entre aguardar e continuar. O navegador sozinho não garante esse aviso. [Controle de encerramento de sessão no GNOME](https://gnome.pages.gitlab.gnome.org/gnome-session/re02.html)
+- [ ] Depois que a rede receber os arquivos necessários, indicar que o computador pode ser desligado, ainda que a plataforma esteja processando o vídeo. Mostrar agendamento confirmado apenas após o aceite da rede.
+- [ ] Se a pessoa continuar com o encerramento, registrar a interrupção no Histórico e mostrar como retomar, preservando a referência da tentativa para evitar duplicatas.
+
 ## Fila do YouTube no SchizoSync
 
 - Em **Biblioteca**, configure o canal, a privacidade, o horário sugerido e o fuso do perfil. No **Editor**, confira o destino, a visibilidade e os arquivos antes de confirmar. A aba pode ser fechada quando o painel disser que o envio entrou na fila.
