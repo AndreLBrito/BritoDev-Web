@@ -13,14 +13,8 @@ Nome provisório para uma área própria com identidade BritoDev. Manter as ferr
 - Validar em protótipo a identificação da sessão e a disponibilidade dos dados. Priorizar o último período processado com datas visíveis. Não prometer as últimas 48 horas em tempo real. Ver [modelo de dados do YouTube Analytics](https://developers.google.com/youtube/analytics/data_model).
 - Testar troca de canal com requisição pendente, duas abas, logout, revogação de acesso e mudança de plano.
 
-## Lembrete para a próxima revisão dos planos
+## Planos do SchizoSync
 
-Hipóteses mensais em reais. Não usar como preços publicados ou configuração de cobrança sem nova decisão.
+Consulte os preços mensais, limites e benefícios na [oferta do piloto](PILOTO-SCHIZOSYNC.md#planos-pagos). O Creator cobre a rotina de publicação e sincronização. O Pro amplia volume, gestão de perfis e relatórios.
 
-| Plano    | Preço sugerido | Direção                                                                                                  |
-| -------- | -------------- | -------------------------------------------------------------------------------------------------------- |
-| Gratuito | R$ 0           | Ferramentas avulsas e experiência inicial útil.                                                          |
-| Creator  | R$ 19,99       | Concentrar o uso recorrente, trazendo recursos tanto do Gratuito quanto do Pro.                          |
-| Pro      | R$ 49,99       | Poucos diferenciais avançados com valor mensurável. Admitir mais custo de servidor quando houver margem. |
-
-Antes de fechar os planos, revisar os limites de canais conectados, o que aparece na extensão e o custo por cliente ativo. Preservar o suporte a múltiplos canais como requisito do produto.
+Para o Gratuito, a proposta do piloto prevê um perfil local, até quatro destinos assistidos, calendário e backup local. Antes de ativar a cobrança, validar o custo por conta ativa e o que aparece na extensão. O suporte a múltiplos canais continua como requisito do produto.

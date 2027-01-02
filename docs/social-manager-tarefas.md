@@ -103,7 +103,7 @@ Testes com dados reais exigem comparação com o Studio pelo proprietário e aut
 
 - [ ] 7.1 Usar o fluxo completo nos próprios canais. Registrar tempo economizado, erros de destino, tarefas repetitivas e dependência de computador ligado.
 - [ ] 7.2 Testar com criadores convidados, coletar feedback e medir interesse em sincronização, histórico e automação.
-- [ ] 7.3 Revisar limites e benefícios antes de cobrar. Hipóteses mensais de Creator a R$ 19,99 e Pro a R$ 49,99. Concentrar o uso recorrente no Creator e reservar ganhos avançados mensuráveis ao Pro.
+- [ ] 7.3 Validar limites e benefícios antes de cobrar. Usar a [composição dos planos pagos](PILOTO-SCHIZOSYNC.md#planos-pagos) como referência para cota, custo e aceitação no piloto.
 - [ ] 7.4 Escolher a primeira função que justifica o backend e estimar custo por usuário ativo. Revisar preços de renovação da KingHost, backup e monitoramento.
 
 **Decisão de avanço** — registrar quais necessidades foram observadas, o que continuará gratuito e quais funções exigem servidor. Não contratar infraestrutura nesta etapa.

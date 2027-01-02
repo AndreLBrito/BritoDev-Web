@@ -18,17 +18,45 @@
 | Facebook, Reel de Página  | Mesmas permissões de Página, com o fluxo específico de sessão de upload e publicação do Reel.                                                                                                                                                                  | A referência de Reels descreve `SCHEDULED` e a janela superior a 10 minutos e de até 29 dias. A confirmação no piloto vem do Business Suite. [Publicação de Reels](https://developers.facebook.com/documentation/video-api/guides/reels-publishing)                                                                                                                                                              |
 | TikTok, vídeo             | App aprovado para `video.upload` (rascunho) ou `video.publish` (Direct Post). Direct Post requer consultar a conta e as opções atuais, obter consentimento e passar pela auditoria para liberar publicação com visibilidade além de privada.                   | O envio como rascunho é finalizado pelo criador. O Direct Post permite iniciar e consultar o resultado, com a privacidade e as interações escolhidas pelo criador. O Studio segue como caminho do piloto. [Content Posting API](https://developers.tiktok.com/docs/en/content-posting-api-overview) · [Consulta de estado](https://developers.tiktok.com/docs/en/content-posting-api-reference-get-video-status) |
 
-## Oferta para validar no piloto
+## Planos pagos
 
-| Plano    | Preço mensal em estudo | Limites propostos                                                                                       |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
-| Gratuito | R$ 0                   | Um perfil local, até quatro destinos configurados para publicação assistida, calendário e backup local. |
-| Creator  | R$ 19,99               | Três perfis sincronizados, até cinco canais autorizados e vinte trabalhos de fila do YouTube por mês.   |
-| Pro      | R$ 49,99               | Dez perfis sincronizados, até quinze canais autorizados e cem trabalhos de fila do YouTube por mês.     |
+Esta é a composição planejada dos planos. A cobrança e os limites de acesso ainda precisam ser implementados e validados no piloto.
 
-Um destino assistido é um cadastro para preparar e registrar a publicação. Um canal autorizado tem OAuth conectado. Um trabalho de fila é contado por publicação e destino quando recebido pelo servidor. Retomadas e reagendamentos do mesmo trabalho seguem na mesma contagem. Validar os limites com volume, cota, suporte e custo por conta ativa antes de integrá-los à cobrança. Na homologação, use convite e configuração de ambiente. A tabela é uma proposta, sem cobrança ativa.
+### Creator · R$ 19,99/mês
 
-Para a licença de uso, validar uma oferta individual durante o piloto, com acesso por conta. Antes da venda, decidir licença do código, termos, privacidade, exportação, encerramento, regras de cancelamento e limites que entrarão no contrato. Registrar essas decisões com o responsável pelo produto antes de publicar condições comerciais.
+1. **Envio automático para o YouTube com agendamento confirmado na rede.** Permite preparar o vídeo com antecedência e conferir se o YouTube aceitou o horário.
+2. **Até 40 envios automáticos por mês.** Atende uma rotina recorrente. Cada rede conta como um envio. Retomar ou reagendar o mesmo envio preserva a contagem.
+3. **3 perfis sincronizados e até 5 canais conectados.** Dá espaço para organizar projetos diferentes na mesma conta.
+4. **Sincronização de perfis, modelos, calendário e histórico entre dispositivos.** Permite continuar de onde o criador parou.
+5. **Modelos de descrição, links e hashtags com padrões de canal, horário, fuso, idioma e privacidade por perfil.** Reduz o preenchimento repetido e os erros de configuração.
+6. **Adaptação automática de texto por rede com alerta de caracteres e regras de hashtags.** Evita refazer o texto para cada destino.
+7. **Checklist de capa, SRT, privacidade, conteúdo feito para crianças, link e título duplicado.** Ajuda a identificar esquecimentos antes de publicar.
+8. **Área “Precisa da sua atenção”.** Reúne falha, arquivo inacessível, canal desconectado e horário perdido com uma ação pronta para resolver cada caso.
+9. **Fila com retomada automática após queda de conexão e proteção contra duplicata.** Evita reiniciar o trabalho e publicar o mesmo vídeo duas vezes.
+10. **Histórico completo por publicação, com linha do tempo por rede.** Permite saber o que aconteceu em cada destino.
+11. **Comparação de desempenho entre os próprios canais e períodos, com CSV e JSON.** Ajuda a avaliar resultados e reutilizar os dados em planilhas.
+12. **Melhor horário sugerido a partir do histórico do próprio canal.** Ajuda a escolher o horário com base no desempenho observado. A liberação depende da autorização aplicável para métricas derivadas. [Políticas do YouTube](https://developers.google.com/youtube/terms/developer-policies-guide#additional-policies-for-derived-metrics-and-data-storage)
+13. **Importação em lote com associação de vídeo, capa e legenda pelo nome do arquivo.** Diminui o trabalho de anexar mídia item por item.
+
+### Pro · R$ 49,99/mês
+
+1. **Todos os recursos do Creator.** Mantém o mesmo fluxo de trabalho ao ampliar a operação.
+2. **Até 100 envios automáticos por mês, com agendamento em lote.** Atende maior volume e permite programar vários vídeos de uma vez.
+3. **10 perfis sincronizados e até 15 canais conectados.** Acomoda mais marcas, clientes e projetos.
+4. **Preparação em lote e reutilização de configurações entre perfis.** Reduz repetição em campanhas e rotinas semelhantes.
+5. **Pendências e falhas de todos os perfis em uma tela.** Permite resolver o que está bloqueando a operação sem trocar de perfil.
+6. **Comparação por perfil, período e formato, com exportação.** Ajuda a comparar estratégias de conteúdo em operações maiores.
+7. **Relatório em CSV e PDF para clientes e patrocinadores.** Facilita compartilhar resultados e prestar contas.
+8. **Calendário consolidado dos perfis com filtro por rede, canal e estado.** Ajuda a coordenar vários destinos na mesma agenda.
+9. **Prioridade na fila quando a cota diária estiver disputada.** Ajuda a organizar os envios de maior volume dentro do teto do dia. O agendamento já confirmado na rede permanece válido.
+10. **Histórico estendido e logs técnicos completos por publicação, com cópia do diagnóstico para suporte.** Facilita investigar falhas recorrentes. A duração da retenção será definida antes da cobrança. Os logs e diagnósticos omitem credenciais e URLs de retomada.
+
+### Disponível em todos os planos
+
+- Exportação dos próprios dados, desvinculação de contas e recuperação de acesso, inclusive no Gratuito.
+- Preparação e publicação assistida para Instagram, Facebook e TikTok. O envio automático de cada rede só entra nos planos pagos após a homologação correspondente.
+
+Um destino assistido é um cadastro usado para preparar e acompanhar o conteúdo. Um canal conectado tem autorização ativa. O piloto segue por convite e a cobrança depende da validação de cota, custo por conta, suporte e das condições de cancelamento e troca de plano.
 
 ## Convite e acompanhamento
 

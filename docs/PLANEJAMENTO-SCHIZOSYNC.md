@@ -76,7 +76,7 @@ A primeira versão hospedada oferece somente o YouTube. O desenvolvimento das ou
 
 - [ ] Usar o fluxo nos canais próprios e medir tempo economizado, etapas manuais e falhas.
 - [ ] Definir o público inicial, preparar uma demonstração real e uma página de apresentação. Convidar criadores e acompanhar conexão de canais, primeira publicação e retorno ao produto.
-- [ ] Medir disposição a pagar e custo por conta ativa. Revisar o que entra em Gratuito, Creator e Pro, inclusive limites de canais, extensão, métricas e automação.
+- [ ] Validar disposição a pagar, cota e custo por conta ativa com a composição planejada dos planos. [Planos pagos](PILOTO-SCHIZOSYNC.md#planos-pagos)
 - [ ] Definir mensagem, canais de divulgação e orçamento com base nos resultados do piloto.
 - [ ] Atualizar a mensagem de lançamento para destacar liberdade, segurança e privacidade. Demonstrar o envio direto e a exportação dos dados em todos os planos. Validar as promessas antes de publicar.
 
@@ -153,7 +153,7 @@ Os logs de produção devem guardar eventos de diagnóstico com acesso restrito 
 
 ## Licenças e valores
 
-Os valores abaixo vieram do planejamento original e seguem como hipóteses mensais.
+O Creator cobre o fluxo recorrente de criação. O Pro amplia volume, preparação em lote e gestão de múltiplos perfis. A lista de recursos e os limites de cada plano estão na [oferta do piloto](PILOTO-SCHIZOSYNC.md#planos-pagos). Os valores são mensais e a cobrança depende de validação.
 
 | Plano    | Valor em estudo | Direção                                      |
 | -------- | --------------- | -------------------------------------------- |
