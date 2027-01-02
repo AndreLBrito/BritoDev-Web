@@ -76,6 +76,7 @@ internal static class PublicationWorkspace
     if (!Valid(receipt)) return Results.BadRequest();
 
     var checkedVideo = await PublishingRecovery.CheckForOwner(owner, id, post, new(null), db, google, channels, access, protection, log, ct);
+    if (CallBudget.Exhausted(checkedVideo)) return checkedVideo;
     if (checkedVideo is not IValueHttpResult { Value: PublishingRecovery.Confirmation { Video: var video } })
       return Results.Conflict(new { code = "video_unconfirmed" });
     if (video.Title != receipt.Title.Trim() || !Regex.IsMatch(video.Id, @"\A[A-Za-z0-9_-]{11}\z")) return Results.Conflict();

@@ -195,7 +195,9 @@ export class Manager implements OnDestroy {
   readonly sessions = signal<{ id: string; current: boolean; agent: string; expires: string }[]>(
     [],
   );
-  readonly usage = signal<{ key: string; calls: number; limit: number }[]>([]);
+  readonly usage = signal<
+    { key: string; calls: number; units: number; limit: number; alert: boolean }[]
+  >([]);
   readonly editorSections = editorSections;
   editorSection: EditorSection = 'editorContent';
 

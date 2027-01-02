@@ -8,10 +8,11 @@ using Microsoft.Extensions.Caching.Memory;
 public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemoryCache cache)
 {
   private const string Data = "https://www.googleapis.com/youtube/v3/";
-  private record Access(string Token, JsonElement Identity);
+  private record Access(string Token, JsonElement Identity, Guid Version);
   private static string? Target(string resource, string id, IQueryCollection query, JsonElement channel)
   {
-    var fields = query.ToDictionary(x => x.Key, x => (string?)x.Value.ToString());
+    var fields = new SortedDictionary<string, string?>(
+        query.ToDictionary(x => x.Key, x => (string?)x.Value.ToString()), StringComparer.Ordinal);
     bool Only(params string[] names) => fields.Keys.All(names.Contains);
     switch (resource)
     {
@@ -93,22 +94,25 @@ public sealed class YouTubeDashboard(Channels store, GoogleClient google, IMemor
             return Results.Conflict(new { code = "channel_mismatch" });
           if (GoogleClient.Avatar(items[0].GetProperty("snippet")) is { } avatar)
             await store.RememberAvatar(owner, id, avatar, ct);
-          access = new Access(token, identity);
+          access = new Access(token, identity, Guid.NewGuid());
           cache.Set(key, access, TimeSpan.FromMinutes(10));
         }
         else usedCache = true;
         if (resource == "channels") return Results.Ok(access.Identity);
         var url = Target(resource, id, query, access.Identity.GetProperty("items")[0]);
         if (url == null) return Results.BadRequest();
-        var reportKey = (owner, id, url);
-        if (resource == "reports" && cache.TryGetValue<JsonElement>(reportKey, out var cached)) return Results.Ok(cached);
+        // A renewed connection gets a fresh cache even when the owner and channel IDs stay the same.
+        var responseKey = (owner, id, access.Version, url);
+        if (cache.TryGetValue<JsonElement>(responseKey, out var cached)) return Results.Ok(cached);
         var result = await google.Read(url, access.Token, ct);
-        if (resource == "reports") cache.Set(reportKey, result, TimeSpan.FromMinutes(10));
-        if (resource == "videos") return Results.Ok(new
-        {
-          items = result.GetProperty("items").EnumerateArray()
-            .Where(v => v.GetProperty("snippet").GetProperty("channelId").GetString() == id).ToArray()
-        });
+        if (resource == "videos")
+          result = JsonSerializer.SerializeToElement(new
+          {
+            items = result.GetProperty("items").EnumerateArray()
+              .Where(v => v.GetProperty("snippet").GetProperty("channelId").GetString() == id).ToArray()
+          });
+        var ttl = resource == "reports" ? TimeSpan.FromMinutes(10) : TimeSpan.FromSeconds(90);
+        cache.Set(responseKey, result, ttl);
         return Results.Ok(result);
       }
       catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)

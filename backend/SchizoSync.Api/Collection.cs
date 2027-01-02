@@ -4,33 +4,76 @@ using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using Npgsql;
 
-public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config) : DelegatingHandler
+public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config, DiagnosticLog diagnostics, ILogger<CallBudget> log) : DelegatingHandler
 {
-  public static int Limit(IConfiguration config, string key) => config.GetValue<int?>("Budget:" + key) ?? (key == "reports" ? 2000 : key == "upload" ? 100 : key == "public_channel" ? 60 : 6000);
+  public static int Limit(IConfiguration config, string key) => config.GetValue<int?>("Budget:" + key) ?? (key switch
+  {
+    "reports" => 2000,
+    "upload" or "search" => 100,
+    "public_channel" => 60,
+    _ => 6000
+  });
+
   public const string Today = "(now() AT TIME ZONE 'America/Los_Angeles')::date";
+  internal const int AlertPercent = 70;
+  internal sealed class DailyLimitResponse() : HttpResponseMessage(HttpStatusCode.TooManyRequests);
+  internal sealed class DailyLimitException() : HttpRequestException("Daily YouTube budget exhausted.", null, HttpStatusCode.TooManyRequests);
+  internal sealed record DailyLimitError(string Code = "daily_budget_exhausted");
+  internal static IResult Exhausted() => Results.Json(new DailyLimitError(), statusCode: 429);
+  internal static bool Exhausted(IResult result) => result is IValueHttpResult { Value: DailyLimitError };
+  internal static bool ExceedsAlert(int units, int limit) =>
+    limit > 0 && (long)units * 100 > (long)limit * AlertPercent;
+
   protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
   {
-    var uri = request.RequestUri!;
-    if (uri.Host is "www.googleapis.com" or "youtubeanalytics.googleapis.com" && (request.Method != HttpMethod.Put || uri.AbsolutePath == "/youtube/v3/videos"))
+    if (Charge(request) is { } charge)
     {
-      var category = uri.Host.StartsWith("youtubeanalytics.") ? "reports" : uri.AbsolutePath.StartsWith("/upload/") ? "upload" : "data";
       if (request.Options.TryGetValue(PublicChannelLookup.ChargesPublicBudget, out var publicLookup) && publicLookup &&
-          !await Reserve("public_channel", ct))
-        return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
-      if (!await Reserve(category, ct)) return new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+          !await Reserve("public_channel", 1, ct))
+        return new DailyLimitResponse();
+      if (!await Reserve(charge.Category, charge.Units, ct)) return new DailyLimitResponse();
     }
     return await base.SendAsync(request, ct);
   }
-  private async Task<bool> Reserve(string category, CancellationToken ct)
+
+  private static (string Category, int Units)? Charge(HttpRequestMessage request)
   {
-    await using var cmd = db.CreateCommand($"""
-        INSERT INTO api_usage(day,category,calls) SELECT {Today},$1,1 WHERE $2>0
-        ON CONFLICT(day,category) DO UPDATE SET calls=api_usage.calls+1 WHERE api_usage.calls<$2 RETURNING calls
-        """);
-    cmd.Parameters.AddWithValue(category); cmd.Parameters.AddWithValue(Limit(config, category));
-    return await cmd.ExecuteScalarAsync(ct) != null;
+    var uri = request.RequestUri!;
+    var path = uri.AbsolutePath;
+    var method = request.Method.Method;
+    if (uri.Host == "youtubeanalytics.googleapis.com" && path == "/v2/reports") return ("reports", 1);
+    if (uri.Host != "www.googleapis.com") return null;
+    return (path, method) switch
+    {
+      ("/upload/youtube/v3/videos", "POST") => ("upload", 1),
+      ("/youtube/v3/search", "GET") => ("search", 1),
+      ("/upload/youtube/v3/thumbnails/set", "POST") => ("data", 50),
+      ("/upload/youtube/v3/captions", "POST") => ("data", 400),
+      ("/youtube/v3/videos", "PUT") => ("data", 50),
+      _ when path.StartsWith("/youtube/v3/", StringComparison.Ordinal) && method == "GET" => ("data", 1),
+      _ => null
+    };
   }
 
+  private async Task<bool> Reserve(string category, int units, CancellationToken ct)
+  {
+    var limit = Limit(config, category);
+    await using var cmd = db.CreateCommand($"""
+        INSERT INTO api_usage(day,category,calls,units) SELECT {Today},$1,1,$3 WHERE $3<=$2
+        ON CONFLICT(day,category) DO UPDATE SET calls=api_usage.calls+1,
+          units=COALESCE(api_usage.units, api_usage.calls)+$3
+        WHERE COALESCE(api_usage.units,api_usage.calls)<=$2-$3 RETURNING units
+        """);
+    cmd.Parameters.AddWithValue(category); cmd.Parameters.AddWithValue(limit); cmd.Parameters.AddWithValue(units);
+    if (await cmd.ExecuteScalarAsync(ct) is not int total) return false;
+    if (ExceedsAlert(total, limit) && !ExceedsAlert(total - units, limit))
+    {
+      log.LogWarning("Orçamento diário do YouTube passou de {Threshold}% na categoria {Category}: {Units}/{Limit}.",
+          AlertPercent, category, total, limit);
+      diagnostics.Write("api", "youtube.budget." + category, "above_70_percent");
+    }
+    return true;
+  }
 }
 
 public sealed class Collection(IServiceScopeFactory scopes, NpgsqlDataSource db, ILogger<Collection> log) : BackgroundService
@@ -112,11 +155,16 @@ public sealed class Collection(IServiceScopeFactory scopes, NpgsqlDataSource db,
       await using var access = db.CreateCommand("SELECT is_admin FROM workspaces WHERE owner_id=$1");
       access.Parameters.AddWithValue(WorkspaceApi.Owner(user));
       if (await access.ExecuteScalarAsync(ct) is not true) return Results.StatusCode(403);
-      await using var cmd = db.CreateCommand($"SELECT category,calls FROM api_usage WHERE day={CallBudget.Today}");
+      await using var cmd = db.CreateCommand($"SELECT category,calls,COALESCE(units,calls) FROM api_usage WHERE day={CallBudget.Today}");
       await using var rows = await cmd.ExecuteReaderAsync(ct);
-      var usage = new Dictionary<string, int>();
-      while (await rows.ReadAsync(ct)) usage[rows.GetString(0)] = rows.GetInt32(1);
-      return Results.Ok(new[] { "data", "reports", "upload" }.Select(key => new { key, calls = usage.GetValueOrDefault(key), limit = CallBudget.Limit(config, key) }));
+      var usage = new Dictionary<string, (int Calls, int Units)>();
+      while (await rows.ReadAsync(ct)) usage[rows.GetString(0)] = (rows.GetInt32(1), rows.GetInt32(2));
+      return Results.Ok(new[] { "data", "reports", "upload", "search", "public_channel" }.Select(key =>
+      {
+        var (calls, units) = usage.GetValueOrDefault(key);
+        var limit = CallBudget.Limit(config, key);
+        return new { key, calls, units, limit, alert = CallBudget.ExceedsAlert(units, limit) };
+      }));
     });
   }
 }

@@ -155,10 +155,16 @@ const labels = {
     '¿Enviar una copia para revisar en tu cuenta SchizoSync?',
   ],
   dailyCalls: [
-    'Chamadas de hoje · limite local do projeto',
-    'Calls today · local project limit',
-    'Llamadas de hoy · límite local del proyecto',
+    'Uso estimado de hoje · orçamento local do projeto',
+    'Estimated usage today · local project budget',
+    'Uso estimado de hoy · presupuesto local del proyecto',
   ],
+  budgetAlert: [
+    'Acima de 70% do orçamento diário',
+    'Above 70% of the daily budget',
+    'Más del 70% del presupuesto diario',
+  ],
+  budgetCalls: ['chamadas', 'calls', 'llamadas'],
   browserFiles: [
     'Arquivos de mídia continuam neste dispositivo.',
     'Media files stay on this device.',

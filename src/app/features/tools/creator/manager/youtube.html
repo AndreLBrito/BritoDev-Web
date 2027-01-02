@@ -428,6 +428,17 @@
                   </a>
                 }
               </div>
+              @if (job.state === 'quota_wait') {
+                <p>
+                  {{
+                    l(
+                      'O envio será retomado quando a cota do dia renovar. Agendamentos já aceitos pelo YouTube seguem na rede.',
+                      'The upload will resume when the daily quota resets. Schedules already accepted by YouTube stay in effect.',
+                      'El envío se reanudará al renovar la cuota. Las programaciones aceptadas por YouTube siguen vigentes.'
+                    )
+                  }}
+                </p>
+              }
               @if (job.state === 'expired' || job.state === 'unconfirmed') {
                 <p>
                   {{

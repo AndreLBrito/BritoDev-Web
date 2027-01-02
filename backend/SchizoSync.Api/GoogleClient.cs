@@ -11,6 +11,7 @@ public sealed class GoogleClient(HttpClient http, IConfiguration config)
     using var request = new HttpRequestMessage(HttpMethod.Get, url);
     request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
     using var response = await http.SendAsync(request, ct);
+    if (response is CallBudget.DailyLimitResponse) throw new CallBudget.DailyLimitException();
     response.EnsureSuccessStatusCode();
     return await response.Content.ReadFromJsonAsync<JsonElement>(ct);
   }

@@ -54,7 +54,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         srt_done boolean NOT NULL DEFAULT false, UNIQUE(owner_id,channel_id,post)
       );
       ALTER TABLE youtube_jobs ADD COLUMN IF NOT EXISTS timezone text;
-      CREATE INDEX IF NOT EXISTS youtube_jobs_ready ON youtube_jobs (available_at) WHERE state IN ('queued','working');
+      CREATE INDEX IF NOT EXISTS youtube_jobs_due ON youtube_jobs (available_at) WHERE state IN ('queued','working','quota_wait');
       """);
     await sql.ExecuteNonQueryAsync();
   }
@@ -78,7 +78,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         ELSE j.state END,j.publish_at,COALESCE(j.video_id,p.video_id),j.updated,
         COALESCE(j.payload->'srt' <> 'null'::jsonb,false),
         (j.publish_at IS NOT NULL),j.timezone,
-        (p.post IS NULL AND j.state IN ('queued','permission_required','late','approval_required')) OR
+        (p.post IS NULL AND j.state IN ('queued','permission_required','late','approval_required','quota_wait')) OR
           (j.state='sent' AND j.video_id IS NOT NULL AND j.publish_at>now()+interval '2 minutes')
       FROM youtube_jobs j LEFT JOIN publications p ON
         (p.owner_id,p.channel_id,p.post)=(j.owner_id,j.channel_id,j.post)
@@ -236,7 +236,7 @@ internal sealed class YouTubeQueue(IConfiguration config, IWebHostEnvironment en
         available_at=COALESCE(GREATEST(now(),$3-interval '30 minutes'),now()),
         state=CASE WHEN $3 IS NULL THEN 'cancelled' ELSE 'queued' END,
         payload=CASE WHEN $3 IS NULL THEN NULL ELSE jsonb_set(payload,'{input,date}',to_jsonb($4::text)) END
-      WHERE id=$1 AND owner_id=$2 AND state IN ('queued','permission_required','late','approval_required')
+      WHERE id=$1 AND owner_id=$2 AND state IN ('queued','permission_required','late','approval_required','quota_wait')
         AND ($3 IS NULL OR publish_at IS NOT NULL)
         AND NOT EXISTS(SELECT 1 FROM publications p WHERE (p.owner_id,p.channel_id,p.post)=(j.owner_id,j.channel_id,j.post))
       """);

@@ -47,7 +47,7 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
     Job? job = null;
     await using (var claim = new NpgsqlCommand("""
       UPDATE youtube_jobs j SET state='working',updated=now()
-      WHERE id=(SELECT id FROM youtube_jobs WHERE state IN ('working','queued') AND available_at<=now()
+      WHERE id=(SELECT id FROM youtube_jobs WHERE state IN ('working','queued','quota_wait') AND available_at<=now()
         ORDER BY available_at LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING id,owner_id,channel_id,post,publish_at,payload::text,video_id,cover_done,srt_done,tries
       """, connection))
@@ -69,9 +69,11 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
       logger.LogWarning("Falha na fila do YouTube para o trabalho {Job} ({ErrorType}).", job.Id, ex.GetType().Name);
     }
     if (outcome == "retry") outcome = job.Tries >= 4 ? "failed" : "queued";
-    await using var finish = new NpgsqlCommand("""
-      UPDATE youtube_jobs SET state=$2,updated=now(),tries=tries+1,
-        available_at=now() + LEAST(15*power(2,tries),240)*interval '1 second'
+    await using var finish = new NpgsqlCommand($"""
+      UPDATE youtube_jobs SET state=$2,updated=now(),tries=tries+CASE WHEN $2='quota_wait' THEN 0 ELSE 1 END,
+        available_at=CASE WHEN $2='quota_wait'
+          THEN (({CallBudget.Today} + 1)::timestamp AT TIME ZONE 'America/Los_Angeles')
+          ELSE now() + LEAST(15*power(2,tries),240)*interval '1 second' END
       WHERE id=$1
       """, connection);
     finish.Parameters.AddWithValue(job.Id); finish.Parameters.AddWithValue(outcome);
@@ -105,6 +107,7 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
         video = found;
       else
       {
+        if (CallBudget.Exhausted(result)) return "quota_wait";
         var probe = (result as IValueHttpResult)?.Value;
         if (probe is PublishingRecovery.ProbeState { State: "permission_required" }) return "permission_required";
         if (probe is PublishingRecovery.ProbeState { State: "expired" }) return "unconfirmed";
@@ -206,5 +209,6 @@ internal sealed class YouTubeQueueWorker(NpgsqlDataSource db, YouTubeQueue queue
   }
 
   private static int? Code(IResult result) => (result as IStatusCodeHttpResult)?.StatusCode;
-  private static string Failure(IResult result) => Code(result) is 401 or 403 ? "permission_required" : "retry";
+  private static string Failure(IResult result) =>
+    CallBudget.Exhausted(result) ? "quota_wait" : Code(result) is 401 or 403 ? "permission_required" : "retry";
 }

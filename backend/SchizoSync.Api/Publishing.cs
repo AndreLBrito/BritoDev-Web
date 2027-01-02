@@ -181,7 +181,7 @@ public static class Publishing
         await using var release = Command("DELETE FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$4");
         release.Parameters.AddWithValue(transfer); await release.ExecuteNonQueryAsync(ct);
       }
-      return Results.StatusCode((int)response.StatusCode);
+      return response is CallBudget.DailyLimitResponse ? CallBudget.Exhausted() : Results.StatusCode((int)response.StatusCode);
     }
     if (init)
     {

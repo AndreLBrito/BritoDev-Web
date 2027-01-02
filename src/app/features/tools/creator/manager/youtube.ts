@@ -423,6 +423,11 @@ export class Youtube implements OnDestroy, OnChanges {
       scheduled: ['Agendado no YouTube', 'Scheduled on YouTube', 'Programado en YouTube'],
       published: ['Publicado no YouTube', 'Published on YouTube', 'Publicado en YouTube'],
       queued: ['Na fila', 'Queued', 'En cola'],
+      quota_wait: [
+        'Em espera por cota diária',
+        'Waiting for daily quota',
+        'En espera por la cuota diaria',
+      ],
       working: ['Enviando ao YouTube', 'Sending to YouTube', 'Enviando a YouTube'],
       sent: ['Recebido pelo YouTube', 'Received by YouTube', 'Recibido por YouTube'],
       permission_required: [
@@ -511,6 +516,14 @@ export class Youtube implements OnDestroy, OnChanges {
                 }),
           },
         );
+        if (response.status === 429)
+          throw Error(
+            this.l(
+              'Cota diária atingida. Confira a programação no Studio antes de tentar novamente.',
+              'Daily quota reached. Check the schedule in Studio before retrying.',
+              'Se alcanzó la cuota diaria. Comprueba la programación en Studio antes de reintentar.',
+            ),
+          );
         if (!response.ok)
           throw Error(
             this.l(

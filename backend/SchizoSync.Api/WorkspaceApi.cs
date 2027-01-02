@@ -25,6 +25,7 @@ public static class WorkspaceApi
             PRIMARY KEY(owner_id,channel_id,video,sampled),
             FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);
         CREATE TABLE IF NOT EXISTS api_usage(day date NOT NULL, category text NOT NULL, calls integer NOT NULL, PRIMARY KEY(day,category));
+        ALTER TABLE api_usage ADD COLUMN IF NOT EXISTS units integer;
         CREATE TABLE IF NOT EXISTS publish_grants(
             owner_id text NOT NULL, channel_id text NOT NULL, protected_refresh text NOT NULL,captions boolean NOT NULL,
             PRIMARY KEY(owner_id,channel_id), FOREIGN KEY(owner_id,channel_id) REFERENCES youtube_channels ON DELETE CASCADE);

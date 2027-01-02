@@ -95,11 +95,13 @@ public static class PublishingRecovery
         }
         if (response.StatusCode is HttpStatusCode.Gone or HttpStatusCode.NotFound)
           return Results.Ok(new ProbeState("expired"));
+        if (response is CallBudget.DailyLimitResponse) return CallBudget.Exhausted();
         response.EnsureSuccessStatusCode();
         video = ReadVideo(await response.Content.ReadFromJsonAsync<JsonElement>(ct), id);
         if (video == null) return Results.StatusCode(502);
       }
     }
+    catch (CallBudget.DailyLimitException) { return CallBudget.Exhausted(); }
     catch (CryptographicException) { return Results.Ok(new ProbeState("permission_required")); }
     catch (HttpRequestException e) when (e.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
     { return Results.Ok(new ProbeState("permission_required")); }

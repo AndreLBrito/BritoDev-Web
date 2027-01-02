@@ -57,6 +57,7 @@ internal static class YouTubeSchedule
         if (item.Value.TryGetProperty("etag", out var etag) && etag.ValueKind == JsonValueKind.String)
           update.Headers.TryAddWithoutValidation("If-Match", etag.GetString());
         using var response = await google.Send(update, ct);
+        if (response is CallBudget.DailyLimitResponse) return CallBudget.Exhausted();
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return Results.Unauthorized();
         if (!response.IsSuccessStatusCode) return Results.StatusCode(502);
         var updated = await ReadOwnPrivateVideo(google, read, token, video, channel, ct);
@@ -86,6 +87,7 @@ internal static class YouTubeSchedule
       await tx.CommitAsync(ct);
       return Results.NoContent();
     }
+    catch (CallBudget.DailyLimitException) { return CallBudget.Exhausted(); }
     catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
     { return Results.Unauthorized(); }
     catch (HttpRequestException) { return Results.StatusCode(502); }

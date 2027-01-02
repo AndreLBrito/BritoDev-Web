@@ -269,8 +269,20 @@
             <p>{{ t.dailyCalls }}</p>
             @for (item of usage(); track item.key) {
               <div class="row">
-                <span>{{ item.key }} · {{ item.calls }} / {{ item.limit }}</span
-                ><progress [max]="item.limit" [value]="item.calls"></progress>
+                <span
+                  >{{ item.key }} · {{ item.units }} / {{ item.limit }} ({{ item.calls }}
+                  {{ t.budgetCalls }})</span
+                >
+                @if (item.limit > 0) {
+                  <progress
+                    [attr.aria-label]="item.key"
+                    [max]="item.limit"
+                    [value]="item.units"
+                  ></progress>
+                }
+                @if (item.alert) {
+                  <span class="badge fail">{{ t.budgetAlert }}</span>
+                }
               </div>
             }
           </section>

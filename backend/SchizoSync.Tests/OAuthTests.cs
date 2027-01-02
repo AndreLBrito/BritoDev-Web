@@ -60,6 +60,7 @@ public class OAuthTests
     public bool RejectNextReport;
     public int Renewals;
     public int PublicLookups;
+    public int VideoReads;
     public DateTimeOffset? ReceiptSchedule;
     public bool ReceiptPublic;
     public bool MockQueueSchedule;
@@ -193,6 +194,7 @@ public class OAuthTests
             new { id, snippet = new { channelId = Channel, title = "Agendamento" },
               status = new { privacyStatus = ReceiptPublic ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic ? (DateTimeOffset?)null : ReceiptSchedule } }
           } }) };
+        Interlocked.Increment(ref VideoReads);
         var channel = id == "oldVideo001" ? Channel : "UCother";
         return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] { new { id, snippet = new { channelId = channel, title = "Antigo" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } } } }) };
       }
@@ -592,6 +594,12 @@ public class OAuthTests
     Assert.Equal(HttpStatusCode.Conflict, (await first.GetAsync("/api/channels/UCfirst/statistics")).StatusCode);
     const string dashboard = "/api/channels/UCsecond/youtube/";
     Assert.Contains("UCsecond", await first.GetStringAsync(dashboard + "channels"));
+    var previousVideoReads = google.VideoReads;
+    var videoDetails = await first.GetStringAsync(dashboard + "videos?id=oldVideo001");
+    Assert.Contains("oldVideo001", videoDetails);
+    Assert.Equal(videoDetails, await first.GetStringAsync(dashboard + "videos?part=snippet&id=oldVideo001"));
+    Assert.Equal(1, google.VideoReads - previousVideoReads);
+    Assert.Equal("[]", (await first.GetFromJsonAsync<JsonElement>(dashboard + "videos?id=badVideo001")).GetProperty("items").GetRawText());
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "unsupported")).StatusCode);
     Assert.Equal(HttpStatusCode.BadRequest, (await first.GetAsync(dashboard + "reports?dimensions=day&filters=channel==UCfirst")).StatusCode);
     Assert.Equal(HttpStatusCode.OK, (await first.GetAsync(dashboard + "reports?metrics=likes&startDate=2026-12-18&endDate=2026-12-24")).StatusCode);
@@ -876,10 +884,17 @@ public class OAuthTests
     Assert.Equal(2, partial.GetProperty("received").GetInt64());
     var block = new ByteArrayContent([3]); block.Headers.ContentRange = new(2, 2, 3);
     Assert.Equal(HttpStatusCode.OK, (await first.PutAsync(upload.Headers.Location, block)).StatusCode);
+    async Task<int> WeightedUnitsBeyondCalls()
+    {
+      await using var usage = db.CreateCommand($"SELECT COALESCE(units,calls)-calls FROM api_usage WHERE day={CallBudget.Today} AND category='data'");
+      return Convert.ToInt32(await usage.ExecuteScalarAsync());
+    }
+    var beforeAttachments = await WeightedUnitsBeyondCalls();
     using var cover = new ByteArrayContent([1, 2, 3]);
     cover.Headers.ContentType = new("image/png");
     Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync(route + "cover?videoId=video1", cover)).StatusCode);
     Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync(route + "caption?videoId=video1&language=pt-BR", new StringContent("SRT"))).StatusCode);
+    Assert.Equal(448, await WeightedUnitsBeyondCalls() - beforeAttachments);
     route = "/api/channels/UCsecond/publish/" + Guid.NewGuid() + "/";
     using var missingReceipt = await Start();
     Assert.Equal(HttpStatusCode.Created, missingReceipt.StatusCode);
@@ -988,7 +1003,27 @@ public class OAuthTests
       Assert.Equal(0, google.QueuedTransfers);
       google.Revoked = false;
       await Authorize(first, $"/api/channels/{google.Channel}/publish/authorize?captions=true", "youtube");
+      var restartedConfig = queueRestart.Services.GetRequiredService<IConfiguration>();
+      var originalUploadBudget = restartedConfig["Budget:upload"];
+      restartedConfig["Budget:upload"] = "0";
       Assert.Equal(HttpStatusCode.NoContent, (await first.PostAsync(jobs + queueId + "/resume", null)).StatusCode);
+      await WaitFor("quota_wait");
+      Assert.Equal(0, google.QueuedTransfers);
+      await using (var waiting = db.CreateCommand($"""
+          SELECT tries=0 AND payload IS NOT NULL AND video_id IS NULL AND
+            available_at=(({CallBudget.Today}+1)::timestamp AT TIME ZONE 'America/Los_Angeles')
+          FROM youtube_jobs WHERE id=$1
+          """))
+      {
+        waiting.Parameters.AddWithValue(queueId);
+        Assert.Equal(true, await waiting.ExecuteScalarAsync());
+      }
+      restartedConfig["Budget:upload"] = originalUploadBudget;
+      await using (var readyAgain = db.CreateCommand("UPDATE youtube_jobs SET available_at=now() WHERE id=$1 AND state='quota_wait'"))
+      {
+        readyAgain.Parameters.AddWithValue(queueId);
+        await readyAgain.ExecuteNonQueryAsync();
+      }
       await WaitFor("sent");
       Assert.Contains("scheduled", await first.GetStringAsync(jobs));
       Assert.Equal(1, google.QueuedTransfers);

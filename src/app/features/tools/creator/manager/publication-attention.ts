@@ -2,7 +2,7 @@ import type { Network } from '../plan';
 import { scheduleInstant } from './youtube-data';
 import { destination, effective, type Kind, type Post, type Workspace } from './workspace';
 
-export type QueueJob = {
+export interface QueueJob {
   id: string;
   post: string;
   channel: string;
@@ -15,7 +15,7 @@ export type QueueJob = {
   scheduled: boolean;
   timezone?: string;
   editable: boolean;
-};
+}
 
 const queueReasons = {
   permission_required: 'attentionPermission',
@@ -29,7 +29,7 @@ const queueReasons = {
 
 type AttentionReason = (typeof queueReasons)[keyof typeof queueReasons] | 'attentionMedia';
 
-type Attention = {
+interface Attention {
   key: string;
   title: string;
   profile?: string;
@@ -38,7 +38,7 @@ type Attention = {
   at: string;
   post?: Post;
   job?: QueueJob;
-};
+}
 
 export function publicationAttention(
   workspace: Workspace,
