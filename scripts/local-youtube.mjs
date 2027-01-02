@@ -6,13 +6,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { content, readPlan } from '../src/app/features/tools/creator/plan.ts';
 import { metadata } from '../src/app/features/tools/creator/manager/youtube-data.ts';
+import { uploadLocalVideo, uploadLocalAttachment } from './local-youtube-media.mjs';
 
 const origin = 'https://localhost:7282';
 const root = fileURLToPath(new URL('../.ambiente/', import.meta.url));
 const privateDirectory = resolve(root, 'youtube-cli');
 const credentialPath = resolve(privateDirectory, 'client.json');
 const certificate = resolve(root, 'https/localhost.crt');
-const chunkSize = 8 * 1024 * 1024;
 const headers = { 'X-SchizoSync': '1' };
 const files = {
   video: {
@@ -93,6 +93,10 @@ function success(result, action) {
   if (result.code >= 200 && result.code < 300) return result.data;
   if (result.code === 401)
     throw Error('Autorização indisponível. Confira a autorização local e a do canal.');
+  if (result.data?.code === 'daily_budget_exhausted')
+    throw Error(
+      'Limite diário atingido. A tentativa foi preservada para retomar com o mesmo comando.',
+    );
   if (result.data?.code === 'destination_unavailable')
     throw Error('Confira se o perfil e o destino YouTube do YAML estão ativos no SchizoSync.');
   throw Error(action + ' (HTTP ' + result.code + ').');
@@ -150,7 +154,7 @@ async function inputMedia(folder, kind, value) {
   }
 }
 
-async function prepare(path) {
+async function prepare(path, visibility = 'schedule') {
   const yaml = await realpath(path);
   const plan = readPlan(await readFile(yaml, 'utf8'));
   if (
@@ -161,10 +165,12 @@ async function prepare(path) {
   )
     throw Error('Informe um destino exclusivo do YouTube e o caminho do vídeo no YAML.');
   const fields = content(plan, 'YouTube');
-  if (!fields.date) throw Error('Informe no YAML a data e o horário da publicação pública.');
+  const date = visibility === 'schedule' ? fields.date : '';
+  if (visibility === 'schedule' && !date)
+    throw Error('Informe no YAML a data e o horário da publicação pública.');
   // Let an already-started transfer be checked after its scheduled time. New jobs check time again.
   const kids = plan.redes.YouTube.feitoParaCriancas === 'sim' ? 'yes' : 'no';
-  const meta = metadata(fields.title, fields.caption, 'schedule', kids, fields.date, 0);
+  const meta = metadata(fields.title, fields.caption, visibility, kids, date, 0);
   const media = {};
   for (const [kind, value] of Object.entries(plan.arquivos))
     media[kind] = await inputMedia(dirname(yaml), kind, value);
@@ -175,7 +181,7 @@ async function prepare(path) {
     profile: plan.perfil,
     description: descricao,
     hashtags,
-    date: fields.date,
+    date,
     meta,
     media,
   };
@@ -184,8 +190,13 @@ async function prepare(path) {
 function show(prepared, channel) {
   console.log('Canal: ' + (channel?.title ?? prepared.destination));
   console.log('Título: ' + prepared.meta.snippet.title);
-  const date = new Date(prepared.meta.status.publishAt);
-  console.log('Publicação pública: ' + date.toLocaleString('pt-BR', { timeZoneName: 'short' }));
+  const scheduled = prepared.meta.status.publishAt;
+  console.log(
+    scheduled
+      ? 'Publicação pública: ' +
+          new Date(scheduled).toLocaleString('pt-BR', { timeZoneName: 'short' })
+      : 'Visibilidade: Privado · sem agendamento',
+  );
   console.log(
     'Feito para crianças: ' + (prepared.meta.status.selfDeclaredMadeForKids ? 'Sim' : 'Não'),
   );
@@ -249,7 +260,9 @@ async function verifyFile(file, expected) {
 
 async function upload(send, prepared, channel, status) {
   const video = prepared.media.video;
-  const deadline = Date.parse(prepared.meta.status.publishAt);
+  const deadline = prepared.meta.status.publishAt
+    ? Date.parse(prepared.meta.status.publishAt)
+    : Infinity;
   if (deadline <= Date.now()) {
     throw Error('O horário autorizado já passou. Nenhum envio será iniciado ou retomado.');
   }
@@ -282,32 +295,28 @@ async function upload(send, prepared, channel, status) {
     });
     transfer = success(init, 'Não foi possível iniciar o envio').transfer;
   }
+  const grant = await directGrant(send, { transfer });
   const file = await open(video.path, 'r');
   try {
-    while (offset < video.size) {
-      if (deadline <= Date.now()) throw Error('O horário autorizado passou antes do fim do envio.');
-      await verifyFile(file, video);
-      const block = Buffer.alloc(Math.min(chunkSize, video.size - offset));
-      const { bytesRead } = await file.read(block, 0, block.length, offset);
-      if (bytesRead !== block.length) throw Error('Não foi possível ler o vídeo.');
-      const result = await send(transfer, {
-        method: 'PUT',
-        body: block,
-        extra: {
-          'Content-Type': video.type,
-          'Content-Range': 'bytes ' + offset + '-' + (offset + bytesRead - 1) + '/' + video.size,
-        },
-      });
-      if (result.code !== 308) return success(result, 'O envio não foi confirmado');
-      const received = Number(/^bytes=0-(\d+)$/.exec(result.range ?? '')?.[1]) + 1;
-      if (!Number.isInteger(received) || received <= offset || received >= video.size)
-        throw Error('Retomada sem confirmação. Rode o mesmo comando para consultar a tentativa.');
-      offset = received;
-    }
+    const result = success(
+      await uploadLocalVideo(file, video, grant, offset, deadline, verifyFile),
+      'O envio não foi confirmado',
+    );
+    if (!result?.id || result.snippet?.channelId !== channel.id)
+      throw Error(
+        'O YouTube não confirmou o destino. Confira a tentativa antes de enviar novamente.',
+      );
+    return result;
   } finally {
     await file.close();
   }
-  throw Error('O envio ficou sem confirmação. Rode o mesmo comando para verificar.');
+}
+
+async function directGrant(send, selection) {
+  return success(
+    await send('direct-grant', { method: 'POST', ...json(selection) }),
+    'Não foi possível abrir a transferência direta',
+  );
 }
 
 async function finishAttachments(send, prepared, job, id) {
@@ -324,15 +333,11 @@ async function finishAttachments(send, prepared, job, id) {
     try {
       await verifyFile(file, media);
       const body = await file.readFile();
+      await verifyFile(file, media);
+      const { accessToken } = await directGrant(send, { video: id, attachment: action });
       job.current.attachments[kind] = 'pending';
       await saveJson(job.path, job.current);
-      const url =
-        action + '?videoId=' + encodeURIComponent(id) + (kind === 'srt' ? '&language=pt-BR' : '');
-      const result = await send(url, {
-        method: 'POST',
-        body,
-        extra: { 'Content-Type': media.type },
-      });
+      const result = await uploadLocalAttachment(action, id, media.type, body, accessToken);
       if (result.code < 500 && (result.code < 200 || result.code >= 300)) {
         delete job.current.attachments[kind];
         await saveJson(job.path, job.current);
@@ -385,6 +390,7 @@ function receiptFor(prepared, channel) {
     hashtags: prepared.hashtags,
     date: prepared.date,
     publishAt: prepared.meta.status.publishAt,
+    privacy: prepared.meta.status.privacyStatus,
     kids: prepared.meta.status.selfDeclaredMadeForKids,
     video: prepared.media.video.path,
     cover: prepared.media.capa?.path,
@@ -402,7 +408,7 @@ async function recordReceipt(prepared, channel, send) {
   console.log('Registro salvo em Publicações e Histórico.');
 }
 
-async function schedule(prepared) {
+async function publish(prepared) {
   const { channel, job, send } = await publishingContext(prepared, true);
   show(prepared, channel);
   const check = () => send('status', { method: 'POST', ...json({}) });
@@ -421,11 +427,20 @@ async function schedule(prepared) {
     if (confirmation.state !== 'confirmed')
       throw Error('O YouTube ainda não confirmou o vídeo. ' + url);
     video = confirmation.video;
+    const scheduled = prepared.meta.status.publishAt;
     const publishAt = video.publishAt ?? result.status?.publishAt;
-    if (Date.parse(publishAt) !== Date.parse(prepared.meta.status.publishAt))
+    if (scheduled && Date.parse(publishAt) !== Date.parse(scheduled))
       throw Error('O YouTube não confirmou o horário solicitado. Confira no Studio. ' + url);
+    if (!scheduled && (video.privacy !== 'private' || video.publishAt))
+      throw Error(
+        'O YouTube não confirmou o vídeo privado sem agendamento. Confira no Studio. ' + url,
+      );
     if (attempt === 0) {
-      console.log('Agendamento confirmado pelo YouTube: ' + publishAt);
+      console.log(
+        scheduled
+          ? 'Agendamento confirmado pelo YouTube: ' + publishAt
+          : 'Vídeo privado confirmado pelo YouTube.',
+      );
       try {
         await recordReceipt(prepared, channel, send);
       } catch (error) {
@@ -440,10 +455,11 @@ async function schedule(prepared) {
   }
   if (video.processing !== 'processed' && (prepared.media.capa || prepared.media.srt)) {
     throw Error(
-      'O vídeo está agendado. Ainda está processando. Rode o mesmo comando para concluir os anexos.',
+      'O YouTube recebeu o vídeo e ainda está processando. Rode o mesmo comando para concluir os anexos.',
     );
   }
   await finishAttachments(send, prepared, job, result.id);
+  console.log('Transferência concluída. Você já pode desligar o computador.');
 }
 
 async function report(path) {
@@ -462,17 +478,22 @@ async function report(path) {
 try {
   const [mode, path, confirmation] = process.argv.slice(2);
   if (mode === 'autorizar' && !path) await authorize();
-  else if (mode === 'validar' && path && !confirmation) show(await prepare(path));
-  else if (mode === 'agendar' && path && confirmation === '--confirmar')
-    await schedule(await prepare(path));
-  else if (mode === 'registrar' && path && !confirmation) {
-    const prepared = await prepare(path);
+  else if (mode === 'validar' && path && (!confirmation || confirmation === '--privado'))
+    show(await prepare(path, confirmation === '--privado' ? 'private' : 'schedule'));
+  else if (
+    (mode === 'agendar' || mode === 'enviar-privado') &&
+    path &&
+    confirmation === '--confirmar'
+  )
+    await publish(await prepare(path, mode === 'enviar-privado' ? 'private' : 'schedule'));
+  else if (mode === 'registrar' && path && (!confirmation || confirmation === '--privado')) {
+    const prepared = await prepare(path, confirmation === '--privado' ? 'private' : 'schedule');
     const { channel, send } = await publishingContext(prepared, false);
     await recordReceipt(prepared, channel, send);
   } else if (mode === 'conferir' && path && !confirmation) await report(path);
   else
     throw Error(
-      'Use publicar-youtube autorizar | validar <YAML> | agendar <YAML> --confirmar | registrar <YAML> | conferir <YAML>.',
+      'Use publicar-youtube autorizar | validar <YAML> [--privado] | agendar <YAML> --confirmar | enviar-privado <YAML> --confirmar | registrar <YAML> [--privado] | conferir <YAML>.',
     );
 } catch (error) {
   console.error(error instanceof Error ? error.message : 'Falha no envio.');

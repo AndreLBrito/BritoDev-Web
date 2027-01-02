@@ -57,6 +57,8 @@ public class OAuthTests
     public string Channel = "UCfirst";
     public bool Revoked;
     public bool PromoteProbe;
+    public bool DirectUploadFinished;
+    public bool DirectPrivateReceipt;
     public bool RejectNextReport;
     public int Renewals;
     public int PublicLookups;
@@ -67,6 +69,7 @@ public class OAuthTests
     public int QueuedTransfers;
     public long QueuedBytes;
     public const string ReceiptVideo = "LocalVid123";
+    public const string PrivateReceiptVideo = "PrivateVid1";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.RequestUri!.AbsolutePath == "/token")
@@ -102,6 +105,12 @@ public class OAuthTests
           }
           if (range is "bytes 0-1/3" or "bytes */3")
           {
+            if (range == "bytes */3" && DirectUploadFinished)
+              return new(HttpStatusCode.OK) { Content = JsonContent.Create(new {
+                id = DirectPrivateReceipt ? PrivateReceiptVideo : ReceiptVideo,
+                snippet = new { channelId = Channel, title = "Agendamento" },
+                status = new { privacyStatus = "private", uploadStatus = "uploaded", publishAt = DirectPrivateReceipt ? null : ReceiptSchedule }
+              }) };
             if (range == "bytes */3" && PromoteProbe)
               return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = "video2", snippet = new { channelId = Channel, title = "Recovered" }, status = new { privacyStatus = "private", uploadStatus = "uploaded" } }) };
             var partial = new HttpResponseMessage(HttpStatusCode.PermanentRedirect);
@@ -189,10 +198,11 @@ public class OAuthTests
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { id = ReceiptVideo }) };
         }
         var id = QueryHelpers.ParseQuery(request.RequestUri.Query)["id"].ToString();
-        if (id == ReceiptVideo && (ReceiptSchedule.HasValue || MockQueueSchedule))
+        if ((id == ReceiptVideo && (ReceiptSchedule.HasValue || MockQueueSchedule)) ||
+            (id == PrivateReceiptVideo && DirectPrivateReceipt))
           return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { items = new[] {
             new { id, snippet = new { channelId = Channel, title = "Agendamento" },
-              status = new { privacyStatus = ReceiptPublic ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic ? (DateTimeOffset?)null : ReceiptSchedule } }
+              status = new { privacyStatus = ReceiptPublic && !DirectPrivateReceipt ? "public" : "private", uploadStatus = "processed", publishAt = ReceiptPublic || DirectPrivateReceipt ? (DateTimeOffset?)null : ReceiptSchedule } }
           } }) };
         Interlocked.Increment(ref VideoReads);
         var channel = id == "oldVideo001" ? Channel : "UCother";
@@ -799,14 +809,43 @@ public class OAuthTests
       var transfer = (await localUpload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("transfer").GetGuid();
       var localResume = await localPublisher.PostAsJsonAsync(localRoute + "status", new { });
       Assert.Equal(transfer, (await localResume.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("transfer").GetGuid());
-      using var localBlock = new ByteArrayContent([3]);
-      localBlock.Headers.ContentRange = new(2, 2, 3);
-      var localComplete = await localPublisher.PutAsync(localRoute + transfer, localBlock);
-      Assert.Equal(HttpStatusCode.OK, localComplete.StatusCode);
-      Assert.Equal(FakeGoogle.ReceiptVideo, (await localComplete.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString());
-      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsync(localRoute + "caption?videoId=" + FakeGoogle.ReceiptVideo + "&language=pt-BR", new StringContent("SRT"))).StatusCode);
-      // Only the server is left to reconcile, as when the CLI disappears after the final byte.
+      const string grantAction = "direct-grant";
+      Assert.Equal(HttpStatusCode.Unauthorized, (await first.PostAsJsonAsync(localRoute + grantAction, new { transfer })).StatusCode);
+      Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(localRoute + grantAction, new { transfer = Guid.NewGuid() })).StatusCode);
+      Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(localRoute + grantAction,
+          new { video = FakeGoogle.ReceiptVideo, attachment = "caption" })).StatusCode);
+      using (var browserGrant = new HttpRequestMessage(HttpMethod.Post, localRoute + grantAction) { Content = JsonContent.Create(new { transfer }) })
+      {
+        browserGrant.Headers.Add("Origin", "https://localhost:7282");
+        Assert.Equal(HttpStatusCode.Forbidden, (await localPublisher.SendAsync(browserGrant)).StatusCode);
+      }
+      using var videoGrant = await localPublisher.PostAsJsonAsync(localRoute + grantAction, new { transfer });
+      Assert.Equal(HttpStatusCode.OK, videoGrant.StatusCode);
+      Assert.True(videoGrant.Headers.CacheControl?.NoStore);
+      var grant = await videoGrant.Content.ReadFromJsonAsync<JsonElement>();
+      Assert.Equal("https://www.googleapis.com/upload/mock", grant.GetProperty("uri").GetString());
+      Assert.Equal("test-access", grant.GetProperty("accessToken").GetString());
+      Assert.False(grant.TryGetProperty("refreshToken", out _));
+
+      // The workstation finished the upload directly. The local API only probes Google afterwards.
+      google.DirectUploadFinished = true;
+      await using (var probe = restarted.Services.GetRequiredService<NpgsqlDataSource>().CreateCommand("""
+        UPDATE publications SET workspace_next_check_at=now() WHERE post=$1
+        """))
+      {
+        probe.Parameters.AddWithValue(receiptPost);
+        await probe.ExecuteNonQueryAsync();
+      }
       await restarted.Services.GetServices<IHostedService>().OfType<LocalPublicationRecovery>().Single().Recover(CancellationToken.None);
+      google.DirectUploadFinished = false;
+      Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(localRoute + grantAction, new { transfer })).StatusCode);
+      Assert.Equal(HttpStatusCode.NotFound, (await localPublisher.PostAsJsonAsync(localRoute + grantAction,
+          new { video = "oldVideo001", attachment = "caption" })).StatusCode);
+      using var captionGrant = await localPublisher.PostAsJsonAsync(localRoute + grantAction, new { video = FakeGoogle.ReceiptVideo, attachment = "caption" });
+      Assert.Equal(HttpStatusCode.OK, captionGrant.StatusCode);
+      var caption = await captionGrant.Content.ReadFromJsonAsync<JsonElement>();
+      Assert.Equal("test-access", caption.GetProperty("accessToken").GetString());
+      Assert.Equal(JsonValueKind.Null, caption.GetProperty("uri").ValueKind);
       var updated = JsonNode.Parse(await first.GetStringAsync("/api/workspace"))!.AsObject();
       var updatedData = updated["data"]!.AsObject();
       var savedPost = updatedData["posts"]!.AsArray().First(node => node!["id"]!.ToString() == receiptPost.ToString());
@@ -857,6 +896,40 @@ public class OAuthTests
         node => node.GetProperty("id").GetString() == receiptPost.ToString());
       google.ReceiptSchedule = null;
       google.ReceiptPublic = false;
+      var privatePost = Guid.NewGuid();
+      var privateRoute = local + "/channels/UCsecond/publish/" + privatePost + "/";
+      var privateReceipt = new { receipt.profile, receipt.target, receipt.title, receipt.description,
+        receipt.hashtags, date = "", privacy = "private", receipt.kids, receipt.video };
+      async Task<HttpResponseMessage> StartPrivate(object status)
+      {
+        using var request = new HttpRequestMessage(HttpMethod.Post, privateRoute + "start")
+        {
+          Content = JsonContent.Create(new { snippet = new { title = receipt.title }, status, workspaceReceipt = privateReceipt })
+        };
+        request.Headers.Add("X-Upload-Content-Type", "video/mp4");
+        request.Headers.Add("X-Upload-Content-Length", "3");
+        request.Content.Headers.ContentLength = (await request.Content.ReadAsByteArrayAsync()).Length;
+        return await localPublisher.SendAsync(request);
+      }
+      Assert.Equal(HttpStatusCode.BadRequest, (await StartPrivate(new { privacyStatus = "public", selfDeclaredMadeForKids = false })).StatusCode);
+      Assert.Equal(HttpStatusCode.BadRequest, (await StartPrivate(new { privacyStatus = "private", selfDeclaredMadeForKids = false, publishAt })).StatusCode);
+      Assert.Equal(HttpStatusCode.Created, (await StartPrivate(new { privacyStatus = "private", selfDeclaredMadeForKids = false })).StatusCode);
+      // A public test receipt with the same video ID would be a duplicate in the simulated channel.
+      // Make the fake provider return a separate ID for this private test.
+      google.DirectPrivateReceipt = true;
+      google.DirectUploadFinished = true;
+      var privateStatus = await localPublisher.PostAsJsonAsync(privateRoute + "status", new { });
+      var checkPrivate = await privateStatus.Content.ReadFromJsonAsync<JsonElement>();
+      Assert.Equal("confirmed", checkPrivate.GetProperty("state").GetString());
+      Assert.Equal("private", checkPrivate.GetProperty("video").GetProperty("privacy").GetString());
+      Assert.Equal(JsonValueKind.Null, checkPrivate.GetProperty("video").GetProperty("publishAt").ValueKind);
+      Assert.Equal(HttpStatusCode.NoContent, (await localPublisher.PostAsJsonAsync(privateRoute + "receipt", privateReceipt)).StatusCode);
+      var privateWorkspace = await first.GetFromJsonAsync<JsonElement>("/api/workspace");
+      var privateEntry = privateWorkspace.GetProperty("data").GetProperty("posts").EnumerateArray()
+          .Single(node => node.GetProperty("id").GetGuid() == privatePost);
+      Assert.Equal("sent", privateEntry.GetProperty("states").GetProperty("YouTube").GetString());
+      google.DirectPrivateReceipt = false;
+      google.DirectUploadFinished = false;
       Assert.Equal(HttpStatusCode.NoContent, (await first.DeleteAsync(local + "/authorize/UCsecond")).StatusCode);
       Assert.Equal(HttpStatusCode.Unauthorized, (await localPublisher.GetAsync(local + "/connection")).StatusCode);
     }

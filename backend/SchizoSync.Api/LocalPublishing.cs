@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.DataProtection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Encodings.Web;
@@ -11,6 +12,7 @@ public static class LocalPublishing
 {
   private const string Root = "/local-publish";
   private sealed record Approval(string? Pair, string Channel);
+  private sealed record TransferGrant(Guid? Transfer, string? Video, string? Attachment);
   private static readonly Regex Key = new(@"\A[A-Za-z0-9_-]{43}\z");
 
   public static async Task Initialize(NpgsqlDataSource db)
@@ -55,12 +57,57 @@ public static class LocalPublishing
     }));
     var publish = authenticated.MapGroup("/channels/{id}/publish/{post:guid}");
     publish.MapPost("/receipt", PublicationWorkspace.Register);
+    publish.MapPost("/direct-grant", DirectGrant);
     publish.MapGet("/report", LocalVideoReport.Read);
     publish.MapMethods("/{actionName}", ["POST", "PUT"], Publishing.Send);
     publish.MapPost("/status", (string id, Guid post, HttpContext context, NpgsqlDataSource db,
         GoogleClient google, Channels channels, PublishingAccess access,
         Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protection, DiagnosticLog log, CancellationToken ct) =>
       PublishingRecovery.Check(id, post, new(null), context.User, db, google, channels, access, protection, log, ct));
+  }
+
+  private static async Task<IResult> DirectGrant(string id, Guid post, TransferGrant grant, HttpContext context,
+      NpgsqlDataSource db, IDataProtectionProvider protection, PublishingAccess access, CallBudget budget, CancellationToken ct)
+  {
+    // A browser never needs the credential issued by this paired loopback endpoint.
+    if (context.Request.Headers.ContainsKey("Origin") || context.Request.Headers.ContainsKey("Sec-Fetch-Site"))
+      return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+    var owner = WorkspaceApi.Owner(context.User);
+    var requestedTransfer = grant.Transfer.HasValue && grant.Video == null && grant.Attachment == null;
+    var requestedAttachment = !grant.Transfer.HasValue && grant.Video != null &&
+      Regex.IsMatch(grant.Video, @"\A[A-Za-z0-9_-]{11}\z") && grant.Attachment is "cover" or "caption";
+    if (!requestedTransfer && !requestedAttachment) return Results.BadRequest();
+
+    using var lookup = db.CreateCommand(requestedTransfer
+      ? "SELECT destination FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND transfer=$4 AND video_id IS NULL AND workspace_receipt IS NOT NULL"
+      : "SELECT video_id FROM publications WHERE owner_id=$1 AND channel_id=$2 AND post=$3 AND video_id=$4");
+    lookup.Parameters.AddWithValue(owner);
+    lookup.Parameters.AddWithValue(id);
+    lookup.Parameters.AddWithValue(post);
+    lookup.Parameters.AddWithValue(requestedTransfer ? (object)grant.Transfer!.Value : grant.Video!);
+    if (await lookup.ExecuteScalarAsync(ct) is not string value) return Results.NotFound();
+
+    string? uri = null;
+    if (requestedTransfer)
+    {
+      string url;
+      try { url = protection.CreateProtector("upload.v1", owner, id, post.ToString()).Unprotect(value); }
+      catch (CryptographicException) { return Results.Conflict(new { code = "transfer_unavailable" }); }
+      if (!Uri.TryCreate(url, UriKind.Absolute, out var endpoint) ||
+          endpoint.Scheme != Uri.UriSchemeHttps || endpoint.Host != "www.googleapis.com" ||
+          !endpoint.IsDefaultPort || endpoint.UserInfo.Length != 0 || endpoint.Fragment.Length != 0 ||
+          !endpoint.AbsolutePath.StartsWith("/upload/", StringComparison.Ordinal))
+        return Results.Conflict(new { code = "transfer_unavailable" });
+      uri = endpoint.AbsoluteUri;
+    }
+
+    var accessToken = await access.Token(owner, id, grant.Attachment == "caption", ct);
+    if (accessToken == null) return Results.Unauthorized();
+    if (requestedAttachment &&
+        !await budget.Reserve("data", grant.Attachment == "caption" ? CallBudget.CaptionUnits : CallBudget.CoverUnits, ct))
+      return CallBudget.Exhausted();
+    return Results.Ok(new { uri, accessToken });
   }
 
   private static string? BearerId(HttpRequest request)

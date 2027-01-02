@@ -117,8 +117,10 @@ public static class Publishing
         if (!body.TryGetProperty("workspaceReceipt", out var payload)) return Results.BadRequest();
         try { receipt = payload.Deserialize<PublicationWorkspace.Receipt>(PublicationWorkspace.Json); }
         catch (JsonException) { return Results.BadRequest(); }
+        var scheduledAt = status.TryGetProperty("publishAt", out var publishAt) ? publishAt.GetDateTimeOffset() : (DateTimeOffset?)null;
         if (receipt == null || receipt.Title?.Trim() != title.GetString()?.Trim() ||
-            !status.TryGetProperty("publishAt", out var publishAt) || publishAt.GetDateTimeOffset() != receipt.PublishAt ||
+            privacy.GetString() != "private" || receipt.PublishAt != scheduledAt ||
+            (scheduledAt == null && receipt.Privacy != "private") ||
             !status.TryGetProperty("selfDeclaredMadeForKids", out var kids) ||
             kids.ValueKind != (receipt.Kids ? JsonValueKind.True : JsonValueKind.False))
           return Results.BadRequest();

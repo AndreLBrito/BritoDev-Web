@@ -16,6 +16,8 @@ public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config, Diagn
 
   public const string Today = "(now() AT TIME ZONE 'America/Los_Angeles')::date";
   internal const int AlertPercent = 70;
+  internal const int CaptionUnits = 400;
+  internal const int CoverUnits = 50;
   internal sealed class DailyLimitResponse() : HttpResponseMessage(HttpStatusCode.TooManyRequests);
   internal sealed class DailyLimitException() : HttpRequestException("Daily YouTube budget exhausted.", null, HttpStatusCode.TooManyRequests);
   internal sealed record DailyLimitError(string Code = "daily_budget_exhausted");
@@ -47,15 +49,15 @@ public sealed class CallBudget(NpgsqlDataSource db, IConfiguration config, Diagn
     {
       ("/upload/youtube/v3/videos", "POST") => ("upload", 1),
       ("/youtube/v3/search", "GET") => ("search", 1),
-      ("/upload/youtube/v3/thumbnails/set", "POST") => ("data", 50),
-      ("/upload/youtube/v3/captions", "POST") => ("data", 400),
+      ("/upload/youtube/v3/thumbnails/set", "POST") => ("data", CoverUnits),
+      ("/upload/youtube/v3/captions", "POST") => ("data", CaptionUnits),
       ("/youtube/v3/videos", "PUT") => ("data", 50),
       _ when path.StartsWith("/youtube/v3/", StringComparison.Ordinal) && method == "GET" => ("data", 1),
       _ => null
     };
   }
 
-  private async Task<bool> Reserve(string category, int units, CancellationToken ct)
+  internal async Task<bool> Reserve(string category, int units, CancellationToken ct)
   {
     var limit = Limit(config, category);
     await using var cmd = db.CreateCommand($"""

@@ -92,7 +92,7 @@ case "${1:-ajuda}" in
         ;;
     publicar-youtube)
         shift
-        if [[ ${1:-} == agendar ]]; then
+        if [[ ${1:-} == agendar || ${1:-} == enviar-privado ]]; then
             lock_directory="$runtime/youtube-cli"
             mkdir -p -m 700 -- "$lock_directory"
             exec flock -n -E 75 "$lock_directory/upload.lock" node scripts/local-youtube.mjs "$@"
