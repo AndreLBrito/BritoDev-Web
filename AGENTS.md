@@ -25,6 +25,13 @@
 - Mantenha estilos específicos junto ao componente responsável.
 - Trate os valores visuais atuais como provisórios até a definição da identidade visual.
 
+## Conformidade do SchizoSync
+
+- Ao alterar autenticação, publicação, extensão, métricas ou tratamento de dados, confira as políticas oficiais aplicáveis e atualize os testes ou evidências de aceite.
+- Registre novas finalidades de dados e permissões, proteja credenciais e preserve a confirmação de ações em nome da pessoa.
+- Preserve o lançamento hospedado com YouTube por padrão. Prepare os conectores das outras redes no desenvolvimento e habilite cada um conforme a revisão aplicável.
+- Mantenha o [roteiro de conformidade](docs/CONFORMIDADE-SCHIZOSYNC.md) como referência para homologação e lançamento.
+
 ## Qualidade e Git
 
 - Antes de concluir uma alteração, execute `npm run build`, `npm run lint` e `npm run format:check`.

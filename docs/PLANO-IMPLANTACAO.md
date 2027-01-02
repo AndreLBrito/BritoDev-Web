@@ -6,12 +6,14 @@ A hospedagem escolhida é a KingHost. O primeiro objetivo é validar o painel in
 
 O pacote em [deploy/schizosync](../deploy/schizosync/) serve Angular e API pela mesma origem HTTPS. O Caddy termina o TLS e encaminha para a API em loopback. Apenas 80 e 443 são publicados. O banco tem volume próprio. As chaves do ASP.NET e a mídia temporária ficam no volume de estado da aplicação. O modo hospedado exige origem configurada e login Google com e-mail verificado na lista de convidados. O estado da fila permanece disponível para consulta e a aceitação de novos envios fica desativada por padrão.
 
+Os padrões do lançamento hospedado habilitam apenas o YouTube e deixam a extensão desativada. Ajuste cada disponibilidade depois da aprovação correspondente. Use as páginas de privacidade e termos do SchizoSync no roteiro de revisão. [Conformidade por rede](CONFORMIDADE-SCHIZOSYNC.md)
+
 ## 2. Subir na KingHost
 
 1. Escolha uma VPS com Docker Engine e Compose, espaço para a fila e o backup e acesso administrativo. A KingHost oferece imagens para VPS. A capacidade fica condicionada à medição real e ao volume do piloto. [Sistemas da VPS KingHost](https://king.host/wiki/artigo/vps-kinghost-quais-sistemas-operacionais-posso-instalar/)
 2. Aponte o subdomínio de homologação para a VPS. Crie um cliente Google OAuth de tipo aplicação Web próprio para a homologação. Cadastre as URLs exatas `https://SUBDOMINIO/oauth/login` e `https://SUBDOMINIO/oauth/youtube`. Adicione os testadores também no Google se o projeto estiver no modo de teste. [Autorização na API do YouTube](https://developers.google.com/youtube/data/guides/authentication)
 3. Na VPS, faça checkout da branch `SchizoSync`. Entre em `deploy/schizosync`, copie `homologacao.env.example` para `.env` e proteja o arquivo com `chmod 600 .env`. Preencha host, e-mails convidados, cliente OAuth da homologação e senhas distintas para a administração do banco e para a aplicação. Use uma senha para a aplicação sem caracteres reservados da connection string, como `;`. A aplicação usa um usuário sem privilégios administrativos do PostgreSQL.
-4. Rode `docker compose config --quiet` e `docker compose up -d --build`. O esquema é inicializado pela API. Confirme `/health`, valide login de dois convidados e rejeição de uma terceira conta. Para um teste específico de envio, altere `SCHIZOSYNC_ENABLE_PUBLISHING` para `true` e recrie os serviços da aplicação com `docker compose up -d`.
+4. Rode `docker compose config --quiet` e `docker compose up -d --build`. O esquema é inicializado pela API. Confirme `/health`, valide login de dois convidados e rejeição de uma terceira conta. Para um teste específico de envio, altere `SCHIZOSYNC_ENABLE_PUBLISHING` para `true` e recrie os serviços da aplicação com `docker compose up -d`. Mantenha `SCHIZOSYNC_YOUTUBE_PUBLIC_APPROVED=false` até a aprovação. Com essa configuração, o servidor aceita apenas uploads privados sem agendamento público.
 5. Registre a revisão implantada e mantenha o backup do banco, das chaves e da mídia temporária antes de atualizar. O plano institucional BritoDev continua sendo publicado pelo fluxo próprio.
 
 ### Backup e restauração

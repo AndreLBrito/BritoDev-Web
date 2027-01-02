@@ -13,6 +13,8 @@ Este é o ponto de retomada do projeto. O [roteiro técnico original](social-man
 
 A prioridade imediata é reconciliar o vídeo privado já enviado e validar o fluxo no próximo vídeo autorizado. O planejamento de dados, hospedagem e oferta pode avançar em paralelo.
 
+A primeira versão hospedada oferece somente o YouTube. O desenvolvimento das outras redes pode avançar em paralelo, com liberação por rede após as revisões aplicáveis. A ordem de revisão é YouTube, Meta e TikTok. [Roteiro de conformidade](CONFORMIDADE-SCHIZOSYNC.md)
+
 ### 0–3 · Editor e central local
 
 - [ ] Verificar que abrir uma publicação nova sem editar mantém o editor vazio e que alterações reais reaparecem ao recarregar a mesma aba.
