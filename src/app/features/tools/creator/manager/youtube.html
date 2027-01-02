@@ -199,11 +199,11 @@
                     (ngModelChange)="error.set('')"
                   >
                     <option value="private">{{ t.private }}</option>
-                    <option value="unlisted">{{ t.unlisted }}</option>
-                    <option value="public" [disabled]="!!fields(p).data">
+                    <option value="unlisted" [disabled]="privateOnly">{{ t.unlisted }}</option>
+                    <option value="public" [disabled]="privateOnly || !!fields(p).data">
                       {{ l('Público agora', 'Public now', 'Público ahora') }}
                     </option>
-                    <option value="schedule">
+                    <option value="schedule" [disabled]="privateOnly">
                       {{ l('Agendar no YouTube', 'Schedule on YouTube', 'Programar en YouTube') }}
                     </option>
                   </select></label
@@ -219,6 +219,15 @@
                   <label>SRT · {{ t.language }}<input [(ngModel)]="language" /></label>
                 }
               </div>
+              @if (privateOnly && !sent(p)) {
+                <small>{{
+                  l(
+                    'A homologação aceita apenas envios privados durante a auditoria.',
+                    'The pilot accepts private uploads during the audit.',
+                    'El piloto acepta envíos privados durante la auditoría.'
+                  )
+                }}</small>
+              }
               @if (!sent(p) && (privacy === 'schedule' || fields(p).data)) {
                 <label
                   >{{ t.data }} · {{ zone
@@ -264,6 +273,20 @@
                       'Sin notificar a suscriptores. Comprueba el canal.'
                     )
                   }}</small>
+                  <a
+                    href="https://www.youtube.com/howyoutubeworks/policies/community-guidelines/"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    {{
+                      l(
+                        'Diretrizes da Comunidade do YouTube',
+                        'YouTube Community Guidelines',
+                        'Normas de la Comunidad de YouTube'
+                      )
+                    }}
+                    ↗
+                  </a>
                   <div class="publish-buttons">
                     <ng-container [ngTemplateOutlet]="editorSave ?? null" />
                     <button class="primary" (click)="publish()">
@@ -400,7 +423,11 @@
                   </a>
                 }
               </div>
-              @if (job.state === 'permission_required' || job.state === 'failed') {
+              @if (
+                job.state === 'permission_required' ||
+                job.state === 'failed' ||
+                (!privateOnly && job.state === 'approval_required')
+              ) {
                 <button type="button" [disabled]="busy()" (click)="queueAction(job, 'resume')">
                   {{
                     job.state === 'permission_required'

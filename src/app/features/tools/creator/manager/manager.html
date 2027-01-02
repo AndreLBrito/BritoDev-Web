@@ -409,7 +409,7 @@
                     }}<select [(ngModel)]="channelNetwork" [attr.aria-label]="t.networks">
                       <option value="">{{ t.chooseNetwork }}</option>
                       @for (n of networks; track n) {
-                        <option>{{ n }}</option>
+                        <option [disabled]="!networkEnabled(n)">{{ n }}</option>
                       }
                     </select></label
                   >
@@ -421,7 +421,7 @@
                       (keydown.enter)="addChannel(p)"
                   /></label>
                   <button
-                    [disabled]="!channelNetwork || !channelName.trim()"
+                    [disabled]="!networkEnabled(channelNetwork) || !channelName.trim()"
                     (click)="addChannel(p)"
                   >
                     {{ t.add }}
@@ -850,6 +850,8 @@
                           <button
                             [class.active]="p.plan.redes[n]"
                             [attr.aria-pressed]="!!p.plan.redes[n]"
+                            [disabled]="!p.plan.redes[n] && !networkEnabled(n)"
+                            [title]="networkEnabled(n) ? n : networkComingSoon"
                             (click)="toggle(n)"
                           >
                             {{ p.plan.redes[n] ? '✓ ' : '+ ' }}{{ n }}
@@ -874,6 +876,9 @@
                           </ul>
                         }
                         @let preview = previewFor(destinationNetwork);
+                        @if (!networkEnabled(destinationNetwork)) {
+                          <p role="status">{{ destinationNetwork }} · {{ networkComingSoon }}</p>
+                        }
                         <div class="row">
                           @for (n of selected; track n) {
                             <button
@@ -960,7 +965,7 @@
                             <button (click)="copy(preview.caption)">
                               {{ t.copy }} · {{ preview.caption.length }}
                             </button>
-                            @if (target) {
+                            @if (target && networkEnabled(destinationNetwork)) {
                               <a [href]="links[destinationNetwork]" target="_blank" rel="noopener"
                                 >{{ t.open }} {{ destinationNetwork }} ↗</a
                               >
@@ -988,7 +993,11 @@
                     }
                   </section>
                   @if (network; as destinationNetwork) {
-                    @if (destinationNetwork !== 'YouTube') {
+                    @if (!networkEnabled(destinationNetwork)) {
+                      <section class="editor-manual">
+                        <p>{{ destinationNetwork }} · {{ networkComingSoon }}</p>
+                      </section>
+                    } @else if (destinationNetwork !== 'YouTube') {
                       <section class="editor-manual">
                         <div class="row">
                           {{ t.actualStage }} · {{ destinationNetwork }}
@@ -1313,6 +1322,17 @@
       <a [href]="i18n.toolPath()" target="_blank" rel="noopener"
         >{{ t.tools }} <svg lucideArrowUpRight aria-hidden="true"></svg
       ></a>
+      @if (server) {
+        <small>
+          <a href="/schizosync/privacidade" target="_blank" rel="noopener">{{
+            i18n.t('footer.privacyTitle')
+          }}</a>
+          ·
+          <a href="/schizosync/termos" target="_blank" rel="noopener">{{
+            lang === 'pt-BR' ? 'Termos de uso' : lang === 'es' ? 'Términos de uso' : 'Terms of use'
+          }}</a>
+        </small>
+      }
     </footer>
   </div>
 </div>

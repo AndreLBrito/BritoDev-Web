@@ -10,7 +10,7 @@ import {
   type Reference,
 } from './local-media';
 import { Youtube } from './youtube';
-import { localServer, serverMode } from './runtime';
+import { enabledNetworks, localServer, serverMode } from './runtime';
 import { readDirectory } from './youtube-directory';
 import { prepareProfile } from './workspace';
 import { flushDiagnostics, reportDiagnostic } from './diagnostics';
@@ -242,6 +242,15 @@ export class Manager implements OnDestroy {
   };
   readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   readonly networks = networks;
+  readonly networkEnabled = (network: Network | '') =>
+    !!network && enabledNetworks.includes(network);
+  get networkComingSoon() {
+    return this.lang === 'pt-BR'
+      ? 'Ainda indisponível neste ambiente'
+      : this.lang === 'es'
+        ? 'Todavía no disponible en este entorno'
+        : 'Unavailable in this environment';
+  }
   readonly keys = keys;
   readonly kinds = kinds;
   readonly fileKeys = fileKeys;
@@ -876,6 +885,7 @@ export class Manager implements OnDestroy {
     this.switchProfile(p.archived ? (this.profiles[0]?.id ?? '') : p.id);
   }
   addChannel(p: Profile) {
+    if (!this.networkEnabled(this.channelNetwork)) return;
     if (!this.channelNetwork) return;
     const name = this.channelName.trim();
     if (
@@ -1107,7 +1117,7 @@ export class Manager implements OnDestroy {
   selectChannel(id: string) {
     const p = this.post;
     const network = this.network;
-    if (!p || !network || !p.plan.redes[network]) return;
+    if (!p || !network || !this.networkEnabled(network) || !p.plan.redes[network]) return;
     if (!id) delete p.plan.redes[network].destino;
     else p.plan.redes[network].destino = id;
     delete p.states[network];
@@ -1116,6 +1126,7 @@ export class Manager implements OnDestroy {
   }
   toggle(n: Network) {
     const p = this.post!;
+    if (!p.plan.redes[n] && !this.networkEnabled(n)) return;
     if (p.plan.redes[n]) {
       if (
         (this.isListed(p) && this.selected.length === 1) ||
@@ -1151,7 +1162,15 @@ export class Manager implements OnDestroy {
   updateStatus() {
     const post = this.post;
     const network = this.network;
-    if (!post || !network || !this.stage || this.warning() || this.uploading) return;
+    if (
+      !post ||
+      !network ||
+      !this.networkEnabled(network) ||
+      !this.stage ||
+      this.warning() ||
+      this.uploading
+    )
+      return;
     const url = ['sent', 'scheduled', 'published'].includes(this.stage)
       ? this.externalUrl.trim()
       : undefined;

@@ -377,6 +377,7 @@
     limit: 'A consulta atingiu o limite da API. Tente mais tarde.',
     network: 'O SchizoSync não respondeu. Confira se está aberto no endereço configurado.',
     server: 'O SchizoSync não conseguiu buscar os dados agora.',
+    network_unavailable: 'Esta rede ainda não está disponível neste ambiente do SchizoSync.',
     publication_access:
       'Nas opções, desvincule e vincule novamente com a permissão de consultar publicações nas redes.',
   };

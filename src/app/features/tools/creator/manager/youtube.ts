@@ -1,6 +1,6 @@
 import type { Transfer } from './youtube-transfer';
 import { readSessions } from './youtube-session';
-import { serverMode } from './runtime';
+import { serverMode, youtubePrivateOnly } from './runtime';
 import { reportDiagnostic, type DiagnosticOperation } from './diagnostics';
 import { isLocalMediaUrl } from './local-media';
 import {
@@ -219,7 +219,7 @@ export class Youtube implements OnDestroy, OnChanges {
       const date = this.fields(p).data || '';
       if (this.draftDate !== date) {
         this.draftDate = date;
-        this.privacy = date ? 'schedule' : this.defaultPrivacy(c?.visibility);
+        this.privacy = date && !this.privateOnly ? 'schedule' : this.defaultPrivacy(c?.visibility);
         this.error.set('');
       }
       if (this.postId !== p.id || this.channelId !== c?.id) {
@@ -399,6 +399,7 @@ export class Youtube implements OnDestroy, OnChanges {
       }
   }
   readonly backend = serverMode;
+  readonly privateOnly = youtubePrivateOnly;
   readonly localDev = ['http://127.0.0.1:4282', 'http://localhost:4282'].includes(location.origin);
   signedIn = false;
   @Input() prepareQueue?: (channel: string, target: string) => Promise<void>;
@@ -413,6 +414,11 @@ export class Youtube implements OnDestroy, OnChanges {
       updated: string;
       videoId?: string;
       captions: boolean;
+      approval_required: [
+        'Aguardando aprovação para envio público',
+        'Waiting for public upload approval',
+        'Esperando aprobación para publicar',
+      ];
       scheduled: boolean;
       timezone?: string;
       editable: boolean;
@@ -1418,9 +1424,11 @@ export class Youtube implements OnDestroy, OnChanges {
     const c = this.post && this.target(this.post);
     this.language = c?.language || this.profile?.language || 'pt-BR';
     this.draftDate = this.post ? this.fields(this.post).data || '' : '';
-    this.privacy = this.draftDate ? 'schedule' : this.defaultPrivacy(c?.visibility);
+    this.privacy =
+      this.draftDate && !this.privateOnly ? 'schedule' : this.defaultPrivacy(c?.visibility);
   }
   private defaultPrivacy(channel?: string) {
+    if (this.privateOnly) return 'private';
     const value = channel || this.profile?.visibility;
     return value === 'public' || value === 'unlisted' ? value : 'private';
   }
@@ -1539,7 +1547,7 @@ export class Youtube implements OnDestroy, OnChanges {
     else p.plan.data = value;
     p.updated = new Date().toISOString();
     this.draftDate = this.fields(p).data || '';
-    this.privacy = 'schedule';
+    this.privacy = this.privateOnly ? 'private' : 'schedule';
     this.error.set('');
     this.draftChanged.emit();
   }
@@ -1637,6 +1645,11 @@ export class Youtube implements OnDestroy, OnChanges {
                   ? this.l('Publicar agora', 'Publish now', 'Publicar ahora')
                   : (this.privacy === 'private' ? this.t.private : this.t.unlisted) +
                     this.l(' · Sem agendamento', ' · Not scheduled', ' · Sin programar'),
+              this.l(
+                'Ao confirmar, declaro que o vídeo segue as Diretrizes da Comunidade do YouTube.',
+                'By confirming, I certify that this video follows the YouTube Community Guidelines.',
+                'Al confirmar, declaro que el vídeo cumple las Normas de la Comunidad de YouTube.',
+              ),
               this.l('Enviar ao YouTube?', 'Upload to YouTube?', '¿Enviar a YouTube?'),
             ]
               .filter(Boolean)

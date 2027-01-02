@@ -56,7 +56,9 @@ async function api(origin, path, { token, method = 'GET', body } = {}) {
       response.status === 401
         ? 'session'
         : response.status === 403
-          ? 'plan'
+          ? data?.code === 'network_unavailable'
+            ? 'network_unavailable'
+            : 'plan'
           : response.status === 404
             ? 'missing'
             : response.status === 409
