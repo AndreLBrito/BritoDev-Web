@@ -13,7 +13,7 @@ Levantamento para retomar depois da extensão. As capacidades abaixo vêm da doc
 
 - No SchizoSync, conecte cada rede e conceda as permissões de envio no primeiro uso. Salve por perfil os canais, a visibilidade, os dias e horários padrão e o fuso. Guarde a autorização no backend e renove o acesso em segundo plano. Peça uma nova autorização quando a rede revogar ou invalidar o acesso, ou quando uma função exigir um escopo novo.
 - No dia a dia, basta adicionar o vídeo com o título, a descrição e os anexos disponíveis. A publicação entra na fila com os padrões já salvos e mostra quando será enviada para cada rede. Permita alterar ou cancelar antes do envio e trate separadamente os destinos que exigem confirmação da plataforma.
-- Execute a fila no servidor enquanto a aba e o computador do cliente estiverem fechados. O SchizoSync precisa receber o arquivo antes de prometer esse comportamento. Use o agendamento nativo quando disponível. Nos demais casos, mantenha uma cópia temporária compartilhada pelos destinos que dependam dela.
+- Envie a mídia pelo computador do criador. Quando houver agendamento nativo, entregue os arquivos antecipadamente e deixe a rede publicar no horário confirmado. Se a rede exigir execução no horário, apresente a dependência do cliente local ou mantenha o fluxo assistido até validar uma solução compatível com a privacidade e as permissões da rede.
 - Em **Publicações**, mostre o estado e o resultado por rede. Se um destino exigir reconexão, avise e mantenha a pendência daquele destino. Nas retomadas, consulte a referência externa para evitar duplicatas.
 - O aceite em produção deve testar envios em dias diferentes com uma autorização inicial, uma noite com o computador do cliente desligado e a recuperação de uma autorização revogada ou de um envio interrompido.
 
@@ -33,6 +33,27 @@ Levantamento para retomar depois da extensão. As capacidades abaixo vêm da doc
 - [ ] Na versão com aplicativo local, validar um aviso do sistema antes de desligar, reiniciar ou sair da sessão no Ubuntu. Informar qual tarefa será interrompida e deixar a pessoa escolher entre aguardar e continuar. O navegador sozinho não garante esse aviso. [Controle de encerramento de sessão no GNOME](https://gnome.pages.gitlab.gnome.org/gnome-session/re02.html)
 - [ ] Depois que a rede receber os arquivos necessários, indicar que o computador pode ser desligado, ainda que a plataforma esteja processando o vídeo. Mostrar agendamento confirmado apenas após o aceite da rede.
 - [ ] Se a pessoa continuar com o encerramento, registrar a interrupção no Histórico e mostrar como retomar, preservando a referência da tentativa para evitar duplicatas.
+
+## Envio direto pelo comando local do YouTube
+
+O comando usa a autorização local existente. Rode a validação primeiro para conferir título, destino, visibilidade e arquivos.
+
+| Operação                              | Comando a partir do repositório                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Validar agendamento                   | `./desenvolvimento.sh publicar-youtube validar /caminho/publicacao.yaml`                       |
+| Agendar publicação pública            | `./desenvolvimento.sh publicar-youtube agendar /caminho/publicacao.yaml --confirmar`           |
+| Validar envio privado                 | `./desenvolvimento.sh publicar-youtube validar /caminho/teste-privado.yaml --privado`          |
+| Enviar privado sem data de publicação | `./desenvolvimento.sh publicar-youtube enviar-privado /caminho/teste-privado.yaml --confirmar` |
+
+Use um YAML separado para o teste privado. O comando liga cada YAML e canal à primeira tentativa registrada, inclusive ao modo de envio. Isso impede transformar uma retomada em um segundo vídeo.
+
+- A API local cria e confere a sessão retomável, registra os metadados e confirma o resultado no SchizoSync. O processo no computador transmite os bytes do vídeo, da capa e do SRT diretamente ao Google. Esse comando não inclui o vídeo na fila de arquivos do Editor.
+- O vínculo local continua associado ao canal escolhido. A credencial de acesso do Google é entregue somente ao processo pareado em loopback, usada em memória, e o token de renovação fica com a API. A credencial e a URL da sessão não entram no histórico, nos logs ou nos arquivos da tentativa.
+- Se uma transferência de vídeo parar, execute o mesmo comando com o mesmo YAML e os mesmos arquivos. Ele consulta os bytes recebidos antes de retomar. Se um anexo ficar sem confirmação, confira no Studio antes de reenviá-lo.
+- Mantenha o computador ligado até o comando confirmar o agendamento e a entrega dos anexos. Depois disso o YouTube pode concluir o processamento e publicar no horário. O encerramento durante o envio pode deixar uma tentativa recuperável.
+- O comando direto foi exercitado contra respostas simuladas, com teste de retomada e confirmação posterior pela API local. Falta validar com um envio real autorizado. O Editor web integrado ainda usa a fila com arquivos temporários descrita abaixo.
+
+Referências do Google para [envio retomável](https://developers.google.com/youtube/data/guides/using_resumable_upload_protocol), [capa](https://developers.google.com/youtube/data/reference/rest/v3/thumbnails/set) e [legendas](https://developers.google.com/youtube/data/reference/rest/v3/captions/insert).
 
 ## Fila do YouTube no SchizoSync
 
