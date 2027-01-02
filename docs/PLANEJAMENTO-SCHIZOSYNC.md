@@ -91,12 +91,26 @@ A primeira versão hospedada oferece somente o YouTube. O desenvolvimento das ou
 ### 9 · KingHost, licenças e lançamento
 
 - [x] Preparar configuração privada, pacote Docker Compose e comandos de backup e restauração.
+- [x] Proteger o painel hospedado com acesso por convite e preparar uma área pública sem login, com consulta pelo @ de um canal do YouTube e orçamento próprio de API.
+- [ ] Configurar a chave de consulta pública e validar retornos da API com canais reais antes de divulgar a ferramenta.
 - [ ] Escolher a VPS KingHost e configurar endereço, OAuth e cópia externa do backup.
 - [ ] Subir homologação privada. Validar HTTPS, OAuth, cookies, migrações, logs, alertas, restauração e reversão de versão.
 - [x] Preparar limites, preços em estudo, demonstração e texto de convite. [Oferta de piloto](PILOTO-SCHIZOSYNC.md)
 - [ ] Aprovar licenças, termos, privacidade e oferta antes da cobrança.
 - [ ] Escolher um provedor de checkout hospedado e validar notificações assinadas e repetidas, limites aplicados no servidor, mudanças de plano, cancelamento e inadimplência.
 - [ ] Abrir o piloto por convite e expandir para produção em etapas, acompanhando falhas, custo por conta e capacidade de suporte. [Plano de implantação na KingHost](PLANO-IMPLANTACAO.md)
+
+### Vitrine pública e entrada do piloto
+
+- [x] Exigir código de convite individual antes do Google e verificar o e-mail convidado no retorno.
+- [x] Oferecer lista de espera com posição e indicação confirmada após resgate do convite.
+- [x] Abrir editor, calendário e backup local sem conta.
+- [x] Oferecer consulta pública por @ e comparação de dois canais do YouTube, com cache de 24 horas e limites por visitante e por dia.
+- [x] Oferecer calculadora de tempo, gerador de calendário ICS e página pública de estado das integrações.
+- [x] Adicionar a central **Novidades**, com atualizações, dicas e contador de avisos não lidos.
+- [ ] Configurar a chave da consulta pública no ambiente de homologação e validar o fluxo com canais reais.
+- [ ] Pedir autorização específica ao YouTube para incluir média de visualizações recentes e frequência de postagem.
+- [ ] Validar os convites em ambiente hospedado e homologar os conectores automáticos de cada rede.
 
 ### Cota e conformidade da API do YouTube antes do piloto pago
 
